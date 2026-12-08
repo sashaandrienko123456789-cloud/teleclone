@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="uk" data-theme="ua">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TeleClone 🇺🇦</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg-main: #f0f2f5;
+      --bg-card: #ffffff;
+      --bg-chat: #e5ddd5;
+      --text-main: #1c1e21;
+      --text-muted: #65676b;
+      --accent: #0088cc;
+      --accent-text: #ffffff;
+      --msg-out: #dcf8c6;
+      --msg-in: #ffffff;
+      --border: #dcdfe6;
+      --header-bg: #0088cc;
+      --header-text: #ffffff;
+      --danger: #e53935;
+      --bg-pattern: none;
+    }
+
+    [data-theme="dark"] {
+      --bg-main: #0e1621;
+      --bg-card: #17212b;
+      --bg-chat: #0e1621;
+      --text-main: #f5f5f5;
+      --text-muted: #8a99a8;
+      --accent: #5288c1;
+      --accent-text: #ffffff;
+      --msg-out: #2b5278;
+      --msg-in: #182533;
+      --border: #232e3c;
+      --header-bg: #17212b;
+      --header-text: #f5f5f5;
+    }
+
+    [data-theme="ua"] {
+      --bg-main: #eef5fc;
+      --bg-card: #ffffff;
+      --bg-chat: #f4f8fd;
+      --text-main: #0f2544;
+      --text-muted: #526b8c;
+      --accent: #0057b7;
+      --accent-text: #ffd700;
+      --msg-out: #fff6cc;
+      --msg-in: #e3f0ff;
+      --border: #c5dcf5;
+      --header-bg: linear-gradient(135deg, #0057b7 0%, #004494 70%, #d4af37 100%);
+      --header-text: #ffffff;
+      --bg-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='160' viewBox='0 0 100 140'%3E%3Cpath fill='%230057b7' fill-opacity='0.06' d='M50 5 L55 35 L75 20 L80 85 L62 95 L62 115 L50 135 L38 115 L38 95 L20 85 L25 20 L45 35 Z M32 45 L32 78 L44 84 L44 55 Z M68 45 L56 55 L56 84 L68 78 Z'/%3E%3C/svg%3E");
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg-main); color: var(--text-main); height: 100vh; display: flex; justify-content: center; align-items: center; }
+
+    .auth-box {
+      background: var(--bg-card); padding: 28px; border-radius: 16px; width: 100%; max-width: 390px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.12); border: 1px solid var(--border); text-align: center;
+    }
+    .trident-logo { width: 56px; height: 78px; margin: 0 auto 10px; display: block; }
+    .top-controls { display: flex; justify-content: space-between; margin-bottom: 15px; }
+    .pill-btn {
+      background: transparent; border: 1px solid var(--border); color: var(--text-main);
+      padding: 6px 12px; border-radius: 20px; cursor: pointer; font-size: 13px; font-weight: 600;
+    }
+    .pill-btn:hover { border-color: var(--accent); }
+
+    input {
+      width: 100%; padding: 12px 14px; margin: 8px 0; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--bg-main); color: var(--text-main); font-size: 15px; outline: none;
+    }
+    input:focus { border-color: var(--accent); }
+    .btn-primary {
+      width: 100%; padding: 12px; margin-top: 10px; border: none; border-radius: 10px;
+      background: var(--accent); color: var(--accent-text); font-size: 16px; font-weight: 700; cursor: pointer;
+    }
+    .btn-danger {
+      width: 100%; padding: 11px; margin-top: 14px; border: none; border-radius: 10px;
+      background: var(--danger); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer;
+    }
+
+    .app-container {
+      display: none; width: 100%; max-width: 1000px; height: 95vh; background: var(--bg-card);
+      border-radius: 16px; overflow: hidden; box-shadow: 0 10px 35px rgba(0,0,0,0.15); border: 1px solid var(--border);
+    }
+    .sidebar { width: 340px; border-right: 1px solid var(--border); display: flex; flex-direction: column; background: var(--bg-card); }
+    .header {
+      background: var(--header-bg); color: var(--header-text); padding: 14px 16px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 18px; }
+    .icon-btn { background: none; border: none; color: inherit; font-size: 18px; cursor: pointer; padding: 4px 6px; border-radius: 6px; }
+    .icon-btn:hover { background: rgba(255,255,255,0.15); }
+
+    .tabs { display: flex; border-bottom: 1px solid var(--border); }
+    .tab { flex: 1; padding: 10px; text-align: center; cursor: pointer; font-size: 14px; font-weight: 600; color: var(--text-muted); }
+    .tab.active { color: var(--accent); border-bottom: 3px solid var(--accent); }
+
+    .chat-list { flex: 1; overflow-y: auto; }
+    .chat-item {
+      display: flex; align-items: center; gap: 12px; padding: 12px 16px; cursor: pointer;
+      border-bottom: 1px solid var(--border); transition: 0.15s;
+    }
+    .chat-item:hover, .chat-item.active { background: var(--bg-main); }
+    .avatar {
+      width: 44px; height: 44px; border-radius: 50%; background: var(--accent); color: var(--accent-text);
+      display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px; object-fit: cover; flex-shrink: 0;
+    }
+
+    .chat-area {
+      flex: 1; display: flex; flex-direction: column; background-color: var(--bg-chat);
+      background-image: var(--bg-pattern); position: relative;
+    }
+    .messages { flex: 1; padding: 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .msg {
+      max-width: 72%; padding: 10px 14px; border-radius: 14px; font-size: 15px; line-height: 1.4;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08); word-wrap: break-word;
+    }
+    .msg.in { background: var(--msg-in); align-self: flex-start; border-bottom-left-radius: 4px; }
+    .msg.out { background: var(--msg-out); align-self: flex-end; border-bottom-right-radius: 4px; }
+    .msg-sender { font-size: 12px; font-weight: 700; color: var(--accent); margin-bottom: 3px; }
+    .msg img { max-width: 220px; border-radius: 8px; margin-top: 6px; display: block; }
+
+    .input-bar {
+      display: none; align-items: center; gap: 8px; padding: 12px 16px;
+      background: var(--bg-card); border-top: 1px solid var(--border);
+    }
+    .input-bar input[type="text"] { margin: 0; flex: 1; }
+
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+      justify-content: center; align-items: center; z-index: 100; padding: 16px;
+    }
+    .modal {
+      background: var(--bg-card); padding: 24px; border-radius: 16px; width: 100%; max-width: 400px;
+      border: 1px solid var(--border); max-height: 90vh; overflow-y: auto;
+    }
+    .modal h3 { margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+    .divider { height: 1px; background: var(--border); margin: 16px 0; }
+    .status-text { font-size: 13px; margin-top: 6px; font-weight: 600; }
+
+    @media (max-width: 700px) {
+      .app-container { height: 100vh; border-radius: 0; }
+      .sidebar { width: 100%; }
+      .sidebar.hidden-mobile { display: none; }
+      .chat-area.hidden-mobile { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="auth-box" id="authScreen">
+    <div class="top-controls">
+      <button class="pill-btn" onclick="toggleLang()" id="langBtnAuth">УКР / РУС</button>
+      <button class="pill-btn" onclick="cycleTheme()" id="themeBtnAuth">🇺🇦 Україна</button>
+    </div>
+
+    <svg class="trident-logo" viewBox="0 0 100 140" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="uaGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#0057b7"/>
+          <stop offset="55%" stop-color="#0057b7"/>
+          <stop offset="55%" stop-color="#ffd700"/>
+          <stop offset="100%" stop-color="#ffd700"/>
+        </linearGradient>
+      </defs>
+      <path fill="url(#uaGrad)" stroke="#003d82" stroke-width="2"
+        d="M50 4 L56 38 L76 22 L82 88 L63 98 L63 118 L50 136 L37 118 L37 98 L18 88 L24 22 L44 38 Z
+           M31 46 L31 80 L44 86 L44 56 Z
+           M69 46 L56 56 L56 86 L69 80 Z"/>
+    </svg>
+
+    <h2 id="authTitle">Ласкаво просимо до TeleClone!</h2>
+    <p style="color:var(--text-muted); font-size:14px; margin: 6px 0 14px;" id="authSub">
+      Введіть ім'я, нікнейм та пароль для входу або швидкої реєстрації
+    </p>
+    <input type="text" id="authName" placeholder="Ім'я" />
+    <input type="text" id="authUser" placeholder="Нікнейм (@)" />
+    <input type="password" id="authPass" placeholder="Пароль" />
+    <button class="btn-primary" onclick="handleAuth()" id="authSubmit">Продовжити →</button>
+    <div class="status-text" id="authError" style="color:var(--danger);"></div>
+  </div>
+
+  <div class="app-container" id="appScreen">
+    <div class="sidebar" id="sidebar">
+      <div class="header">
+        <div class="brand">
+          <svg width="20" height="28" viewBox="0 0 100 140">
+            <path fill="#ffd700" d="M50 4 L56 38 L76 22 L82 88 L63 98 L63 118 L50 136 L37 118 L37 98 L18 88 L24 22 L44 38 Z M31 46 L31 80 L44 86 L44 56 Z M69 46 L56 56 L56 86 L69 80 Z"/>
+          </svg>
+          <span>TeleClone</span>
+        </div>
+        <div>
+          <button class="icon-btn" onclick="toggleLang()" id="langBtnApp" title="Мова">УКР</button>
+          <button class="icon-btn" onclick="openProfile()" title="Особиста сторінка">👤</button>
+          <button class="icon-btn" onclick="cycleTheme()" id="themeBtnApp" title="Змінити тему">🇺🇦</button>
+          <button class="icon-btn" onclick="openNewChat()" title="Новий чат">✎</button>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <div class="tab active" onclick="setFilter('all', this)" data-i18n="tabAll">Усі</div>
+        <div class="tab" onclick="setFilter('private', this)" data-i18n="tabPrivate">Особисті</div>
+        <div class="tab" onclick="setFilter('group', this)" data-i18n="tabGroups">Групи</div>
+      </div>
+
+      <div class="chat-list" id="chatList"></div>
+    </div>
+
+    <div class="chat-area hidden-mobile" id="chatArea">
+      <div class="header">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <button class="icon-btn" onclick="backToList()">←</button>
+          <div class="avatar" id="activeChatAvatar" style="width:36px; height:36px; font-size:15px;">Ч</div>
+          <div>
+            <div id="activeChatTitle" style="font-weight:700;">Чат</div>
+            <div id="activeChatSub" style="font-size:12px; opacity:0.85;">TeleClone 🇺🇦</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="messages" id="messagesBox"></div>
+
+      <div class="input-bar" id="inputBar">
+        <label class="icon-btn" style="cursor:pointer; color:var(--text-main);" title="З галереї">
+          📎 <input type="file" accept="image/*" hidden onchange="sendImage(event)" />
+        </label>
+        <label class="icon-btn" style="cursor:pointer; color:var(--text-main);" title="Камера">
+          📷 <input type="file" accept="image/*" capture="environment" hidden onchange="sendImage(event)" />
+        </label>
+        <input type="text" id="msgInput" placeholder="Повідомлення..." onkeydown="if(event.key==='Enter') sendMessage()" />
+        <button class="btn-primary" style="width:auto; margin:0; padding:10px 16px;" onclick="sendMessage()">➤</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="profileModal">
+    <div class="modal">
+      <h3>
+        <span data-i18n="profileTitle">Особиста сторінка</span>
+        <button class="icon-btn" style="color:var(--text-main);" onclick="closeModal('profileModal')">✕</button>
+      </h3>
+
+      <div style="display:flex; flex-direction:column; align-items:center; gap:8px; margin-bottom:12px;">
+        <img id="profileAvatarImg" class="avatar" style="width:76px; height:76px; display:none;" />
+        <div id="profileAvatarLetter" class="avatar" style="width:76px; height:76px; font-size:28px;">U</div>
+        <div id="profileUsername" style="font-weight:700; color:var(--accent);">@user</div>
+        <div style="display:flex; gap:8px;">
+          <label class="pill-btn">
+            🖼 <span data-i18n="fromGallery">З галереї</span>
+            <input type="file" accept="image/*" hidden onchange="updateAvatar(event)" />
+          </label>
+          <label class="pill-btn">
+            📸 <span data-i18n="takePhoto">Зняти фото</span>
+            <input type="file" accept="image/*" capture="user" hidden onchange="updateAvatar(event)" />
+          </label>
+        </div>
+      </div>
+
+      <label style="font-size:13px; color:var(--text-muted);" data-i18n="yourName">Ваше ім'я</label>
+      <input type="text" id="profileNameInput" />
+      <button class="btn-primary" onclick="saveProfileName()" data-i18n="saveBtn">Зберегти ім'я</button>
+
+      <div class="divider"></div>
+
+      <div style="font-weight:700; font-size:15px; margin-bottom:6px;" data-i18n="changePassTitle">Змінити пароль</div>
+      <input type="password" id="oldPassInput" placeholder="Поточний пароль" />
+      <input type="password" id="newPassInput" placeholder="Новий пароль" />
+      <button class="btn-primary" onclick="changePassword()" data-i18n="updatePassBtn">Оновити пароль</button>
+      <div class="status-text" id="profileStatus"></div>
+
+      <button class="btn-danger" onclick="logout()" data-i18n="logoutBtn">🚪 Вийти з акаунту</button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="newChatModal">
+    <div class="modal">
+      <h3>
+        <span data-i18n="newChatTitle">Новий чат або група</span>
+        <button class="icon-btn" style="color:var(--text-main);" onclick="closeModal('newChatModal')">✕</button>
+      </h3>
+      <input type="text" id="searchUserInput" placeholder="Знайти людину за @нікнеймом" />
+      <button class="btn-primary" onclick="startPrivateChat()" data-i18n="writePrivate">Написати особисто</button>
+
+      <div class="divider"></div>
+
+      <div style="font-size:14px; font-weight:600; margin-bottom:6px;" data-i18n="orCreateGroup">Або створити нову групу</div>
+      <input type="text" id="groupTitleInput" placeholder="Назва групи" />
+      <input type="text" id="groupMembersInput" placeholder="Учасники через кому (@user1, @user2)" />
+      <button class="btn-primary" onclick="createGroupChat()" data-i18n="createGroupBtn">+ Створити групу</button>
+      <div class="status-text" id="newChatError" style="color:var(--danger);"></div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://ikgysyopckdiluxolhty.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_ZCVgo-1WMJqtLQFFWDgWEA_IRP37BOu';
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let currentUser = null;
+    let chats = [];
+    let activeChat = null;
+    let currentFilter = 'all';
+    let lang = 'uk';
+    const themes = ['ua', 'light', 'dark'];
+    let themeIdx = 0;
+
+    const i18n = {
+      uk: {
+        authTitle: "Ласкаво просимо до TeleClone!",
+        authSub: "Введіть ім'я, нікнейм та пароль для входу або швидкої реєстрації",
+        authSubmit: "Продовжити →",
+        tabAll: "Усі", tabPrivate: "Особисті", tabGroups: "Групи",
+        profileTitle: "Особиста сторінка", fromGallery: "З галереї", takePhoto: "Зняти фото",
+        yourName: "Ваше ім'я", saveBtn: "Зберегти ім'я",
+        changePassTitle: "Змінити пароль", updatePassBtn: "Оновити пароль",
+        logoutBtn: "🚪 Вийти з акаунту",
+        newChatTitle: "Новий чат або група", writePrivate: "Написати особисто",
+        orCreateGroup: "Або створити нову групу", createGroupBtn: "+ Створити групу"
+      },
+      ru: {
+        authTitle: "Добро пожаловать в TeleClone!",
+        authSub: "Введите имя, никнейм и пароль для входа или быстрой регистрации",
+        authSubmit: "Продолжить →",
+        tabAll: "Все", tabPrivate: "Личные", tabGroups: "Группы",
+        profileTitle: "Личная страница", fromGallery: "Из галереи", takePhoto: "Снять фото",
+        yourName: "Ваше имя", saveBtn: "Сохранить имя",
+        changePassTitle: "Изменить пароль", updatePassBtn: "Обновить пароль",
+        logoutBtn: "🚪 Выйти из аккаунта",
+        newChatTitle: "Новый чат или группа", writePrivate: "Написать лично",
+        orCreateGroup: "Или создать новую группу", createGroupBtn: "+ Создать группу"
+      }
+    };
+
+    function cycleTheme() {
+      themeIdx = (themeIdx + 1) % themes.length;
+      const t = themes[themeIdx];
+      document.documentElement.setAttribute('data-theme', t);
+      const labels = { ua: '🇺🇦 Україна', light: '☀️ Світла', dark: '🌙 Темна' };
+      const icons = { ua: '🇺🇦', light: '☀️', dark: '🌙' };
+      document.getElementById('themeBtnAuth').innerText = labels[t];
+      document.getElementById('themeBtnApp').innerText = icons[t];
+    }
+
+    function toggleLang() {
+      lang = lang === 'uk' ? 'ru' : 'uk';
+      document.getElementById('langBtnApp').innerText = lang === 'uk' ? 'УКР' : 'РУС';
+      document.getElementById('authTitle').innerText = i18n[lang].authTitle;
+      document.getElementById('authSub').innerText = i18n[lang].authSub;
+      document.getElementById('authSubmit').innerText = i18n[lang].authSubmit;
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (i18n[lang][key]) el.innerText = i18n[lang][key];
+      });
+    }
+
+    async function handleAuth() {
+      const name = document.getElementById('authName').value.trim();
+      let username = document.getElementById('authUser').value.trim().toLowerCase();
+      const password = document.getElementById('authPass').value.trim();
+      const errEl = document.getElementById('authError');
+      errEl.innerText = '';
+
+      if (!username || !password) {
+        errEl.innerText = lang === 'uk' ? 'Введіть нікнейм та пароль!' : 'Введите никнейм и пароль!';
+        return;
+      }
+      if (!username.startsWith('@')) username = '@' + username;
+
+      const { data: existing, error } = await db.from('users').select('*').eq('username', username).maybeSingle();
+      if (error) { errEl.innerText = 'Помилка бази: ' + error.message; return; }
+
+      if (existing) {
+        if (existing.password !== password) {
+          errEl.innerText = lang === 'uk' ? 'Невірний пароль!' : 'Неверный пароль!';
+          return;
+        }
+        currentUser = existing;
+      } else {
+        const displayName = name || username.replace('@', '');
+        const { data: created, error: insErr } = await db
+          .from('users')
+          .insert([{ username, name: displayName, password }])
+          .select()
+          .single();
+        if (insErr) { errEl.innerText = 'Помилка реєстрації: ' + insErr.message; return; }
+        currentUser = created;
+      }
+
+      localStorage.setItem('teleclone_user', JSON.stringify(currentUser));
+      enterApp();
+    }
+
+    function enterApp() {
+      document.getElementById('authScreen').style.display = 'none';
+      document.getElementById('appScreen').style.display = 'flex';
+      loadChats();
+      subscribeRealtime();
+    }
+
+    function logout() {
+      localStorage.removeItem('teleclone_user');
+      currentUser = null;
+      activeChat = null;
+      closeModal('profileModal');
+      document.getElementById('appScreen').style.display = 'none';
+      document.getElementById('authScreen').style.display = 'block';
+      document.getElementById('authPass').value = '';
+    }
+
+    function openProfile() {
+      document.getElementById('profileUsername').innerText = currentUser.username;
+      document.getElementById('profileNameInput').value = currentUser.name;
+      document.getElementById('oldPassInput').value = '';
+      document.getElementById('newPassInput').value = '';
+      document.getElementById('profileStatus').innerText = '';
+
+      if (currentUser.avatar) {
+        document.getElementById('profileAvatarImg').src = currentUser.avatar;
+        document.getElementById('profileAvatarImg').style.display = 'block';
+        document.getElementById('profileAvatarLetter').style.display = 'none';
+      } else {
+        document.getElementById('profileAvatarImg').style.display = 'none';
+        document.getElementById('profileAvatarLetter').style.display = 'flex';
+        document.getElementById('profileAvatarLetter').innerText = currentUser.name[0].toUpperCase();
+      }
+      document.getElementById('profileModal').style.display = 'flex';
+    }
+
+    async function saveProfileName() {
+      const newName = document.getElementById('profileNameInput').value.trim();
+      const status = document.getElementById('profileStatus');
+      if (!newName) return;
+
+      const { error } = await db.from('users').update({ name: newName }).eq('id', currentUser.id);
+      if (!error) {
+        currentUser.name = newName;
+        localStorage.setItem('teleclone_user', JSON.stringify(currentUser));
+        status.style.color = 'green';
+        status.innerText = lang === 'uk' ? '✓ Ім'я оновлено!' : '✓ Имя обновлено!';
+      }
+    }
+
+    async function changePassword() {
+      const oldPass = document.getElementById('oldPassInput').value.trim();
+      const newPass = document.getElementById('newPassInput').value.trim();
+      const status = document.getElementById('profileStatus');
+
+      if (!oldPass || !newPass) {
+        status.style.color = 'var(--danger)';
+        status.innerText = lang === 'uk' ? 'Заповніть обидва поля пароля!' : 'Заполните оба поля пароля!';
+        return;
+      }
+      if (oldPass !== currentUser.password) {
+        status.style.color = 'var(--danger)';
+        status.innerText = lang === 'uk' ? 'Поточний пароль невірний!' : 'Текущий пароль неверный!';
+        return;
+      }
+      if (newPass.length < 4) {
+        status.style.color = 'var(--danger)';
+        status.innerText = lang === 'uk' ? 'Новий пароль мінімум 4 символи!' : 'Новый пароль минимум 4 символа!';
+        return;
+      }
+
+      const { error } = await db.from('users').update({ password: newPass }).eq('id', currentUser.id);
+      if (error) {
+        status.style.color = 'var(--danger)';
+        status.innerText = 'Помилка: ' + error.message;
+      } else {
+        currentUser.password = newPass;
+        localStorage.setItem('teleclone_user', JSON.stringify(currentUser));
+        document.getElementById('oldPassInput').value = '';
+        document.getElementById('newPassInput').value = '';
+        status.style.color = 'green';
+        status.innerText = lang === 'uk' ? '✓ Пароль успішно змінено!' : '✓ Пароль успешно изменён!';
+      }
+    }
+
+    function updateAvatar(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const base64 = reader.result;
+        await db.from('users').update({ avatar: base64 }).eq('id', currentUser.id);
+        currentUser.avatar = base64;
+        localStorage.setItem('teleclone_user', JSON.stringify(currentUser));
+        openProfile();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function openNewChat() {
+      document.getElementById('newChatError').innerText = '';
+      document.getElementById('newChatModal').style.display = 'flex';
+    }
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+    async function startPrivateChat() {
+      let target = document.getElementById('searchUserInput').value.trim().toLowerCase();
+      const err = document.getElementById('newChatError');
+      if (!target) return;
+      if (!target.startsWith('@')) target = '@' + target;
+
+      const { data: userFound } = await db.from('users').select('*').eq('username', target).maybeSingle();
+      if (!userFound) {
+        err.innerText = lang === 'uk' ? 'Користувача не знайдено!' : 'Пользователь не найден!';
+        return;
+      }
+
+      const { data: created } = await db
+        .from('chats')
+        .insert([{ title: userFound.name, type: 'private', members: [currentUser.username, target] }])
+        .select()
+        .single();
+
+      closeModal('newChatModal');
+      await loadChats();
+      if (created) selectChat(created);
+    }
+
+    async function createGroupChat() {
+      const title = document.getElementById('groupTitleInput').value.trim();
+      const rawMembers = document.getElementById('groupMembersInput').value.split(',').map(s => {
+        s = s.trim().toLowerCase();
+        return s && !s.startsWith('@') ? '@' + s : s;
+      }).filter(Boolean);
+
+      if (!title) return;
+      const members = Array.from(new Set([currentUser.username, ...rawMembers]));
+      const { data: created } = await db
+        .from('chats')
+        .insert([{ title, type: 'group', members }])
+        .select()
+        .single();
+
+      closeModal('newChatModal');
+      await loadChats();
+      if (created) selectChat(created);
+    }
+
+    async function loadChats() {
+      const { data } = await db.from('chats').select('*').contains('members', [currentUser.username]).order('created_at', { ascending: false });
+      chats = data || [];
+      renderChatList();
+    }
+
+    function setFilter(filter, el) {
+      currentFilter = filter;
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      el.classList.add('active');
+      renderChatList();
+    }
+
+    function renderChatList() {
+      const list = document.getElementById('chatList');
+      list.innerHTML = '';
+      const filtered = chats.filter(c => currentFilter === 'all' || c.type === currentFilter);
+
+      filtered.forEach(chat => {
+        const displayName = chat.type === 'private'
+          ? (chat.members.find(m => m !== currentUser.username) || chat.title)
+          : chat.title;
+
+        const div = document.createElement('div');
+        div.className = 'chat-item' + (activeChat && activeChat.id === chat.id ? ' active' : '');
+        div.innerHTML = `
+          <div class="avatar">${displayName.replace('@','')[0].toUpperCase()}</div>
+          <div>
+            <div style="font-weight:700;">${displayName}</div>
+            <div style="font-size:12px; color:var(--text-muted);">${chat.type === 'group' ? '👥 ' + chat.members.length : '💬 Особистий'}</div>
+          </div>
+        `;
+        div.onclick = () => selectChat(chat);
+        list.appendChild(div);
+      });
+    }
+
+    async function selectChat(chat) {
+      activeChat = chat;
+      renderChatList();
+      document.getElementById('sidebar').classList.add('hidden-mobile');
+      document.getElementById('chatArea').classList.remove('hidden-mobile');
+      document.getElementById('inputBar').style.display = 'flex';
+
+      const displayName = chat.type === 'private'
+        ? (chat.members.find(m => m !== currentUser.username) || chat.title)
+        : chat.title;
+
+      document.getElementById('activeChatTitle').innerText = displayName;
+      document.getElementById('activeChatAvatar').innerText = displayName.replace('@','')[0].toUpperCase();
+      document.getElementById('activeChatSub').innerText = chat.members.join(', ');
+
+      loadMessages();
+    }
+
+    function backToList() {
+      document.getElementById('sidebar').classList.remove('hidden-mobile');
+      document.getElementById('chatArea').classList.add('hidden-mobile');
+    }
+
+    async function loadMessages() {
+      if (!activeChat) return;
+      const { data } = await db.from('messages').select('*').eq('chat_id', activeChat.id).order('created_at', { ascending: true });
+      const box = document.getElementById('messagesBox');
+      box.innerHTML = '';
+      (data || []).forEach(renderSingleMessage);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function renderSingleMessage(m) {
+      const box = document.getElementById('messagesBox');
+      const isOut = m.sender === currentUser.username;
+      const div = document.createElement('div');
+      div.className = 'msg ' + (isOut ? 'out' : 'in');
+      div.innerHTML = `
+        ${!isOut ? `<div class="msg-sender">${m.sender}</div>` : ''}
+        ${m.text ? `<div>${m.text}</div>` : ''}
+        ${m.media ? `<img src="${m.media}" />` : ''}
+      `;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function sendMessage() {
+      const input = document.getElementById('msgInput');
+      const text = input.value.trim();
+      if (!text || !activeChat) return;
+      input.value = '';
+      await db.from('messages').insert([{ chat_id: activeChat.id, sender: currentUser.username, text }]);
+    }
+
+    function sendImage(e) {
+      const file = e.target.files[0];
+      if (!file || !activeChat) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        await db.from('messages').insert([{ chat_id: activeChat.id, sender: currentUser.username, media: reader.result }]);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function subscribeRealtime() {
+      db.channel('teleclone-realtime')
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, payload => {
+          if (activeChat && payload.new.chat_id === activeChat.id) {
+            renderSingleMessage(payload.new);
+          }
+        })
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chats' }, () => {
+          loadChats();
+        })
+        .subscribe();
+    }
+
+    window.onload = () => {
+      const saved = localStorage.getItem('teleclone_user');
+      if (saved) {
+        currentUser = JSON.parse(saved);
+        enterApp();
+      }
+    };
+  </script>
+</body>
+</html>
