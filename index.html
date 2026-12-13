@@ -1039,26 +1039,60 @@
 
     /* Video styling */
     .post-video {
-      border-radius: 9px;
+      position: relative;
+      border-radius: 10px;
       overflow: hidden;
       border: 1px solid var(--border);
       background: #050505;
       margin-bottom: 6px;
-      max-height: 250px;
     }
 
     .post-video video {
       width: 100%;
-      max-height: 250px;
+      height: auto;
+      max-height: 360px;
+      object-fit: contain;
       display: block;
-      background: #000;
+      background: #050505;
+      cursor: pointer;
+    }
+
+    .short-tag {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(0, 0, 0, 0.72);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      pointer-events: none;
+    }
+
+    .short-mute-btn {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      background: rgba(0, 0, 0, 0.72);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      z-index: 2;
     }
 
     .preview-box video {
       width: 100%;
-      max-height: 140px;
+      max-height: 180px;
+      object-fit: contain;
       display: block;
-      background: #000;
+      background: #050505;
     }
 
     .post-image img {
@@ -2041,8 +2075,14 @@
               : "";
 
             const videoHtml = post.videoUrl
-              ? `<div class="post-video"><video src="${post.videoUrl}" controls playsinline preload="metadata"></video></div>`
-              : "";
+              ? `<div class="post-video">
+                   <span class="short-tag">✦ Короткое видео</span>
+                   <button class="short-mute-btn" type="button" data-toggle-mute="1">🔇 Звук</button>
+                   <video src="${post.videoUrl}" autoplay loop muted playsinline preload="metadata" data-short-vid="1"></video>
+                 </div>`
+              : (post.animated
+                  ? `<div class="post-video"><div style="padding:12px;font-size:12px;color:var(--muted);">Короткое видео${post.videoName ? " «" + escapeHtml(post.videoName) + "»" : ""} было загружено в текущей сессии</div></div>`
+                  : "");
 
             const animBadgeHtml = post.animated
               ? `<div class="anim-badge">✦ Анимация</div>`
@@ -2333,19 +2373,22 @@
       document.getElementById("videoFileInput").addEventListener("change", function (e) {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
-        if (file.size > 12 * 1024 * 1024) {
-          showToast("Видео слишком большое (лучше до 12 МБ)");
+        const maxBytes = 80 * 1024 * 1024;
+        if (file.size > maxBytes) {
+          showToast("Видео больше 80 МБ — выберите ролик поменьше");
           return;
         }
-        const reader = new FileReader();
-        reader.onload = function () {
-          uploadedVideoDataUrl = reader.result;
-          const vidEl = document.getElementById("videoPreviewPlayer");
-          vidEl.src = uploadedVideoDataUrl;
-          document.getElementById("videoPreviewBox").classList.remove("hidden");
-          showToast("Видео прикреплено");
-        };
-        reader.readAsDataURL(file);
+        try {
+          if (uploadedVideoDataUrl && uploadedVideoDataUrl.startsWith("blob:")) {
+            URL.revokeObjectURL(uploadedVideoDataUrl);
+          }
+        } catch (_) {}
+        const blobUrl = URL.createObjectURL(file);
+        uploadedVideoDataUrl = blobUrl;
+        const vidEl = document.getElementById("videoPreviewPlayer");
+        vidEl.src = uploadedVideoDataUrl;
+        document.getElementById("videoPreviewBox").classList.remove("hidden");
+        showToast("Короткий ролик прикреплён");
       });
 
       const lightboxBackdrop = document.getElementById("lightboxBackdrop");
@@ -2409,6 +2452,9 @@
             text,
             imageUrl: uploadedImageDataUrl,
             videoUrl: uploadedVideoDataUrl,
+            videoName: (document.getElementById("videoFileInput").files && document.getElementById("videoFileInput").files[0])
+              ? document.getElementById("videoFileInput").files[0].name
+              : "",
             animated: Boolean(uploadedVideoDataUrl),
             likes: 0,
             liked: false,
@@ -2454,6 +2500,32 @@
       });
 
       document.getElementById("feedContainer").addEventListener("click", function (e) {
+        const muteBtn = e.target.closest("[data-toggle-mute]");
+        if (muteBtn) {
+          e.stopPropagation();
+          const wrap = muteBtn.closest(".post-video");
+          const vid = wrap && wrap.querySelector("video");
+          if (vid) {
+            vid.muted = !vid.muted;
+            muteBtn.textContent = vid.muted ? "🔇 Звук" : "🔊 Вкл";
+            if (!vid.muted) vid.play().catch(() => {});
+          }
+          return;
+        }
+
+        const shortVid = e.target.closest("[data-short-vid]");
+        if (shortVid) {
+          e.stopPropagation();
+          if (shortVid.paused) {
+            shortVid.play().catch(() => {});
+            showToast("Воспроизведение");
+          } else {
+            shortVid.pause();
+            showToast("Пауза");
+          }
+          return;
+        }
+
         const zoomImg = e.target.closest("[data-zoom-img]");
         if (zoomImg) {
           e.stopPropagation();
