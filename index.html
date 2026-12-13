@@ -72,8 +72,8 @@
       position: relative;
       padding-bottom: 64px;
       overflow-x: hidden;
-      overflow-wrap: anywhere;
-      word-break: break-word;
+      overflow-wrap: normal;
+      word-break: normal;
     }
 
     @media (max-width: 390px) {
@@ -84,6 +84,45 @@
         border-left: none;
         border-right: none;
       }
+    }
+
+    .topbar,
+    .topbar *,
+    .brand-logo,
+    .brand-logo span,
+    .top-right,
+    .top-right *,
+    #logoutBtn,
+    #profileLogoutBtn,
+    .user-chip {
+      overflow-wrap: normal !important;
+      word-break: normal !important;
+      white-space: nowrap !important;
+      flex-shrink: 0 !important;
+    }
+
+    .topbar {
+      gap: 4px;
+      padding: 8px 8px;
+    }
+
+    .brand-logo {
+      font-size: 14px;
+      gap: 4px;
+      padding: 3px 4px;
+    }
+
+    .user-chip {
+      max-width: 72px;
+      overflow: hidden !important;
+      text-overflow: ellipsis;
+      padding: 4px 7px;
+      font-size: 11px;
+    }
+
+    #logoutBtn {
+      padding: 5px 8px;
+      font-size: 11px;
     }
 
     .topbar {
@@ -2053,7 +2092,6 @@
               users: snap.users || [],
               currentUser: snap.currentUser || null,
               posts: (snap.posts || [])
-                .filter((p) => !(p && p.videoKey && !p.remoteVideoUrl))
                 .map((p) =>
                   p && p.videoUrl && p.videoUrl.startsWith("blob:")
                     ? Object.assign({}, p, { videoUrl: p.remoteVideoUrl || null })
@@ -2097,19 +2135,23 @@
       async function syncWithSupabase(options) {
         const remote = await pullStateFromSupabase();
         if (remote) {
+          const currentLocalSnap = {
+            users: state.users,
+            currentUser: state.currentUser,
+            posts: state.posts,
+            tab: state.tab,
+            followingUsers: state.followingUsers,
+            userActivity: state.userActivity,
+            loggedOutExplicitly: state.loggedOutExplicitly
+          };
           const merged = mergeSnapshots([
             readRaw(),
             remote,
-            {
-              users: state.users,
-              currentUser: state.currentUser,
-              posts: state.posts,
-              tab: state.tab,
-              followingUsers: state.followingUsers,
-              userActivity: state.userActivity,
-              loggedOutExplicitly: state.loggedOutExplicitly
-            }
+            currentLocalSnap
           ]);
+          if (Array.isArray(state.posts) && state.posts.length > 0 && (!Array.isArray(merged.posts) || merged.posts.length === 0)) {
+            merged.posts = [...state.posts];
+          }
           memoryStore = merged;
           state.users = merged.users;
           state.currentUser = merged.currentUser;
@@ -2997,12 +3039,11 @@
           let remoteVideoUrl = null;
           if (capturedVideoFile && finalVideoKey) {
             restoredBlobUrls.set(finalVideoKey, uploadedVideoDataUrl);
-            showToast("Загружаю видео...");
+            showToast("Сохраняю видео...");
             try { await saveVideoBlobToIdb(finalVideoKey, capturedVideoFile); } catch (_) {}
             remoteVideoUrl = await uploadVideoToSupabaseStorage(finalVideoKey, capturedVideoFile);
             if (!remoteVideoUrl) {
-              showToast("Видео не загрузилось: проверь сеть / бакет threads-videos. Пост не опубликован.");
-              return;
+              showToast("Видео сохранено локально (облако недоступно или нет бакета)");
             }
           }
           const createdAtTs = Date.now();
