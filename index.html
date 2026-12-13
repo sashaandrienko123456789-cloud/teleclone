@@ -1067,10 +1067,9 @@
           <input type="text" class="search-input" id="searchInput" placeholder="Поиск людей, историй и @ников..." />
           <button class="btn-secondary" id="clearSearchBtn" type="button">Сброс</button>
         </div>
-        <div class="alpha-bar" id="alphaBar"></div>
         <div class="search-meta">
           <span id="searchCountLabel">Все публикации и люди</span>
-          <span id="searchStatusLabel">Введите букву, слово или @ник</span>
+          <span id="searchStatusLabel">Введите слово или @ник</span>
         </div>
         <div class="people-results" id="peopleResults"></div>
       </div>
@@ -1207,11 +1206,6 @@
       const NAME_PREFIX = "THREADS_V16_BACKUP::";
       const LEGACY_NAME_PREFIXES = ["THREADS_V15_BACKUP::", "THREADS_V14_BACKUP::", "THREADS_V13_BACKUP::"];
 
-      const LETTERS = [
-        "А","Б","В","Г","Д","Е","Ё","Ж","З","И","Й","К","Л","М","Н","О","П","Р","С","Т","У","Ф","Х","Ц","Ч","Ш","Щ","Э","Ю","Я",
-        "A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z"
-      ];
-
       let memoryStore = {
         users: [],
         currentUser: null,
@@ -1281,7 +1275,6 @@
         posts: [],
         tab: "home",
         query: "",
-        selectedLetter: "",
         viewingUser: null,
         followingUsers: [],
         loggedOutExplicitly: false
@@ -1460,7 +1453,6 @@
           posts: parsed.posts,
           tab: parsed.tab || "home",
           query: state.query || "",
-          selectedLetter: state.selectedLetter || "",
           viewingUser: null,
           followingUsers: parsed.followingUsers,
           loggedOutExplicitly: parsed.loggedOutExplicitly
@@ -1531,15 +1523,7 @@
 
       function buildAlphaBar() {
         const bar = document.getElementById("alphaBar");
-        if (!bar) return;
-        const buttons = [
-          `<button class="alpha-btn ${state.selectedLetter === "" ? "active" : ""}" data-letter="" type="button">Все</button>`,
-          ...LETTERS.map(
-            (ch) =>
-              `<button class="alpha-btn ${state.selectedLetter === ch ? "active" : ""}" data-letter="${ch}" type="button">${ch}</button>`
-          )
-        ];
-        bar.innerHTML = buttons.join("");
+        if (bar) bar.remove();
       }
 
       function syncViews(options) {
@@ -1648,22 +1632,9 @@
         return Array.from(map.values());
       }
 
-      function matchesLetterOrQuery(textValues, letter, q) {
+      function matchesQuery(textValues, q) {
         const cleanQ = (q || "").trim().toLowerCase().replace(/^@+/, "");
-        const cleanL = (letter || "").trim().toLowerCase();
         const combined = textValues.filter(Boolean).map((v) => String(v).trim());
-
-        const letterOk = !cleanL
-          ? true
-          : combined.some((val) => {
-              const stripped = val.replace(/^@+/, "").toLowerCase();
-              if (!stripped) return false;
-              if (stripped.startsWith(cleanL)) return true;
-              return stripped.split(/[\s,.;:!?()[\]{}"'«»—-]+/).some((w) => w.startsWith(cleanL));
-            });
-
-        if (!letterOk) return false;
-
         if (!cleanQ) return true;
         return combined.some((val) => val.toLowerCase().includes(cleanQ));
       }
@@ -1671,7 +1642,7 @@
       function getFilteredPeople() {
         const people = getAllPeopleDirectory();
         return people.filter((person) =>
-          matchesLetterOrQuery([person.username, person.displayName, person.bio], state.selectedLetter, state.query)
+          matchesQuery([person.username, person.displayName, person.bio], state.query)
         );
       }
 
@@ -1684,17 +1655,15 @@
           list = list.filter((p) => p.author === targetAuthor);
         }
 
-        const hasLetter = Boolean(state.selectedLetter && state.selectedLetter.trim());
         const hasQuery = Boolean(state.query && state.query.trim());
 
-        if (state.tab === "search" && (hasLetter || hasQuery)) {
+        if (state.tab === "search" && hasQuery) {
           list = list.filter((p) => {
             const replyTexts = Array.isArray(p.replies)
               ? p.replies.flatMap((r) => [r.text, r.author])
               : [];
-            return matchesLetterOrQuery(
+            return matchesQuery(
               [p.text, p.author, p.displayName, ...replyTexts],
-              state.selectedLetter,
               state.query
             );
           });
@@ -1723,11 +1692,11 @@
           return;
         }
 
-        const hasFilter = Boolean((state.selectedLetter && state.selectedLetter.trim()) || (state.query && state.query.trim()));
+        const hasFilter = Boolean(state.query && state.query.trim());
         const people = getFilteredPeople();
 
         if (!hasFilter) {
-          box.innerHTML = `<div class="people-section-title">Люди (${people.length}) — выберите букву или введите имя</div>`;
+          box.innerHTML = `<div class="people-section-title">Люди (${people.length}) — введите имя или @ник</div>`;
           return;
         }
 
@@ -1783,30 +1752,26 @@
         const posts = getFilteredPosts();
         const people = getFilteredPeople();
         const q = state.query.trim();
-        const l = state.selectedLetter.trim();
 
         const countLabel = document.getElementById("searchCountLabel");
         const statusLabel = document.getElementById("searchStatusLabel");
         if (countLabel) {
-          if (q || l) {
+          if (q) {
             countLabel.textContent = `Историй: ${posts.length} · Людей: ${people.length}`;
           } else {
             countLabel.textContent = `Всего историй: ${state.posts.length} · Людей: ${getAllPeopleDirectory().length}`;
           }
         }
         if (statusLabel) {
-          const parts = [];
-          if (l) parts.push(`Буква «${l}»`);
-          if (q) parts.push(`Поиск «${q}»`);
-          statusLabel.textContent = parts.length ? parts.join(" · ") : "Все буквы и слова";
+          statusLabel.textContent = q ? `Поиск «${q}»` : "Все публикации и люди";
         }
 
         if (posts.length === 0) {
           let emptyText = "Лента пока пуста. Нажмите «Пост», чтобы опубликовать историю.";
           if (state.tab === "profile") {
             emptyText = "У вас пока нет публикаций.";
-          } else if (isSearch && (q || l)) {
-            emptyText = "По выбранной букве или запросу историй не найдено.";
+          } else if (isSearch && q) {
+            emptyText = "По запросу историй не найдено.";
           } else if (state.tab === "activity") {
             emptyText = "Пока нет лайков, ответов или репостов.";
           }
@@ -2157,14 +2122,6 @@
       document.getElementById("submitModalBtn").addEventListener("click", submitModalAction);
 
       document.getElementById("searchBox").addEventListener("click", function (e) {
-        const alphaBtn = e.target.closest("[data-letter]");
-        if (alphaBtn) {
-          const letter = alphaBtn.getAttribute("data-letter") || "";
-          state.selectedLetter = state.selectedLetter === letter && letter !== "" ? "" : letter;
-          renderFeed({ keepSearchFocus: true });
-          return;
-        }
-
         const followBtn = e.target.closest("[data-follow-author]");
         if (followBtn) {
           e.stopPropagation();
@@ -2304,7 +2261,6 @@
 
       document.getElementById("clearSearchBtn").addEventListener("click", function () {
         state.query = "";
-        state.selectedLetter = "";
         const inp = document.getElementById("searchInput");
         if (inp) {
           inp.value = "";
@@ -2341,8 +2297,7 @@
             loggedOutExplicitly: true
           };
           state.query = "";
-          state.selectedLetter = "";
-          loadState();
+            loadState();
           syncViews();
           showToast("Данные удалены");
         }
