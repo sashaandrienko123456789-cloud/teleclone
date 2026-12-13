@@ -96,40 +96,44 @@
 
     
     .brand-logo {
-      color: var(--muted);
-      transition: color 0.16s ease, transform 0.16s ease, filter 0.16s ease;
+      color: var(--text);
+      background: transparent;
+      padding: 2px 6px;
+      border-radius: 6px;
+      transition: color 0.14s ease, background-color 0.14s ease;
     }
 
     .brand-logo span {
       color: inherit;
-      transition: color 0.16s ease;
     }
 
     .brand-logo svg {
       width: 22px;
       height: 22px;
       fill: currentColor;
-      transition: fill 0.16s ease, transform 0.16s ease, filter 0.16s ease;
+      transition: fill 0.14s ease, transform 0.14s ease;
     }
 
     .brand-logo.ptr-armed {
       color: #ffffff;
-      filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.5));
+      background: #000000;
+      filter: none;
     }
 
     .brand-logo.ptr-armed svg {
       fill: #ffffff;
-      transform: scale(1.14) rotate(22deg);
+      transform: none;
     }
 
     .brand-logo.ptr-refreshing {
       color: #ffffff;
-      filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.65));
+      background: #000000;
+      filter: none;
     }
 
     .brand-logo.ptr-refreshing svg {
       fill: #ffffff;
-      animation: ptrSpin 0.65s linear infinite;
+      animation: none;
     }
 
     @keyframes ptrSpin {
@@ -1008,8 +1012,8 @@
 
   <script>
     (function () {
-      const STORAGE_KEY = "threads_v11_stable";
-      const NAME_PREFIX = "THREADS_V11_BACKUP::";
+      const STORAGE_KEY = "threads_v12_stable";
+      const NAME_PREFIX = "THREADS_V12_BACKUP::";
       let memoryStore = { users: [], currentUser: null, posts: [], tab: "home", followingUsers: [] };
 
       function normalizeSnapshot(rawObj) {
@@ -1850,8 +1854,10 @@
       function setPtrVisual(distance, armed, refreshing) {
         if (refreshing) {
           ptrIndicator.style.height = "30px";
+          ptrIndicator.style.background = "#000000";
+          ptrIndicator.style.color = "#ffffff";
           ptrIndicator.classList.add("active");
-          ptrIndicator.textContent = "Обновление...";
+          ptrIndicator.textContent = "threads";
           logoEl.classList.remove("ptr-armed");
           logoEl.classList.add("ptr-refreshing");
           return;
@@ -1860,11 +1866,15 @@
         if (distance > 0) {
           const h = Math.min(44, Math.round(distance * 0.45));
           ptrIndicator.style.height = h + "px";
+          ptrIndicator.style.background = armed ? "#000000" : "";
+          ptrIndicator.style.color = armed ? "#ffffff" : "";
           ptrIndicator.classList.toggle("active", armed);
-          ptrIndicator.textContent = armed ? "Отпустите для обновления" : "Потяните вниз для обновления";
+          ptrIndicator.textContent = armed ? "threads" : "Потяните вниз для обновления";
           logoEl.classList.toggle("ptr-armed", armed);
         } else {
           ptrIndicator.style.height = "0px";
+          ptrIndicator.style.background = "";
+          ptrIndicator.style.color = "";
           ptrIndicator.classList.remove("active");
           ptrIndicator.textContent = "Потяните вниз для обновления";
           logoEl.classList.remove("ptr-armed");
@@ -1880,7 +1890,11 @@
           syncViews();
           ptrRefreshing = false;
           setPtrVisual(0, false, false);
-          showToast("Лента обновлена");
+          logoEl.classList.add("ptr-refreshing");
+          setTimeout(() => {
+            logoEl.classList.remove("ptr-refreshing");
+          }, 900);
+          showToast("threads — обновлено");
         }, 420);
       }
 
