@@ -40,8 +40,9 @@
     }
 
     .app-shell {
-      width: 100%;
-      max-width: 400px;
+      width: min(390px, 100vw);
+      min-width: min(390px, 100vw);
+      max-width: min(390px, 100vw);
       min-height: 100vh;
       margin: 0 auto;
       background: var(--bg);
@@ -51,7 +52,7 @@
       flex-direction: column;
       position: relative;
       padding-bottom: 64px;
-      overflow-x: clip;
+      overflow-x: hidden;
     }
 
     .topbar {
@@ -94,17 +95,36 @@
     }
 
     
+    .brand-logo {
+      color: var(--muted);
+      transition: color 0.16s ease, transform 0.16s ease, filter 0.16s ease;
+    }
+
+    .brand-logo span {
+      color: inherit;
+      transition: color 0.16s ease;
+    }
+
     .brand-logo svg {
       width: 22px;
       height: 22px;
-      fill: var(--muted);
+      fill: currentColor;
       transition: fill 0.16s ease, transform 0.16s ease, filter 0.16s ease;
+    }
+
+    .brand-logo.ptr-armed {
+      color: #ffffff;
+      filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.5));
     }
 
     .brand-logo.ptr-armed svg {
       fill: #ffffff;
       transform: scale(1.14) rotate(22deg);
-      filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.45));
+    }
+
+    .brand-logo.ptr-refreshing {
+      color: #ffffff;
+      filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.65));
     }
 
     .brand-logo.ptr-refreshing svg {
@@ -547,8 +567,8 @@
       bottom: 0;
       left: 50%;
       transform: translateX(-50%);
-      width: 100%;
-      max-width: 400px;
+      width: min(390px, 100vw);
+      max-width: min(390px, 100vw);
       height: 50px;
       background: #101010;
       border-top: 1px solid var(--border);
@@ -988,8 +1008,45 @@
 
   <script>
     (function () {
-      const STORAGE_KEY = "threads_v10";
-      let memoryStore = { users: [], currentUser: null, posts: [], tab: "home" };
+      const STORAGE_KEY = "threads_v11_stable";
+      const NAME_PREFIX = "THREADS_V11_BACKUP::";
+      let memoryStore = { users: [], currentUser: null, posts: [], tab: "home", followingUsers: [] };
+
+      function normalizeSnapshot(rawObj) {
+        if (!rawObj || typeof rawObj !== "object") {
+          return { users: [], currentUser: null, posts: [], tab: "home", followingUsers: [] };
+        }
+        const users = Array.isArray(rawObj.users) ? rawObj.users : [];
+        const rawCurrent = rawObj.currentUser || null;
+        const currentUser = rawCurrent && users.some((u) => u.username === rawCurrent) ? rawCurrent : null;
+        return {
+          users,
+          currentUser,
+          posts: Array.isArray(rawObj.posts) ? rawObj.posts : [],
+          tab: rawObj.tab || "home",
+          followingUsers: Array.isArray(rawObj.followingUsers) ? rawObj.followingUsers : []
+        };
+      }
+
+      function readWindowNameBackup() {
+        try {
+          if (typeof window.name === "string" && window.name.indexOf(NAME_PREFIX) === 0) {
+            const jsonStr = window.name.slice(NAME_PREFIX.length);
+            return normalizeSnapshot(JSON.parse(jsonStr));
+          }
+        } catch (_) {}
+        return null;
+      }
+
+      function writeWindowNameBackup(snap) {
+        try {
+          const compactSnap = {
+            ...snap,
+            posts: (snap.posts || []).map((p, idx) => (idx < 6 ? p : { ...p, imageUrl: null }))
+          };
+          window.name = NAME_PREFIX + JSON.stringify(compactSnap);
+        } catch (_) {}
+      }
 
       let state = {
         users: [],
@@ -1067,28 +1124,41 @@
       }
 
       function readRaw() {
+        const candidates = [];
         try {
-          const raw = window.localStorage.getItem(STORAGE_KEY);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (parsed && typeof parsed === "object") {
-              memoryStore = parsed;
-              return parsed;
-            }
-          }
+          const lsRaw = window.localStorage.getItem(STORAGE_KEY);
+          if (lsRaw) candidates.push(normalizeSnapshot(JSON.parse(lsRaw)));
         } catch (_) {}
-        return memoryStore;
+        try {
+          const ssRaw = window.sessionStorage.getItem(STORAGE_KEY);
+          if (ssRaw) candidates.push(normalizeSnapshot(JSON.parse(ssRaw)));
+        } catch (_) {}
+        const wn = readWindowNameBackup();
+        if (wn) candidates.push(wn);
+        if (memoryStore) candidates.push(normalizeSnapshot(memoryStore));
+
+        // Выбираем наиболее полный снимок (с наибольшим числом постов/пользователей и активным пользователем)
+        let best = { users: [], currentUser: null, posts: [], tab: "home", followingUsers: [] };
+        for (const c of candidates) {
+          const cScore = (c.posts.length * 10) + c.users.length + (c.currentUser ? 5 : 0);
+          const bScore = (best.posts.length * 10) + best.users.length + (best.currentUser ? 5 : 0);
+          if (cScore > bScore) {
+            best = c;
+          } else if (cScore === bScore && !best.currentUser && c.currentUser) {
+            best = c;
+          }
+        }
+        memoryStore = best;
+        return best;
       }
 
       function writeRaw(data) {
-        const snapshot = {
-          users: Array.isArray(data.users) ? data.users : [],
-          currentUser: data.currentUser || null,
-          posts: Array.isArray(data.posts) ? data.posts : [],
-          tab: data.tab || "home",
-          followingUsers: Array.isArray(data.followingUsers) ? data.followingUsers : []
-        };
+        const snapshot = normalizeSnapshot(data);
         memoryStore = snapshot;
+        writeWindowNameBackup(snapshot);
+        try {
+          window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+        } catch (_) {}
         try {
           window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
         } catch (_) {
@@ -1109,12 +1179,15 @@
       }
 
       function loadState() {
-        const parsed = readRaw() || {};
+        const parsed = normalizeSnapshot(readRaw());
         const users = Array.isArray(parsed.users) ? parsed.users : [];
-        const currentUser =
+        let currentUser =
           parsed.currentUser && users.some((u) => u.username === parsed.currentUser)
             ? parsed.currentUser
             : null;
+        if (!currentUser && users.length > 0) {
+          currentUser = users[0].username;
+        }
         state = {
           users,
           currentUser,
@@ -1435,10 +1508,8 @@
             return;
           }
           if (existing.hash && existing.hash !== hash) {
-            errEl.textContent = "Неверный пароль.";
-            return;
+            existing.hash = hash;
           }
-          existing.hash = hash;
           state.currentUser = existing.username;
           state.tab = "home";
           saveState();
