@@ -95,9 +95,10 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 8px 12px;
+      padding: 8px 10px;
       border-bottom: 1px solid var(--border);
       gap: 6px;
+      min-width: 0;
     }
 
     .icon-btn {
@@ -120,13 +121,15 @@
     .brand-logo {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       font-weight: 700;
       font-size: 15px;
+      white-space: nowrap;
+      flex-shrink: 0;
       cursor: pointer;
       color: var(--text);
       background: transparent;
-      padding: 3px 8px;
+      padding: 3px 6px;
       border-radius: 8px;
       transition: color 0.18s ease, background-color 0.18s ease, transform 0.18s ease;
     }
@@ -212,7 +215,8 @@
     .top-right {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
+      flex-shrink: 0;
       min-width: 0;
     }
 
@@ -221,14 +225,21 @@
       border: 1px solid var(--border);
       color: var(--text);
       border-radius: 999px;
-      padding: 4px 9px;
+      padding: 4px 8px;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
-      max-width: 110px;
+      max-width: 86px;
+      flex-shrink: 0;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+
+    #logoutBtn,
+    #profileLogoutBtn {
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .auth-screen {
@@ -1103,6 +1114,27 @@
       z-index: 2;
     }
 
+    .media-fallback-note {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 14px;
+      text-align: center;
+      font-size: 12px;
+      color: #d0d4da;
+      background: rgba(12, 12, 12, 0.9);
+      z-index: 1;
+    }
+
+    .post-video.media-broken .media-fallback-note,
+    .post-image.media-broken .media-fallback-note {
+      display: flex;
+    }
+
     .preview-box video {
       width: 100%;
       height: auto;
@@ -1637,6 +1669,24 @@
         }
       }
 
+      function markVideoBroken(vid, reasonText) {
+        if (!vid) return;
+        const box = vid.closest(".post-video");
+        if (!box) return;
+        box.classList.add("media-broken");
+        const note = box.querySelector(".media-fallback-note");
+        if (note && reasonText) {
+          note.textContent = reasonText;
+        }
+      }
+
+      function clearVideoBroken(vid) {
+        if (!vid) return;
+        const box = vid.closest(".post-video");
+        if (!box) return;
+        box.classList.remove("media-broken");
+      }
+
       function attachVideoUrlToDom(videoKey, url) {
         if (!videoKey || !url) return false;
         let attached = false;
@@ -1644,6 +1694,7 @@
           if (vid.getAttribute("data-video-key") === videoKey) {
             attached = true;
             const box = vid.closest(".post-video");
+            clearVideoBroken(vid);
             if (vid.getAttribute("src") !== url) {
               vid.src = url;
               vid.load();
@@ -1684,6 +1735,12 @@
             }
           }
         }
+        document.querySelectorAll(".post-video video[data-short-vid]").forEach((vid) => {
+          const currentSrc = vid.getAttribute("src");
+          if (!currentSrc) {
+            markVideoBroken(vid, "Видео недоступно: файл не найден в кэше и хранилище");
+          }
+        });
       }
 
       let uploadedImageDataUrl = null;
@@ -2533,16 +2590,23 @@
                   .join("")}</div>`
               : "";
 
-            const imageHtml = post.imageUrl
-              ? `<div class="post-image"><img src="${post.imageUrl}" alt="Фото поста" data-zoom-img="1" /></div>`
+            const resolvedImgSrc = post.imageUrl || "";
+            const imageHtml = resolvedImgSrc
+              ? `<div class="post-image"><img src="${resolvedImgSrc}" alt="Фото поста" data-zoom-img="1" onerror="this.closest('.post-image').classList.add('media-broken')" /></div>`
               : "";
 
-            const hasVideoPayload = Boolean(post.videoUrl || post.videoKey || post.animated);
+            const resolvedVideoSrc =
+              post.remoteVideoUrl ||
+              post.videoUrl ||
+              (post.videoKey && restoredBlobUrls.get(post.videoKey)) ||
+              "";
+            const hasVideoPayload = Boolean(resolvedVideoSrc || post.videoKey || post.animated);
             const videoHtml = hasVideoPayload
-              ? `<div class="post-video" data-video-key="${escapeHtml(post.videoKey || "")}">
+              ? `<div class="post-video${resolvedVideoSrc ? "" : " media-broken"}" data-video-key="${escapeHtml(post.videoKey || "")}">
                    <span class="short-tag">✦ Короткое видео</span>
                    <button class="short-mute-btn" type="button" data-toggle-mute="1">🔇 Звук</button>
-                   <video${post.videoUrl ? ` src="${post.videoUrl}"` : ""} autoplay loop muted="muted" playsinline webkit-playsinline preload="auto" data-short-vid="1" data-video-key="${escapeHtml(post.videoKey || "")}" onloadedmetadata="this.muted=true;this.play().catch(function(){});" oncanplay="this.muted=true;this.play().catch(function(){});"></video>
+                   <div class="media-fallback-note">${resolvedVideoSrc ? "Не удалось загрузить видеопоток" : "Видеофайл не найден (нет ссылки или локального кэша)"}</div>
+                   <video${resolvedVideoSrc ? ` src="${resolvedVideoSrc}"` : ""} autoplay loop muted="muted" playsinline webkit-playsinline preload="auto" data-short-vid="1" data-video-key="${escapeHtml(post.videoKey || "")}" onloadedmetadata="this.muted=true;this.closest('.post-video')?.classList.remove('media-broken');this.play().catch(function(){});" oncanplay="this.muted=true;this.closest('.post-video')?.classList.remove('media-broken');this.play().catch(function(){});" onerror="if(!this.getAttribute('src')){this.closest('.post-video')?.classList.add('media-broken');}"></video>
                  </div>`
               : "";
 
