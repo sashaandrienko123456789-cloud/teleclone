@@ -93,11 +93,49 @@
       cursor: pointer;
     }
 
+    
     .brand-logo svg {
       width: 22px;
       height: 22px;
-      fill: var(--text);
+      fill: var(--muted);
+      transition: fill 0.16s ease, transform 0.16s ease, filter 0.16s ease;
     }
+
+    .brand-logo.ptr-armed svg {
+      fill: #ffffff;
+      transform: scale(1.14) rotate(22deg);
+      filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.45));
+    }
+
+    .brand-logo.ptr-refreshing svg {
+      fill: #ffffff;
+      animation: ptrSpin 0.65s linear infinite;
+    }
+
+    @keyframes ptrSpin {
+      from { transform: rotate(0deg) scale(1.1); }
+      to { transform: rotate(360deg) scale(1.1); }
+    }
+
+    .ptr-indicator {
+      height: 0;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: var(--muted);
+      transition: height 0.15s ease, color 0.15s ease;
+      background: var(--bg);
+      border-bottom: 1px solid transparent;
+    }
+
+    .ptr-indicator.active {
+      color: #ffffff;
+      border-bottom-color: var(--border);
+    }
+
+
 
     .top-right {
       display: flex;
@@ -830,7 +868,8 @@
       </div>
     </section>
 
-    <div id="mainApp" class="hidden">
+          <div class="ptr-indicator" id="ptrIndicator">Потяните вниз для обновления</div>
+      <div id="mainApp" class="hidden">
       <div class="search-box" id="searchBox">
         <input type="text" class="search-input" id="searchInput" placeholder="Поиск постов и пользователей..." />
       </div>
@@ -949,7 +988,7 @@
 
   <script>
     (function () {
-      const STORAGE_KEY = "threads_v9";
+      const STORAGE_KEY = "threads_v10";
       let memoryStore = { users: [], currentUser: null, posts: [], tab: "home" };
 
       let state = {
@@ -1727,6 +1766,112 @@
             state.viewingUser = null;
           }
         });
+      });
+
+
+      const logoEl = document.getElementById("logoBtn");
+      const ptrIndicator = document.getElementById("ptrIndicator");
+      let ptrStartY = 0;
+      let ptrPulling = false;
+      let ptrRefreshing = false;
+      const PTR_THRESHOLD = 68;
+
+      function setPtrVisual(distance, armed, refreshing) {
+        if (refreshing) {
+          ptrIndicator.style.height = "30px";
+          ptrIndicator.classList.add("active");
+          ptrIndicator.textContent = "Обновление...";
+          logoEl.classList.remove("ptr-armed");
+          logoEl.classList.add("ptr-refreshing");
+          return;
+        }
+        logoEl.classList.remove("ptr-refreshing");
+        if (distance > 0) {
+          const h = Math.min(44, Math.round(distance * 0.45));
+          ptrIndicator.style.height = h + "px";
+          ptrIndicator.classList.toggle("active", armed);
+          ptrIndicator.textContent = armed ? "Отпустите для обновления" : "Потяните вниз для обновления";
+          logoEl.classList.toggle("ptr-armed", armed);
+        } else {
+          ptrIndicator.style.height = "0px";
+          ptrIndicator.classList.remove("active");
+          ptrIndicator.textContent = "Потяните вниз для обновления";
+          logoEl.classList.remove("ptr-armed");
+        }
+      }
+
+      function triggerPullRefresh() {
+        if (ptrRefreshing) return;
+        ptrRefreshing = true;
+        setPtrVisual(PTR_THRESHOLD, true, true);
+        setTimeout(() => {
+          loadState();
+          syncViews();
+          ptrRefreshing = false;
+          setPtrVisual(0, false, false);
+          showToast("Лента обновлена");
+        }, 420);
+      }
+
+      document.addEventListener("touchstart", function (e) {
+        if (ptrRefreshing || !state.currentUser) return;
+        if (window.scrollY <= 2 && e.touches && e.touches.length === 1) {
+          ptrStartY = e.touches[0].clientY;
+          ptrPulling = true;
+        }
+      }, { passive: true });
+
+      document.addEventListener("touchmove", function (e) {
+        if (!ptrPulling || ptrRefreshing) return;
+        if (window.scrollY > 2) {
+          ptrPulling = false;
+          setPtrVisual(0, false, false);
+          return;
+        }
+        const dy = e.touches[0].clientY - ptrStartY;
+        if (dy > 6) {
+          setPtrVisual(dy, dy >= PTR_THRESHOLD, false);
+        }
+      }, { passive: true });
+
+      document.addEventListener("touchend", function (e) {
+        if (!ptrPulling || ptrRefreshing) return;
+        ptrPulling = false;
+        const endY = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientY : ptrStartY;
+        const dy = endY - ptrStartY;
+        if (dy >= PTR_THRESHOLD && window.scrollY <= 2) {
+          triggerPullRefresh();
+        } else {
+          setPtrVisual(0, false, false);
+        }
+      }, { passive: true });
+
+      // Поддержка перетаскивания мышью на ПК для удобной проверки
+      let mousePtrActive = false;
+      let mouseStartY = 0;
+      document.addEventListener("mousedown", function (e) {
+        if (ptrRefreshing || !state.currentUser || e.button !== 0) return;
+        if (window.scrollY <= 2 && e.target.closest(".app-shell")) {
+          mouseStartY = e.clientY;
+          mousePtrActive = true;
+        }
+      });
+      document.addEventListener("mousemove", function (e) {
+        if (!mousePtrActive || ptrRefreshing) return;
+        const dy = e.clientY - mouseStartY;
+        if (dy > 10) {
+          setPtrVisual(dy, dy >= PTR_THRESHOLD, false);
+        }
+      });
+      document.addEventListener("mouseup", function (e) {
+        if (!mousePtrActive || ptrRefreshing) return;
+        mousePtrActive = false;
+        const dy = e.clientY - mouseStartY;
+        if (dy >= PTR_THRESHOLD && window.scrollY <= 2) {
+          triggerPullRefresh();
+        } else {
+          setPtrVisual(0, false, false);
+        }
       });
 
       loadState();
