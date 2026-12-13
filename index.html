@@ -1921,6 +1921,153 @@
         return postsArr.slice(0, MAX_FEED_POSTS);
       }
 
+      const SUPABASE_URL = "https://ikgysyopckdiluxolhty.supabase.co";
+      const SUPABASE_KEY = "sb_publishable_ZCVgo-1WMJqtLQFFWDgWEA_IRP37BOu";
+      const SUPABASE_STATE_TABLE = "threads_state";
+      const SUPABASE_STATE_ROW_ID = "main";
+      const SUPABASE_VIDEOS_BUCKET = "threads-videos";
+
+      function sbHeaders(extra) {
+        return Object.assign(
+          {
+            "apikey": SUPABASE_KEY,
+            "Authorization": "Bearer " + SUPABASE_KEY,
+            "Content-Type": "application/json",
+            "Prefer": "resolution=merge-duplicates,return=representation"
+          },
+          extra || {}
+        );
+      }
+
+      async function uploadVideoToSupabaseStorage(videoKey, file) {
+        if (!videoKey || !file) return null;
+        try {
+          const safeName = videoKey.replace(/[^a-zA-Z0-9._-]/g, "_");
+          const ext = (file.name && file.name.includes(".")) ? "." + file.name.split(".").pop().toLowerCase() : ".mp4";
+          const objectPath = "videos/" + safeName + ext;
+          const uploadUrl = `${SUPABASE_URL}/storage/v1/object/${SUPABASE_VIDEOS_BUCKET}/${objectPath}`;
+          const res = await fetch(uploadUrl, {
+            method: "POST",
+            headers: {
+              "apikey": SUPABASE_KEY,
+              "Authorization": "Bearer " + SUPABASE_KEY,
+              "Content-Type": file.type || "video/mp4",
+              "x-upsert": "true"
+            },
+            body: file
+          });
+          if (!res.ok) return null;
+          return `${SUPABASE_URL}/storage/v1/object/public/${SUPABASE_VIDEOS_BUCKET}/${objectPath}`;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      async function pushStateToSupabase(snap) {
+        try {
+          const payload = {
+            id: SUPABASE_STATE_ROW_ID,
+            snapshot: {
+              users: snap.users || [],
+              currentUser: snap.currentUser || null,
+              posts: (snap.posts || []).map((p) =>
+                p && p.videoUrl && p.videoUrl.startsWith("blob:")
+                  ? Object.assign({}, p, { videoUrl: p.remoteVideoUrl || null })
+                  : p
+              ),
+              tab: snap.tab || "home",
+              followingUsers: snap.followingUsers || [],
+              userActivity: snap.userActivity || {},
+              loggedOutExplicitly: Boolean(snap.loggedOutExplicitly),
+              updatedAt: Date.now()
+            }
+          };
+          const url = `${SUPABASE_URL}/rest/v1/${SUPABASE_STATE_TABLE}?on_conflict=id`;
+          await fetch(url, {
+            method: "POST",
+            headers: sbHeaders(),
+            body: JSON.stringify(payload)
+          });
+        } catch (_) {}
+      }
+
+      async function pullStateFromSupabase() {
+        try {
+          const url = `${SUPABASE_URL}/rest/v1/${SUPABASE_STATE_TABLE}?id=eq.${encodeURIComponent(SUPABASE_STATE_ROW_ID)}&select=snapshot`;
+          const res = await fetch(url, {
+            method: "GET",
+            headers: {
+              "apikey": SUPABASE_KEY,
+              "Authorization": "Bearer " + SUPABASE_KEY
+            }
+          });
+          if (!res.ok) return null;
+          const rows = await res.json();
+          if (!Array.isArray(rows) || !rows.length || !rows[0].snapshot) return null;
+          return normalizeSnapshot(rows[0].snapshot);
+        } catch (_) {
+          return null;
+        }
+      }
+
+      async function syncWithSupabase(options) {
+        const remote = await pullStateFromSupabase();
+        if (remote) {
+          const merged = mergeSnapshots([
+            readRaw(),
+            remote,
+            {
+              users: state.users,
+              currentUser: state.currentUser,
+              posts: state.posts,
+              tab: state.tab,
+              followingUsers: state.followingUsers,
+              userActivity: state.userActivity,
+              loggedOutExplicitly: state.loggedOutExplicitly
+            }
+          ]);
+          memoryStore = merged;
+          state.users = merged.users;
+          state.currentUser = merged.currentUser;
+          state.posts = pruneOldPostsLimit(merged.posts);
+          state.followingUsers = merged.followingUsers;
+          state.userActivity = merged.userActivity;
+          state.loggedOutExplicitly = merged.loggedOutExplicitly;
+          for (const p of state.posts) {
+            if (p && p.videoKey && restoredBlobUrls.has(p.videoKey)) {
+              p.videoUrl = restoredBlobUrls.get(p.videoKey);
+            } else if (p && p.remoteVideoUrl && !p.videoUrl) {
+              p.videoUrl = p.remoteVideoUrl;
+            }
+          }
+          writeRaw({
+            users: state.users,
+            currentUser: state.currentUser,
+            posts: state.posts,
+            tab: state.tab,
+            followingUsers: state.followingUsers,
+            userActivity: state.userActivity,
+            loggedOutExplicitly: state.loggedOutExplicitly
+          });
+          if (!options || !options.skipRender) {
+            syncViews();
+          }
+          await ensureAllVideosReady();
+          nudgeFeedVideos();
+        }
+        if (options && options.pushAfter) {
+          await pushStateToSupabase({
+            users: state.users,
+            currentUser: state.currentUser,
+            posts: state.posts,
+            tab: state.tab,
+            followingUsers: state.followingUsers,
+            userActivity: state.userActivity,
+            loggedOutExplicitly: state.loggedOutExplicitly
+          });
+        }
+      }
+
       function loadState() {
         const parsed = normalizeSnapshot(readRaw());
         state = {
@@ -1937,7 +2084,7 @@
       }
 
       function saveState() {
-        writeRaw({
+        const snap = {
           users: state.users,
           currentUser: state.currentUser,
           posts: state.posts,
@@ -1945,7 +2092,9 @@
           followingUsers: state.followingUsers,
           userActivity: state.userActivity || {},
           loggedOutExplicitly: state.loggedOutExplicitly
-        });
+        };
+        writeRaw(snap);
+        pushStateToSupabase(snap);
       }
 
       function getCurrentUser() {
@@ -2753,9 +2902,19 @@
           }
           const newPostId = "post_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
           const finalVideoKey = uploadedVideoFile ? (uploadedVideoKey || ("vid_" + newPostId)) : null;
-          if (uploadedVideoFile && finalVideoKey) {
+          const capturedVideoFile = uploadedVideoFile;
+          if (capturedVideoFile && finalVideoKey) {
             restoredBlobUrls.set(finalVideoKey, uploadedVideoDataUrl);
-            saveVideoBlobToIdb(finalVideoKey, uploadedVideoFile);
+            saveVideoBlobToIdb(finalVideoKey, capturedVideoFile);
+            uploadVideoToSupabaseStorage(finalVideoKey, capturedVideoFile).then((publicVidUrl) => {
+              if (!publicVidUrl) return;
+              const targetPost = state.posts.find((item) => item && item.id === newPostId);
+              if (targetPost) {
+                targetPost.remoteVideoUrl = publicVidUrl;
+                if (!targetPost.videoUrl) targetPost.videoUrl = publicVidUrl;
+                saveState();
+              }
+            });
           }
           const createdAtTs = Date.now();
           state.posts.unshift({
@@ -3146,6 +3305,7 @@
           syncViews();
           await ensureAllVideosReady();
           nudgeFeedVideos();
+          await syncWithSupabase({ pushAfter: true });
           ptrRefreshing = false;
           setPtrVisual(0, false, false);
           logoEl.classList.add("ptr-refreshing");
@@ -3223,6 +3383,7 @@
       loadState();
       syncViews();
       ensureAllVideosReady();
+      syncWithSupabase({ pushAfter: false });
 
       function nudgeFeedVideos() {
         document.querySelectorAll(".post-video video[data-short-vid]").forEach((vid) => {
