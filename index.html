@@ -35,7 +35,7 @@
 
     .app-shell {
       width: 100%;
-      max-width: 440px;
+      max-width: 430px;
       min-height: 100vh;
       background: var(--bg);
       border-left: 1px solid var(--border);
@@ -51,8 +51,7 @@
       position: sticky;
       top: 0;
       z-index: 20;
-      background: rgba(16, 16, 16, 0.92);
-      backdrop-filter: blur(12px);
+      background: #101010;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -420,7 +419,7 @@
       border: 1px solid var(--border);
       background: var(--surface);
       margin-bottom: 6px;
-      max-height: 240px;
+      max-height: 220px;
     }
 
     .post-image img {
@@ -504,10 +503,9 @@
       left: 50%;
       transform: translateX(-50%);
       width: 100%;
-      max-width: 440px;
+      max-width: 430px;
       height: 50px;
-      background: rgba(16, 16, 16, 0.94);
-      backdrop-filter: blur(12px);
+      background: #101010;
       border-top: 1px solid var(--border);
       display: grid;
       grid-template-columns: repeat(5, 1fr);
@@ -568,7 +566,7 @@
 
     .modal {
       width: 100%;
-      max-width: 400px;
+      max-width: 390px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 14px;
@@ -604,7 +602,7 @@
       border-radius: 9px;
       overflow: hidden;
       border: 1px solid var(--border);
-      max-height: 150px;
+      max-height: 140px;
     }
 
     .preview-box img {
@@ -854,7 +852,7 @@
 
   <script>
     (function () {
-      const STORAGE_KEY = "threads_working_v4";
+      const STORAGE_KEY = "threads_stable_v5";
       let memoryStore = { users: [], currentUser: null, posts: [], tab: "home" };
 
       let state = {
@@ -870,6 +868,14 @@
       let activeReplyPostId = null;
       let uploadedImageDataUrl = null;
 
+      window.addEventListener("error", function (event) {
+        try {
+          if (event && event.message) {
+            showToast("Ошибка: " + event.message);
+          }
+        } catch (_) {}
+      });
+
       function simpleHash(str) {
         let h1 = 0xdeadbeef;
         let h2 = 0x41c6ce57;
@@ -883,19 +889,78 @@
         return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
       }
 
+      function compressDataUrl(dataUrl, callback) {
+        try {
+          const img = new Image();
+          img.onload = function () {
+            try {
+              const maxSide = 720;
+              let w = img.width || 1;
+              let h = img.height || 1;
+              if (w > maxSide || h > maxSide) {
+                if (w >= h) {
+                  h = Math.round((h * maxSide) / w);
+                  w = maxSide;
+                } else {
+                  w = Math.round((w * maxSide) / h);
+                  h = maxSide;
+                }
+              }
+              const canvas = document.createElement("canvas");
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext("2d");
+              ctx.drawImage(img, 0, 0, w, h);
+              const compressed = canvas.toDataURL("image/jpeg", 0.72);
+              callback(compressed || dataUrl);
+            } catch (_) {
+              callback(dataUrl);
+            }
+          };
+          img.onerror = function () {
+            callback(dataUrl);
+          };
+          img.src = dataUrl;
+        } catch (_) {
+          callback(dataUrl);
+        }
+      }
+
       function readRaw() {
         try {
           const raw = window.localStorage.getItem(STORAGE_KEY);
-          if (raw) return JSON.parse(raw);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === "object") {
+              memoryStore = parsed;
+              return parsed;
+            }
+          }
         } catch (_) {}
         return memoryStore;
       }
 
       function writeRaw(data) {
-        memoryStore = data;
+        const snapshot = {
+          users: Array.isArray(data.users) ? data.users : [],
+          currentUser: data.currentUser || null,
+          posts: Array.isArray(data.posts) ? data.posts : [],
+          tab: data.tab || "home"
+        };
+        memoryStore = snapshot;
         try {
-          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-        } catch (_) {}
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+        } catch (_) {
+          // Если localStorage переполнен (например, крупное фото), сохраняем посты без тяжёлого фото
+          try {
+            const lightSnapshot = {
+              ...snapshot,
+              posts: snapshot.posts.map((p) => ({ ...p, imageUrl: null }))
+            };
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(lightSnapshot));
+            showToast("Фото слишком большое для памяти — пост сохранён без фото");
+          } catch (__) {}
+        }
       }
 
       function loadState() {
@@ -929,14 +994,15 @@
 
       function showToast(msg) {
         const el = document.getElementById("toast");
+        if (!el) return;
         el.textContent = msg;
         el.classList.add("show");
         clearTimeout(showToast._timer);
-        showToast._timer = setTimeout(() => el.classList.remove("show"), 1800);
+        showToast._timer = setTimeout(() => el.classList.remove("show"), 1900);
       }
 
       function escapeHtml(str) {
-        return String(str)
+        return String(str || "")
           .replace(/&/g, "&amp;")
           .replace(/</g, "&lt;")
           .replace(/>/g, "&gt;")
@@ -988,7 +1054,7 @@
       }
 
       function getFilteredPosts() {
-        let list = [...state.posts];
+        let list = Array.isArray(state.posts) ? [...state.posts] : [];
         if (state.tab === "activity") {
           list = list.filter((p) => p.liked || (p.replies && p.replies.length > 0) || p.reposted);
         } else if (state.tab === "profile") {
@@ -999,7 +1065,7 @@
         if (q) {
           list = list.filter(
             (p) =>
-              p.author.toLowerCase().includes(q) ||
+              (p.author && p.author.toLowerCase().includes(q)) ||
               (p.displayName && p.displayName.toLowerCase().includes(q)) ||
               (p.text && p.text.toLowerCase().includes(q))
           );
@@ -1041,7 +1107,7 @@
             return `
               <article class="post" data-id="${escapeHtml(post.id)}">
                 <div class="post-left">
-                  <div class="avatar">${escapeHtml(post.avatarText || post.author.slice(0, 2).toUpperCase())}</div>
+                  <div class="avatar">${escapeHtml(post.avatarText || (post.author || "U").slice(0, 2).toUpperCase())}</div>
                   <button class="follow-badge ${post.following ? "following" : ""}" data-action="follow" title="${post.following ? "Подписаны" : "Подписаться"}" type="button">
                     ${post.following ? "✓" : "+"}
                   </button>
@@ -1254,10 +1320,6 @@
         }
 
         backdrop.classList.add("open");
-        setTimeout(() => {
-          if (mode === "editProfile") document.getElementById("editNameInput").focus();
-          else textarea.focus();
-        }, 30);
       }
 
       function closeModal() {
@@ -1273,9 +1335,11 @@
         if (!file) return;
         const reader = new FileReader();
         reader.onload = function () {
-          uploadedImageDataUrl = reader.result;
-          document.getElementById("imagePreviewImg").src = uploadedImageDataUrl;
-          document.getElementById("imagePreviewBox").classList.remove("hidden");
+          compressDataUrl(reader.result, function (finalUrl) {
+            uploadedImageDataUrl = finalUrl;
+            document.getElementById("imagePreviewImg").src = uploadedImageDataUrl;
+            document.getElementById("imagePreviewBox").classList.remove("hidden");
+          });
         };
         reader.readAsDataURL(file);
       });
