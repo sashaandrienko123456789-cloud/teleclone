@@ -2308,6 +2308,9 @@
           statusLabel.textContent = q ? `Поиск «${q}»` : "Все публикации и люди";
         }
 
+        if (posts.length === 0 && (!q && state.tab === "home" && state.posts.length > 0)) {
+          posts = [...state.posts];
+        }
         if (posts.length === 0) {
           let emptyText = "Лента пока пуста. Нажмите «Пост», чтобы опубликовать историю.";
           if (state.tab === "profile") {
@@ -3170,9 +3173,41 @@
         }
       });
 
+      async function ensureAllVideosReady() {
+        let anyUpdated = false;
+        for (const post of state.posts) {
+          if (!post || !post.videoKey) continue;
+          if (restoredBlobUrls.has(post.videoKey)) {
+            const cachedUrl = restoredBlobUrls.get(post.videoKey);
+            if (post.videoUrl !== cachedUrl) {
+              post.videoUrl = cachedUrl;
+              anyUpdated = true;
+            }
+            attachVideoUrlToDom(post.videoKey, cachedUrl);
+            continue;
+          }
+          const blob = await getVideoBlobFromIdb(post.videoKey);
+          if (blob) {
+            const freshUrl = URL.createObjectURL(blob);
+            restoredBlobUrls.set(post.videoKey, freshUrl);
+            post.videoUrl = freshUrl;
+            anyUpdated = true;
+            attachVideoUrlToDom(post.videoKey, freshUrl);
+          }
+        }
+        if (anyUpdated) {
+          renderFeed();
+          for (const post of state.posts) {
+            if (post && post.videoKey && post.videoUrl) {
+              attachVideoUrlToDom(post.videoKey, post.videoUrl);
+            }
+          }
+        }
+      }
+
       loadState();
       syncViews();
-      hydratePersistedVideos();
+      ensureAllVideosReady();
 
       function nudgeFeedVideos() {
         document.querySelectorAll(".post-video video[data-short-vid]").forEach((vid) => {
@@ -3181,23 +3216,23 @@
             vid.src = restoredBlobUrls.get(key);
             vid.load();
           }
+          vid.muted = true;
           if (vid.paused) {
             vid.play().catch(() => {});
           }
         });
+        ensureAllVideosReady();
       }
 
-      window.addEventListener("focus", () => {
-        hydratePersistedVideos();
-        nudgeFeedVideos();
-      });
+      window.addEventListener("DOMContentLoaded", nudgeFeedVideos, { once: true });
+      window.addEventListener("load", nudgeFeedVideos, { once: true });
+      window.addEventListener("pageshow", nudgeFeedVideos);
+      window.addEventListener("focus", nudgeFeedVideos);
       document.addEventListener("visibilitychange", () => {
-        if (!document.hidden) {
-          hydratePersistedVideos();
-          nudgeFeedVideos();
-        }
+        if (!document.hidden) nudgeFeedVideos();
       });
       document.addEventListener("pointerdown", nudgeFeedVideos, { passive: true });
+      document.addEventListener("touchstart", nudgeFeedVideos, { passive: true });
     })();
   </script>
 </body>
