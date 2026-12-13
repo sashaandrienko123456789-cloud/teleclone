@@ -1212,6 +1212,7 @@
         posts: [],
         tab: "home",
         followingUsers: [],
+        userActivity: {},
         loggedOutExplicitly: false
       };
 
@@ -1223,6 +1224,7 @@
             posts: [],
             tab: "home",
             followingUsers: [],
+            userActivity: {},
             loggedOutExplicitly: false
           };
         }
@@ -1239,6 +1241,7 @@
           posts: Array.isArray(rawObj.posts) ? rawObj.posts : [],
           tab: rawObj.tab || "home",
           followingUsers: Array.isArray(rawObj.followingUsers) ? rawObj.followingUsers : [],
+          userActivity: rawObj.userActivity && typeof rawObj.userActivity === "object" ? rawObj.userActivity : {},
           loggedOutExplicitly
         };
       }
@@ -1277,6 +1280,7 @@
         query: "",
         viewingUser: null,
         followingUsers: [],
+        userActivity: {},
         loggedOutExplicitly: false
       };
 
@@ -1344,10 +1348,27 @@
         }
       }
 
+      function mergeActivityMaps(targetMap, incomingMap) {
+        if (!incomingMap || typeof incomingMap !== "object") return;
+        for (const [uname, act] of Object.entries(incomingMap)) {
+          if (!uname || !act || typeof act !== "object") continue;
+          const prev = targetMap.get(uname) || { likedIds: [], repostedIds: [], commentedIds: [] };
+          const likedSet = new Set([...(prev.likedIds || []), ...(Array.isArray(act.likedIds) ? act.likedIds : [])]);
+          const repostedSet = new Set([...(prev.repostedIds || []), ...(Array.isArray(act.repostedIds) ? act.repostedIds : [])]);
+          const commentedSet = new Set([...(prev.commentedIds || []), ...(Array.isArray(act.commentedIds) ? act.commentedIds : [])]);
+          targetMap.set(uname, {
+            likedIds: Array.from(likedSet),
+            repostedIds: Array.from(repostedSet),
+            commentedIds: Array.from(commentedSet)
+          });
+        }
+      }
+
       function mergeSnapshots(list) {
         const usersMap = new Map();
         const postsMap = new Map();
         const followingSet = new Set();
+        const activityMap = new Map();
         let chosenUser = null;
         let chosenTab = "home";
         let loggedOutExplicitly = false;
@@ -1375,6 +1396,7 @@
           for (const f of c.followingUsers) {
             if (f) followingSet.add(f);
           }
+          mergeActivityMaps(activityMap, c.userActivity);
           if (c.currentUser) chosenUser = c.currentUser;
           if (c.tab) chosenTab = c.tab;
           if (typeof raw.loggedOutExplicitly === "boolean") {
@@ -1388,12 +1410,18 @@
           currentUser = users[0].username;
         }
 
+        const userActivity = {};
+        for (const [k, v] of activityMap.entries()) {
+          userActivity[k] = v;
+        }
+
         return {
           users,
           currentUser,
           posts: Array.from(postsMap.values()),
           tab: chosenTab || "home",
           followingUsers: Array.from(followingSet),
+          userActivity,
           loggedOutExplicitly
         };
       }
@@ -1445,6 +1473,46 @@
         }
       }
 
+      function ensureUserActivity(username) {
+        const u = username || state.currentUser || "_guest";
+        if (!state.userActivity || typeof state.userActivity !== "object") {
+          state.userActivity = {};
+        }
+        if (!state.userActivity[u]) {
+          state.userActivity[u] = { likedIds: [], repostedIds: [], commentedIds: [] };
+        }
+        state.userActivity[u].likedIds = Array.isArray(state.userActivity[u].likedIds) ? state.userActivity[u].likedIds : [];
+        state.userActivity[u].repostedIds = Array.isArray(state.userActivity[u].repostedIds) ? state.userActivity[u].repostedIds : [];
+        state.userActivity[u].commentedIds = Array.isArray(state.userActivity[u].commentedIds) ? state.userActivity[u].commentedIds : [];
+        return state.userActivity[u];
+      }
+
+      function recordActivity(kind, postId) {
+        if (!postId) return;
+        const act = ensureUserActivity(state.currentUser);
+        const listKey = kind === "like" ? "likedIds" : kind === "repost" ? "repostedIds" : "commentedIds";
+        if (!act[listKey].includes(postId)) {
+          act[listKey].push(postId);
+        }
+      }
+
+      function removeActivity(kind, postId) {
+        if (!postId) return;
+        const act = ensureUserActivity(state.currentUser);
+        const listKey = kind === "like" ? "likedIds" : kind === "repost" ? "repostedIds" : "commentedIds";
+        act[listKey] = act[listKey].filter((id) => id !== postId);
+      }
+
+      function hasUserInteractedWithPost(post) {
+        if (!post || !post.id) return false;
+        const act = ensureUserActivity(state.currentUser);
+        const inLiked = act.likedIds.includes(post.id);
+        const inReposted = act.repostedIds.includes(post.id);
+        const inCommented = act.commentedIds.includes(post.id);
+        const hasOwnReply = Array.isArray(post.replies) && state.currentUser && post.replies.some((r) => r.author === state.currentUser);
+        return Boolean(inLiked || inReposted || inCommented || hasOwnReply);
+      }
+
       function loadState() {
         const parsed = normalizeSnapshot(readRaw());
         state = {
@@ -1455,6 +1523,7 @@
           query: state.query || "",
           viewingUser: null,
           followingUsers: parsed.followingUsers,
+          userActivity: parsed.userActivity || {},
           loggedOutExplicitly: parsed.loggedOutExplicitly
         };
       }
@@ -1466,6 +1535,7 @@
           posts: state.posts,
           tab: state.tab,
           followingUsers: state.followingUsers,
+          userActivity: state.userActivity || {},
           loggedOutExplicitly: state.loggedOutExplicitly
         });
       }
@@ -1649,7 +1719,7 @@
       function getFilteredPosts() {
         let list = Array.isArray(state.posts) ? [...state.posts] : [];
         if (state.tab === "activity") {
-          list = list.filter((p) => p.liked || (p.replies && p.replies.length > 0) || p.reposted);
+          list = list.filter((p) => hasUserInteractedWithPost(p));
         } else if (state.tab === "profile") {
           const targetAuthor = state.viewingUser || state.currentUser;
           list = list.filter((p) => p.author === targetAuthor);
@@ -2111,6 +2181,7 @@
           if (target) {
             if (!Array.isArray(target.replies)) target.replies = [];
             target.replies.push({ author: user.username, text });
+            recordActivity("comment", target.id);
             saveState();
             closeModal();
             renderFeed();
@@ -2193,11 +2264,21 @@
         if (action === "like") {
           post.liked = !post.liked;
           post.likes = (post.likes || 0) + (post.liked ? 1 : -1);
+          if (post.liked) {
+            recordActivity("like", post.id);
+          } else {
+            removeActivity("like", post.id);
+          }
           saveState();
           renderFeed();
         } else if (action === "repost") {
           post.reposted = !post.reposted;
           post.reposts = (post.reposts || 0) + (post.reposted ? 1 : -1);
+          if (post.reposted) {
+            recordActivity("repost", post.id);
+          } else {
+            removeActivity("repost", post.id);
+          }
           saveState();
           renderFeed();
         } else if (action === "reply") {
@@ -2294,6 +2375,7 @@
             posts: [],
             tab: "home",
             followingUsers: [],
+            userActivity: {},
             loggedOutExplicitly: true
           };
           state.query = "";
