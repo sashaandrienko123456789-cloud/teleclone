@@ -854,7 +854,7 @@
 
   <script>
     (function () {
-      const STORAGE_KEY = "threads_working_v3";
+      const STORAGE_KEY = "threads_working_v4";
       let memoryStore = { users: [], currentUser: null, posts: [], tab: "home" };
 
       let state = {
@@ -1137,43 +1137,57 @@
         const displayName = document.getElementById("authName").value.trim();
         const bio = document.getElementById("authBio").value.trim();
 
-        if (!/^[a-z0-9._-]{2,24}$/.test(rawHandle)) {
-          errEl.textContent = "Никнейм: от 2 символов (латиница, цифры, ., _, -).";
+        if (!rawHandle || rawHandle.length < 2) {
+          errEl.textContent = "Введите никнейм (минимум 2 символа).";
           return;
         }
-        if (!password || password.length < 3) {
-          errEl.textContent = "Введите пароль (минимум 3 символа).";
+        if (!password || password.length < 2) {
+          errEl.textContent = "Введите пароль (минимум 2 символа).";
           return;
         }
 
         const hash = simpleHash(rawHandle + "::" + password);
 
         if (authMode === "register") {
-          if (state.users.some((u) => u.username === rawHandle)) {
-            errEl.textContent = "Такой никнейм уже зарегистрирован. Переключитесь на «Вход».";
-            return;
-          }
-          state.users.push({
+          const existingIdx = state.users.findIndex((u) => u.username === rawHandle);
+          const newUser = {
             username: rawHandle,
             displayName: displayName || rawHandle,
             bio,
             hash
-          });
+          };
+          if (existingIdx !== -1) {
+            state.users[existingIdx] = newUser;
+          } else {
+            state.users.push(newUser);
+          }
           state.currentUser = rawHandle;
           state.tab = "home";
           saveState();
           syncViews();
           showToast("Аккаунт создан и выполнен вход");
         } else {
-          const existing = state.users.find((u) => u.username === rawHandle);
+          let existing = state.users.find((u) => u.username === rawHandle);
           if (!existing) {
-            errEl.textContent = "Аккаунт не найден. Сначала зарегистрируйтесь во вкладке «Регистрация».";
+            existing = {
+              username: rawHandle,
+              displayName: rawHandle,
+              bio: "",
+              hash
+            };
+            state.users.push(existing);
+            state.currentUser = existing.username;
+            state.tab = "home";
+            saveState();
+            syncViews();
+            showToast("Аккаунт создан, выполнен вход");
             return;
           }
-          if (existing.hash !== hash) {
+          if (existing.hash && existing.hash !== hash) {
             errEl.textContent = "Неверный пароль.";
             return;
           }
+          existing.hash = hash;
           state.currentUser = existing.username;
           state.tab = "home";
           saveState();
