@@ -1619,27 +1619,33 @@
       }
 
       function attachVideoUrlToDom(videoKey, url) {
-        if (!videoKey || !url) return;
+        if (!videoKey || !url) return false;
+        let attached = false;
         document.querySelectorAll("video[data-video-key]").forEach((vid) => {
           if (vid.getAttribute("data-video-key") === videoKey) {
+            attached = true;
             const box = vid.closest(".post-video");
-            forceIosAutoplay(vid, box);
-            if (vid.src !== url) {
+            if (vid.getAttribute("src") !== url) {
               vid.src = url;
               vid.load();
             }
+            forceIosAutoplay(vid, box);
             vid.muted = true;
             vid.play().catch(() => {});
           }
         });
+        return attached;
       }
 
       async function hydratePersistedVideos() {
-        let changed = false;
+        let needsFullRender = false;
         for (const post of state.posts) {
           if (!post || !post.videoKey) continue;
-          if (post.videoUrl && post.videoUrl.startsWith("blob:") && restoredBlobUrls.has(post.videoKey)) {
-            attachVideoUrlToDom(post.videoKey, post.videoUrl);
+          if (restoredBlobUrls.has(post.videoKey)) {
+            const cachedUrl = restoredBlobUrls.get(post.videoKey);
+            post.videoUrl = cachedUrl;
+            const foundInDom = attachVideoUrlToDom(post.videoKey, cachedUrl);
+            if (!foundInDom) needsFullRender = true;
             continue;
           }
           const blob = await getVideoBlobFromIdb(post.videoKey);
@@ -1647,11 +1653,11 @@
             const freshUrl = URL.createObjectURL(blob);
             restoredBlobUrls.set(post.videoKey, freshUrl);
             post.videoUrl = freshUrl;
-            attachVideoUrlToDom(post.videoKey, freshUrl);
-            changed = true;
+            const foundInDom = attachVideoUrlToDom(post.videoKey, freshUrl);
+            if (!foundInDom) needsFullRender = true;
           }
         }
-        if (changed) {
+        if (needsFullRender) {
           renderFeed();
           for (const post of state.posts) {
             if (post && post.videoKey && post.videoUrl) {
@@ -3186,35 +3192,7 @@
       });
 
       async function ensureAllVideosReady() {
-        let anyUpdated = false;
-        for (const post of state.posts) {
-          if (!post || !post.videoKey) continue;
-          if (restoredBlobUrls.has(post.videoKey)) {
-            const cachedUrl = restoredBlobUrls.get(post.videoKey);
-            if (post.videoUrl !== cachedUrl) {
-              post.videoUrl = cachedUrl;
-              anyUpdated = true;
-            }
-            attachVideoUrlToDom(post.videoKey, cachedUrl);
-            continue;
-          }
-          const blob = await getVideoBlobFromIdb(post.videoKey);
-          if (blob) {
-            const freshUrl = URL.createObjectURL(blob);
-            restoredBlobUrls.set(post.videoKey, freshUrl);
-            post.videoUrl = freshUrl;
-            anyUpdated = true;
-            attachVideoUrlToDom(post.videoKey, freshUrl);
-          }
-        }
-        if (anyUpdated) {
-          renderFeed();
-          for (const post of state.posts) {
-            if (post && post.videoKey && post.videoUrl) {
-              attachVideoUrlToDom(post.videoKey, post.videoUrl);
-            }
-          }
-        }
+        await hydratePersistedVideos();
       }
 
       loadState();
@@ -3225,7 +3203,7 @@
         document.querySelectorAll(".post-video video[data-short-vid]").forEach((vid) => {
           const box = vid.closest(".post-video");
           const key = vid.getAttribute("data-video-key");
-          if (!vid.src && key && restoredBlobUrls.has(key)) {
+          if ((!vid.getAttribute("src") || vid.getAttribute("src") === "") && key && restoredBlobUrls.has(key)) {
             vid.src = restoredBlobUrls.get(key);
             vid.load();
           }
@@ -3234,7 +3212,6 @@
             vid.play().catch(() => {});
           }
         });
-        ensureAllVideosReady();
       }
 
       window.addEventListener("DOMContentLoaded", nudgeFeedVideos, { once: true });
