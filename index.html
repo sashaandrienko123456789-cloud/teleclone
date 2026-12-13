@@ -71,7 +71,8 @@
       position: sticky;
       top: 0;
       z-index: 20;
-      background: #101010;
+      background: rgba(16, 16, 16, 0.94);
+      backdrop-filter: blur(10px);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -100,19 +101,15 @@
     .brand-logo {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
       font-weight: 700;
       font-size: 15px;
       cursor: pointer;
-    }
-
-    
-    .brand-logo {
       color: var(--text);
       background: transparent;
-      padding: 2px 6px;
-      border-radius: 6px;
-      transition: color 0.14s ease, background-color 0.14s ease;
+      padding: 3px 8px;
+      border-radius: 8px;
+      transition: color 0.18s ease, background-color 0.18s ease, transform 0.18s ease;
     }
 
     .brand-logo span {
@@ -123,55 +120,75 @@
       width: 22px;
       height: 22px;
       fill: currentColor;
-      transition: fill 0.14s ease, transform 0.14s ease;
+      transition: fill 0.18s ease, transform 0.2s ease;
     }
 
     .brand-logo.ptr-armed {
       color: #ffffff;
       background: #000000;
-      filter: none;
+      transform: scale(1.04);
     }
 
     .brand-logo.ptr-armed svg {
       fill: #ffffff;
-      transform: none;
+      transform: rotate(90deg) scale(1.08);
     }
 
     .brand-logo.ptr-refreshing {
       color: #ffffff;
       background: #000000;
-      filter: none;
     }
 
     .brand-logo.ptr-refreshing svg {
       fill: #ffffff;
-      animation: none;
+      animation: ptrSpin 0.65s linear infinite;
     }
 
     @keyframes ptrSpin {
-      from { transform: rotate(0deg) scale(1.1); }
-      to { transform: rotate(360deg) scale(1.1); }
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes ptrPulse {
+      0%, 100% { opacity: 0.65; }
+      50% { opacity: 1; }
     }
 
     .ptr-indicator {
       height: 0;
+      opacity: 0;
       overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 11px;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
       color: var(--muted);
-      transition: height 0.15s ease, color 0.15s ease;
+      transition: height 0.16s ease, opacity 0.16s ease, background-color 0.16s ease, color 0.16s ease;
       background: var(--bg);
       border-bottom: 1px solid transparent;
     }
 
-    .ptr-indicator.active {
-      color: #ffffff;
-      border-bottom-color: var(--border);
+    .ptr-indicator.pulling {
+      opacity: 1;
     }
 
+    .ptr-indicator.active {
+      color: #ffffff;
+      background: #000000;
+      border-bottom-color: var(--border);
+      opacity: 1;
+    }
 
+    .ptr-indicator.refreshing {
+      height: 34px;
+      opacity: 1;
+      color: #ffffff;
+      background: #000000;
+      border-bottom-color: var(--border);
+      animation: ptrPulse 0.9s ease-in-out infinite;
+    }
 
     .top-right {
       display: flex;
@@ -356,13 +373,22 @@
       padding: 8px 12px;
       border-bottom: 1px solid var(--border);
       display: none;
+      flex-direction: column;
+      gap: 6px;
     }
 
     .search-box.active {
-      display: block;
+      display: flex;
+    }
+
+    .search-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .search-input {
+      flex: 1;
       width: 100%;
       background: var(--surface);
       border: 1px solid var(--border);
@@ -371,6 +397,18 @@
       padding: 8px 10px;
       font-size: 13px;
       outline: none;
+    }
+
+    .search-input:focus {
+      border-color: #666;
+    }
+
+    .search-meta {
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
 
     .profile-header {
@@ -421,7 +459,6 @@
       border-bottom: 1px solid var(--border);
     }
 
-    
     .avatar-plus-badge {
       position: absolute;
       right: -2px;
@@ -453,28 +490,6 @@
       align-items: center;
       position: relative;
       flex-shrink: 0;
-    }
-
-    .follow-badge {
-      position: absolute;
-      bottom: -2px;
-      right: -2px;
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      background: var(--text);
-      color: var(--bg);
-      font-size: 9px;
-      font-weight: 700;
-      display: grid;
-      place-items: center;
-      border: 2px solid var(--bg);
-      cursor: pointer;
-    }
-
-    .follow-badge.following {
-      background: var(--blue);
-      color: #fff;
     }
 
     .post-body {
@@ -785,7 +800,7 @@
     .hidden {
       display: none !important;
     }
-  
+
     .author-trigger {
       background: none;
       border: none;
@@ -856,7 +871,6 @@
       stroke-width: 1.8;
       flex-shrink: 0;
     }
-
   </style>
 </head>
 <body>
@@ -870,7 +884,7 @@
         </svg>
       </button>
 
-      <div class="brand-logo" id="logoBtn" title="Наверх">
+      <div class="brand-logo" id="logoBtn" title="Обновить / Наверх">
         <svg viewBox="0 0 24 24">
           <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm3.78 13.86c-.79.96-2.06 1.44-3.67 1.44-2.55 0-4.36-1.67-4.36-4.29 0-2.74 1.88-4.51 4.54-4.51 2.47 0 4.07 1.56 4.07 3.92 0 1.88-1.08 3.03-2.58 3.03-.94 0-1.56-.5-1.66-1.26h-.05c-.38.79-1.15 1.26-2.12 1.26-1.36 0-2.29-.98-2.29-2.36 0-1.51 1.07-2.56 2.52-2.56.92 0 1.62.42 1.98 1.12h.05V9.1h1.5v3.28c0 .65.34 1.02.87 1.02.66 0 1.14-.62 1.14-1.68 0-1.54-1.04-2.62-2.61-2.62-1.8 0-3.04 1.24-3.04 3.12 0 1.83 1.22 2.98 2.95 2.98 1.16 0 2.08-.34 2.66-1.02l.78.68zm-3.57-3.43c0 .66.46 1.14 1.14 1.14.72 0 1.21-.52 1.21-1.23 0-.7-.49-1.2-1.21-1.2-.68 0-1.14.5-1.14 1.29z"/>
         </svg>
@@ -888,6 +902,8 @@
         </button>
       </div>
     </header>
+
+    <div class="ptr-indicator" id="ptrIndicator">Потяните вниз для обновления</div>
 
     <section class="auth-screen" id="authScreen">
       <div class="auth-hero">
@@ -931,10 +947,16 @@
       </div>
     </section>
 
-          <div class="ptr-indicator" id="ptrIndicator">Потяните вниз для обновления</div>
-      <div id="mainApp" class="hidden">
+    <div id="mainApp" class="hidden">
       <div class="search-box" id="searchBox">
-        <input type="text" class="search-input" id="searchInput" placeholder="Поиск постов и пользователей..." />
+        <div class="search-row">
+          <input type="text" class="search-input" id="searchInput" placeholder="Поиск по тексту, @нику или имени..." />
+          <button class="btn-secondary" id="clearSearchBtn" type="button">Сброс</button>
+        </div>
+        <div class="search-meta">
+          <span id="searchCountLabel">Все публикации</span>
+          <span id="searchStatusLabel"></span>
+        </div>
       </div>
 
       <section class="profile-header" id="profileHeader">
@@ -1029,7 +1051,7 @@
     </div>
   </div>
 
-    <div class="author-popover" id="authorPopover" role="menu">
+  <div class="author-popover" id="authorPopover" role="menu">
     <button class="popover-item" id="popoverFollowBtn" type="button">
       <svg viewBox="0 0 24 24">
         <circle cx="12" cy="12" r="9"></circle>
@@ -1051,31 +1073,65 @@
 
   <script>
     (function () {
-      const STORAGE_KEY = "threads_v13_stable";
-      const NAME_PREFIX = "THREADS_V13_BACKUP::";
-      let memoryStore = { users: [], currentUser: null, posts: [], tab: "home", followingUsers: [] };
+      const STORAGE_KEYS = [
+        "threads_v15_stable",
+        "threads_v14_stable",
+        "threads_v13_stable",
+        "threads_v12_stable",
+        "threads_v11_stable",
+        "threads_v10_stable"
+      ];
+      const PRIMARY_KEY = STORAGE_KEYS[0];
+      const NAME_PREFIX = "THREADS_V15_BACKUP::";
+      const LEGACY_NAME_PREFIXES = ["THREADS_V14_BACKUP::", "THREADS_V13_BACKUP::"];
+
+      let memoryStore = {
+        users: [],
+        currentUser: null,
+        posts: [],
+        tab: "home",
+        followingUsers: [],
+        loggedOutExplicitly: false
+      };
 
       function normalizeSnapshot(rawObj) {
         if (!rawObj || typeof rawObj !== "object") {
-          return { users: [], currentUser: null, posts: [], tab: "home", followingUsers: [] };
+          return {
+            users: [],
+            currentUser: null,
+            posts: [],
+            tab: "home",
+            followingUsers: [],
+            loggedOutExplicitly: false
+          };
         }
         const users = Array.isArray(rawObj.users) ? rawObj.users : [];
         const rawCurrent = rawObj.currentUser || null;
-        const currentUser = rawCurrent && users.some((u) => u.username === rawCurrent) ? rawCurrent : null;
+        const loggedOutExplicitly = Boolean(rawObj.loggedOutExplicitly);
+        let currentUser = rawCurrent && users.some((u) => u.username === rawCurrent) ? rawCurrent : null;
+        if (!currentUser && !loggedOutExplicitly && users.length > 0) {
+          currentUser = users[0].username;
+        }
         return {
           users,
           currentUser,
           posts: Array.isArray(rawObj.posts) ? rawObj.posts : [],
           tab: rawObj.tab || "home",
-          followingUsers: Array.isArray(rawObj.followingUsers) ? rawObj.followingUsers : []
+          followingUsers: Array.isArray(rawObj.followingUsers) ? rawObj.followingUsers : [],
+          loggedOutExplicitly
         };
       }
 
       function readWindowNameBackup() {
         try {
-          if (typeof window.name === "string" && window.name.indexOf(NAME_PREFIX) === 0) {
-            const jsonStr = window.name.slice(NAME_PREFIX.length);
-            return normalizeSnapshot(JSON.parse(jsonStr));
+          if (typeof window.name === "string") {
+            const prefixes = [NAME_PREFIX, ...LEGACY_NAME_PREFIXES];
+            for (const pfx of prefixes) {
+              if (window.name.indexOf(pfx) === 0) {
+                const jsonStr = window.name.slice(pfx.length);
+                return normalizeSnapshot(JSON.parse(jsonStr));
+              }
+            }
           }
         } catch (_) {}
         return null;
@@ -1085,7 +1141,7 @@
         try {
           const compactSnap = {
             ...snap,
-            posts: (snap.posts || []).map((p, idx) => (idx < 6 ? p : { ...p, imageUrl: null }))
+            posts: (snap.posts || []).map((p, idx) => (idx < 8 ? p : { ...p, imageUrl: null }))
           };
           window.name = NAME_PREFIX + JSON.stringify(compactSnap);
         } catch (_) {}
@@ -1098,11 +1154,11 @@
         tab: "home",
         query: "",
         viewingUser: null,
-        followingUsers: []
+        followingUsers: [],
+        loggedOutExplicitly: false
       };
 
       let menuTargetAuthor = null;
-
       let authMode = "login";
       let modalMode = "post";
       let activeReplyPostId = null;
@@ -1166,33 +1222,74 @@
         }
       }
 
-      function readRaw() {
-        const candidates = [];
-        try {
-          const lsRaw = window.localStorage.getItem(STORAGE_KEY);
-          if (lsRaw) candidates.push(normalizeSnapshot(JSON.parse(lsRaw)));
-        } catch (_) {}
-        try {
-          const ssRaw = window.sessionStorage.getItem(STORAGE_KEY);
-          if (ssRaw) candidates.push(normalizeSnapshot(JSON.parse(ssRaw)));
-        } catch (_) {}
-        const wn = readWindowNameBackup();
-        if (wn) candidates.push(wn);
-        if (memoryStore) candidates.push(normalizeSnapshot(memoryStore));
+      function mergeSnapshots(list) {
+        const usersMap = new Map();
+        const postsMap = new Map();
+        const followingSet = new Set();
+        let chosenUser = null;
+        let chosenTab = "home";
+        let loggedOutExplicitly = false;
 
-        // Выбираем наиболее полный снимок (с наибольшим числом постов/пользователей и активным пользователем)
-        let best = { users: [], currentUser: null, posts: [], tab: "home", followingUsers: [] };
-        for (const c of candidates) {
-          const cScore = (c.posts.length * 10) + c.users.length + (c.currentUser ? 5 : 0);
-          const bScore = (best.posts.length * 10) + best.users.length + (best.currentUser ? 5 : 0);
-          if (cScore > bScore) {
-            best = c;
-          } else if (cScore === bScore && !best.currentUser && c.currentUser) {
-            best = c;
+        for (const raw of list) {
+          const c = normalizeSnapshot(raw);
+          for (const u of c.users) {
+            if (u && u.username) {
+              usersMap.set(u.username, { ...(usersMap.get(u.username) || {}), ...u });
+            }
+          }
+          for (const p of c.posts) {
+            if (p && p.id) {
+              const prev = postsMap.get(p.id);
+              if (!prev || (!prev.imageUrl && p.imageUrl) || ((p.replies || []).length >= (prev.replies || []).length)) {
+                postsMap.set(p.id, { ...(prev || {}), ...p });
+              }
+            }
+          }
+          for (const f of c.followingUsers) {
+            if (f) followingSet.add(f);
+          }
+          if (c.currentUser) chosenUser = c.currentUser;
+          if (c.tab) chosenTab = c.tab;
+          if (typeof raw.loggedOutExplicitly === "boolean") {
+            loggedOutExplicitly = raw.loggedOutExplicitly;
           }
         }
-        memoryStore = best;
-        return best;
+
+        const users = Array.from(usersMap.values());
+        let currentUser = chosenUser && users.some((u) => u.username === chosenUser) ? chosenUser : null;
+        if (!currentUser && !loggedOutExplicitly && users.length > 0) {
+          currentUser = users[0].username;
+        }
+
+        return {
+          users,
+          currentUser,
+          posts: Array.from(postsMap.values()),
+          tab: chosenTab || "home",
+          followingUsers: Array.from(followingSet),
+          loggedOutExplicitly
+        };
+      }
+
+      function readRaw() {
+        const candidates = [];
+        for (const key of STORAGE_KEYS) {
+          try {
+            const lsRaw = window.localStorage.getItem(key);
+            if (lsRaw) candidates.push(JSON.parse(lsRaw));
+          } catch (_) {}
+          try {
+            const ssRaw = window.sessionStorage.getItem(key);
+            if (ssRaw) candidates.push(JSON.parse(ssRaw));
+          } catch (_) {}
+        }
+        const wn = readWindowNameBackup();
+        if (wn) candidates.push(wn);
+        if (memoryStore) candidates.push(memoryStore);
+
+        const merged = mergeSnapshots(candidates);
+        memoryStore = merged;
+        return merged;
       }
 
       function writeRaw(data) {
@@ -1200,10 +1297,10 @@
         memoryStore = snapshot;
         writeWindowNameBackup(snapshot);
         try {
-          window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+          window.sessionStorage.setItem(PRIMARY_KEY, JSON.stringify(snapshot));
         } catch (_) {}
         try {
-          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+          window.localStorage.setItem(PRIMARY_KEY, JSON.stringify(snapshot));
         } catch (_) {
           try {
             let trimmed = false;
@@ -1215,7 +1312,7 @@
               return p;
             });
             const retrySnapshot = { ...snapshot, posts: reducedPosts };
-            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(retrySnapshot));
+            window.localStorage.setItem(PRIMARY_KEY, JSON.stringify(retrySnapshot));
             if (trimmed) showToast("Освободил память: убрал фото со старых постов");
           } catch (__) {}
         }
@@ -1223,22 +1320,15 @@
 
       function loadState() {
         const parsed = normalizeSnapshot(readRaw());
-        const users = Array.isArray(parsed.users) ? parsed.users : [];
-        let currentUser =
-          parsed.currentUser && users.some((u) => u.username === parsed.currentUser)
-            ? parsed.currentUser
-            : null;
-        if (!currentUser && users.length > 0) {
-          currentUser = users[0].username;
-        }
         state = {
-          users,
-          currentUser,
-          posts: Array.isArray(parsed.posts) ? parsed.posts : [],
+          users: parsed.users,
+          currentUser: parsed.currentUser,
+          posts: parsed.posts,
           tab: parsed.tab || "home",
-          query: "",
+          query: state.query || "",
           viewingUser: null,
-          followingUsers: Array.isArray(parsed.followingUsers) ? parsed.followingUsers : []
+          followingUsers: parsed.followingUsers,
+          loggedOutExplicitly: parsed.loggedOutExplicitly
         };
       }
 
@@ -1248,7 +1338,8 @@
           currentUser: state.currentUser,
           posts: state.posts,
           tab: state.tab,
-          followingUsers: state.followingUsers
+          followingUsers: state.followingUsers,
+          loggedOutExplicitly: state.loggedOutExplicitly
         });
       }
 
@@ -1280,7 +1371,8 @@
         });
       }
 
-      function syncViews() {
+      function syncViews(options) {
+        const keepSearchFocus = options && options.keepSearchFocus;
         const user = getCurrentUser();
         const authScreen = document.getElementById("authScreen");
         const mainApp = document.getElementById("mainApp");
@@ -1350,7 +1442,12 @@
           followProfileBtn.classList.add("hidden");
         }
 
-        renderFeed();
+        const searchInput = document.getElementById("searchInput");
+        if (searchInput && searchInput.value !== state.query) {
+          searchInput.value = state.query;
+        }
+
+        renderFeed({ keepSearchFocus });
       }
 
       function getFilteredPosts() {
@@ -1362,30 +1459,61 @@
           list = list.filter((p) => p.author === targetAuthor);
         }
 
-        const q = state.query.trim().toLowerCase();
+        const q = state.query.trim().toLowerCase().replace(/^@+/, "");
         if (q) {
-          list = list.filter(
-            (p) =>
-              (p.author && p.author.toLowerCase().includes(q)) ||
-              (p.displayName && p.displayName.toLowerCase().includes(q)) ||
-              (p.text && p.text.toLowerCase().includes(q))
-          );
+          list = list.filter((p) => {
+            const inAuthor = p.author && p.author.toLowerCase().includes(q);
+            const inDisplay = p.displayName && p.displayName.toLowerCase().includes(q);
+            const inText = p.text && p.text.toLowerCase().includes(q);
+            const inReplies = Array.isArray(p.replies) && p.replies.some(
+              (r) => (r.text && r.text.toLowerCase().includes(q)) || (r.author && r.author.toLowerCase().includes(q))
+            );
+            return Boolean(inAuthor || inDisplay || inText || inReplies);
+          });
         }
         return list;
       }
 
-      function renderFeed() {
+      function renderFeed(options) {
+        const keepSearchFocus = options && options.keepSearchFocus;
+        const activeEl = document.activeElement;
+        const searchInput = document.getElementById("searchInput");
+        const hadFocus = Boolean(keepSearchFocus || (activeEl && activeEl.id === "searchInput"));
+
         const container = document.getElementById("feedContainer");
         const searchBox = document.getElementById("searchBox");
-        searchBox.classList.toggle("active", state.tab === "search");
+        const isSearch = state.tab === "search";
+        searchBox.classList.toggle("active", isSearch);
 
         const posts = getFilteredPosts();
+        const q = state.query.trim();
+
+        const countLabel = document.getElementById("searchCountLabel");
+        const statusLabel = document.getElementById("searchStatusLabel");
+        if (countLabel) {
+          if (q) {
+            countLabel.textContent = `Найдено: ${posts.length} из ${state.posts.length}`;
+          } else {
+            countLabel.textContent = `Всего постов: ${state.posts.length}`;
+          }
+        }
+        if (statusLabel) {
+          statusLabel.textContent = q ? `Запрос: «${q}»` : "Введите слово или @ник";
+        }
+
         if (posts.length === 0) {
-          const emptyText =
-            state.tab === "profile"
-              ? "У вас пока нет публикаций."
-              : "Лента пока пуста. Нажмите «Пост», чтобы опубликовать запись.";
+          let emptyText = "Лента пока пуста. Нажмите «Пост», чтобы опубликовать запись.";
+          if (state.tab === "profile") {
+            emptyText = "У вас пока нет публикаций.";
+          } else if (isSearch && q) {
+            emptyText = `По запросу «${escapeHtml(q)}» ничего не найдено.`;
+          } else if (state.tab === "activity") {
+            emptyText = "Пока нет лайков, ответов или репостов.";
+          }
           container.innerHTML = `<div class="empty-state">${emptyText}</div>`;
+          if (hadFocus && searchInput && isSearch) {
+            searchInput.focus({ preventScroll: true });
+          }
           return;
         }
 
@@ -1408,10 +1536,10 @@
             return `
               <article class="post" data-id="${escapeHtml(post.id)}">
                 <div class="post-left">
-                  <button class="avatar" type="button" data-author-profile="${escapeHtml(post.author)}" title="Відкрити профіль">${escapeHtml(post.avatarText || (post.author || "U").slice(0, 2).toUpperCase())}</button>
+                  <button class="avatar" type="button" data-author-profile="${escapeHtml(post.author)}" title="Открыть профиль">${escapeHtml(post.avatarText || (post.author || "U").slice(0, 2).toUpperCase())}</button>
                   ${
                     post.author !== state.currentUser
-                      ? `<button class="avatar-plus-badge ${state.followingUsers.includes(post.author) ? "following" : ""}" type="button" data-follow-author="${escapeHtml(post.author)}" title="${state.followingUsers.includes(post.author) ? "Відстежується" : "Підписатися"}">${state.followingUsers.includes(post.author) ? "✓" : "+"}</button>`
+                      ? `<button class="avatar-plus-badge ${state.followingUsers.includes(post.author) ? "following" : ""}" type="button" data-follow-author="${escapeHtml(post.author)}" title="${state.followingUsers.includes(post.author) ? "Отслеживается" : "Подписаться"}">${state.followingUsers.includes(post.author) ? "✓" : "+"}</button>`
                       : ""
                   }
                 </div>
@@ -1479,6 +1607,10 @@
             `;
           })
           .join("");
+
+        if (hadFocus && searchInput && isSearch) {
+          searchInput.focus({ preventScroll: true });
+        }
       }
 
       function switchAuthTab(mode) {
@@ -1519,55 +1651,31 @@
         }
 
         const hash = simpleHash(rawHandle + "::" + password);
+        const existingIdx = state.users.findIndex((u) => u.username === rawHandle);
+        const userObj = {
+          username: rawHandle,
+          displayName: displayName || (existingIdx !== -1 ? state.users[existingIdx].displayName : rawHandle),
+          bio: bio || (existingIdx !== -1 ? state.users[existingIdx].bio : ""),
+          hash
+        };
 
-        if (authMode === "register") {
-          const existingIdx = state.users.findIndex((u) => u.username === rawHandle);
-          const newUser = {
-            username: rawHandle,
-            displayName: displayName || rawHandle,
-            bio,
-            hash
-          };
-          if (existingIdx !== -1) {
-            state.users[existingIdx] = newUser;
-          } else {
-            state.users.push(newUser);
-          }
-          state.currentUser = rawHandle;
-          state.tab = "home";
-          saveState();
-          syncViews();
-          showToast("Аккаунт создан и выполнен вход");
+        if (existingIdx !== -1) {
+          state.users[existingIdx] = userObj;
         } else {
-          let existing = state.users.find((u) => u.username === rawHandle);
-          if (!existing) {
-            existing = {
-              username: rawHandle,
-              displayName: rawHandle,
-              bio: "",
-              hash
-            };
-            state.users.push(existing);
-            state.currentUser = existing.username;
-            state.tab = "home";
-            saveState();
-            syncViews();
-            showToast("Аккаунт создан, выполнен вход");
-            return;
-          }
-          if (existing.hash && existing.hash !== hash) {
-            existing.hash = hash;
-          }
-          state.currentUser = existing.username;
-          state.tab = "home";
-          saveState();
-          syncViews();
-          showToast("Вход выполнен");
+          state.users.push(userObj);
         }
+
+        state.currentUser = rawHandle;
+        state.loggedOutExplicitly = false;
+        state.tab = "home";
+        saveState();
+        syncViews();
+        showToast(authMode === "register" ? "Аккаунт создан и выполнен вход" : "Вход выполнен");
       });
 
       function logoutUser() {
         state.currentUser = null;
+        state.loggedOutExplicitly = true;
         saveState();
         syncViews();
       }
@@ -1671,7 +1779,7 @@
         }
 
         if (modalMode === "post") {
-          if (state.tab === "activity") {
+          if (state.tab === "activity" || state.tab === "search") {
             state.tab = "home";
           }
           state.posts.unshift({
@@ -1691,7 +1799,7 @@
           });
           saveState();
           closeModal();
-          renderFeed();
+          syncViews();
           showToast("Пост опубликован");
         } else if (modalMode === "reply" && activeReplyPostId) {
           const target = state.posts.find((p) => p.id === activeReplyPostId);
@@ -1707,132 +1815,6 @@
       }
 
       document.getElementById("submitModalBtn").addEventListener("click", submitModalAction);
-
-      document.getElementById("feedContainer").addEventListener("click", function (e) {
-        const btn = e.target.closest("[data-action]");
-        if (!btn) return;
-        const postEl = e.target.closest(".post");
-        if (!postEl) return;
-        const postIdx = state.posts.findIndex((p) => p.id === postEl.dataset.id);
-        if (postIdx === -1) return;
-        const post = state.posts[postIdx];
-
-        const action = btn.dataset.action;
-        if (action === "like") {
-          post.liked = !post.liked;
-          post.likes = (post.likes || 0) + (post.liked ? 1 : -1);
-          saveState();
-          renderFeed();
-        } else if (action === "repost") {
-          post.reposted = !post.reposted;
-          post.reposts = (post.reposts || 0) + (post.reposted ? 1 : -1);
-          saveState();
-          renderFeed();
-        } else if (action === "reply") {
-          openModal("reply", post.id);
-        } else if (action === "share") {
-          showToast("Ссылка скопирована");
-
-        } else if (action === "delete" && post.author === state.currentUser) {
-          state.posts.splice(postIdx, 1);
-          saveState();
-          renderFeed();
-          showToast("Пост удалён");
-        }
-      });
-
-      document.getElementById("quickComposer").addEventListener("click", function () {
-        openModal("post");
-      });
-      document.getElementById("navComposeBtn").addEventListener("click", function () {
-        openModal("post");
-      });
-      document.getElementById("editProfileBtn").addEventListener("click", function () {
-        openModal("editProfile");
-      });
-      document.getElementById("closeModalBtn").addEventListener("click", closeModal);
-      document.getElementById("modalBackdrop").addEventListener("click", function (e) {
-        if (e.target.id === "modalBackdrop") closeModal();
-      });
-
-      document.querySelectorAll(".nav-btn[data-tab]").forEach((btn) => {
-        btn.addEventListener("click", function () {
-          setActiveNavTab(btn.dataset.tab);
-          saveState();
-          syncViews();
-          if (state.tab === "search") {
-            setTimeout(() => document.getElementById("searchInput").focus(), 30);
-          }
-        });
-      });
-
-      document.getElementById("topSearchBtn").addEventListener("click", function () {
-        if (!state.currentUser) return;
-        setActiveNavTab("search");
-        saveState();
-        syncViews();
-        setTimeout(() => document.getElementById("searchInput").focus(), 30);
-      });
-
-      document.getElementById("searchInput").addEventListener("input", function (e) {
-        state.query = e.target.value;
-        renderFeed();
-      });
-
-      document.getElementById("logoBtn").addEventListener("click", function () {
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      });
-
-      document.getElementById("menuBtn").addEventListener("click", function () {
-        if (window.confirm("Удалить все локальные данные (аккаунты и посты)?")) {
-          try {
-            window.localStorage.removeItem(STORAGE_KEY);
-          } catch (_) {}
-          memoryStore = { users: [], currentUser: null, posts: [], tab: "home" };
-          loadState();
-          syncViews();
-          showToast("Данные удалены");
-        }
-      });
-
-
-      const authorPopover = document.getElementById("authorPopover");
-      const popoverFollowBtn = document.getElementById("popoverFollowBtn");
-      const popoverFollowLabel = document.getElementById("popoverFollowLabel");
-      const popoverProfileBtn = document.getElementById("popoverProfileBtn");
-
-      function closeAuthorPopover() {
-        authorPopover.classList.remove("open");
-        menuTargetAuthor = null;
-      }
-
-      function toggleFollowAuthor(username) {
-        if (!username) return;
-        if (username === state.currentUser) {
-          showToast("Нельзя подписаться на самого себя");
-          return;
-        }
-        const idx = state.followingUsers.indexOf(username);
-        if (idx === -1) {
-          state.followingUsers.push(username);
-          showToast(`Ви стежите за @${username}`);
-        } else {
-          state.followingUsers.splice(idx, 1);
-          showToast(`Ви перестали стежити за @${username}`);
-        }
-        saveState();
-        renderFeed();
-      }
-
-      function openAuthorProfile(username) {
-        if (!username) return;
-        state.viewingUser = username === state.currentUser ? null : username;
-        state.tab = "profile";
-        setActiveNavTab("profile");
-        saveState();
-        syncViews();
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      }
 
       document.getElementById("feedContainer").addEventListener("click", function (e) {
         const followBtn = e.target.closest("[data-follow-author]");
@@ -1877,7 +1859,166 @@
           authorPopover.classList.add("open");
           return;
         }
+
+        const btn = e.target.closest("[data-action]");
+        if (!btn) return;
+        const postEl = e.target.closest(".post");
+        if (!postEl) return;
+        const postIdx = state.posts.findIndex((p) => p.id === postEl.dataset.id);
+        if (postIdx === -1) return;
+        const post = state.posts[postIdx];
+
+        const action = btn.dataset.action;
+        if (action === "like") {
+          post.liked = !post.liked;
+          post.likes = (post.likes || 0) + (post.liked ? 1 : -1);
+          saveState();
+          renderFeed();
+        } else if (action === "repost") {
+          post.reposted = !post.reposted;
+          post.reposts = (post.reposts || 0) + (post.reposted ? 1 : -1);
+          saveState();
+          renderFeed();
+        } else if (action === "reply") {
+          openModal("reply", post.id);
+        } else if (action === "share") {
+          showToast("Ссылка скопирована");
+        } else if (action === "delete" && post.author === state.currentUser) {
+          state.posts.splice(postIdx, 1);
+          saveState();
+          renderFeed();
+          showToast("Пост удалён");
+        }
       });
+
+      document.getElementById("quickComposer").addEventListener("click", function () {
+        openModal("post");
+      });
+      document.getElementById("navComposeBtn").addEventListener("click", function () {
+        openModal("post");
+      });
+      document.getElementById("editProfileBtn").addEventListener("click", function () {
+        openModal("editProfile");
+      });
+      document.getElementById("closeModalBtn").addEventListener("click", closeModal);
+      document.getElementById("modalBackdrop").addEventListener("click", function (e) {
+        if (e.target.id === "modalBackdrop") closeModal();
+      });
+
+      document.querySelectorAll(".nav-btn[data-tab]").forEach((btn) => {
+        btn.addEventListener("click", function () {
+          if (btn.dataset.tab === "profile") {
+            state.viewingUser = null;
+          }
+          setActiveNavTab(btn.dataset.tab);
+          saveState();
+          syncViews({ keepSearchFocus: btn.dataset.tab === "search" });
+          if (state.tab === "search") {
+            setTimeout(() => {
+              const inp = document.getElementById("searchInput");
+              if (inp) inp.focus();
+            }, 20);
+          }
+        });
+      });
+
+      document.getElementById("topSearchBtn").addEventListener("click", function () {
+        if (!state.currentUser) return;
+        setActiveNavTab("search");
+        saveState();
+        syncViews({ keepSearchFocus: true });
+        setTimeout(() => {
+          const inp = document.getElementById("searchInput");
+          if (inp) inp.focus();
+        }, 20);
+      });
+
+      document.getElementById("searchInput").addEventListener("input", function (e) {
+        state.query = e.target.value;
+        renderFeed({ keepSearchFocus: true });
+      });
+
+      document.getElementById("clearSearchBtn").addEventListener("click", function () {
+        state.query = "";
+        const inp = document.getElementById("searchInput");
+        if (inp) {
+          inp.value = "";
+          inp.focus();
+        }
+        renderFeed({ keepSearchFocus: true });
+      });
+
+      document.getElementById("logoBtn").addEventListener("click", function () {
+        if (window.scrollY <= 4 && state.currentUser) {
+          triggerPullRefresh();
+        } else {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      });
+
+      document.getElementById("menuBtn").addEventListener("click", function () {
+        if (window.confirm("Удалить все локальные данные (аккаунты и посты)?")) {
+          for (const k of STORAGE_KEYS) {
+            try {
+              window.localStorage.removeItem(k);
+              window.sessionStorage.removeItem(k);
+            } catch (_) {}
+          }
+          try {
+            window.name = "";
+          } catch (_) {}
+          memoryStore = {
+            users: [],
+            currentUser: null,
+            posts: [],
+            tab: "home",
+            followingUsers: [],
+            loggedOutExplicitly: true
+          };
+          state.query = "";
+          loadState();
+          syncViews();
+          showToast("Данные удалены");
+        }
+      });
+
+      const authorPopover = document.getElementById("authorPopover");
+      const popoverFollowBtn = document.getElementById("popoverFollowBtn");
+      const popoverFollowLabel = document.getElementById("popoverFollowLabel");
+      const popoverProfileBtn = document.getElementById("popoverProfileBtn");
+
+      function closeAuthorPopover() {
+        authorPopover.classList.remove("open");
+        menuTargetAuthor = null;
+      }
+
+      function toggleFollowAuthor(username) {
+        if (!username) return;
+        if (username === state.currentUser) {
+          showToast("Нельзя подписаться на самого себя");
+          return;
+        }
+        const idx = state.followingUsers.indexOf(username);
+        if (idx === -1) {
+          state.followingUsers.push(username);
+          showToast(`Вы следите за @${username}`);
+        } else {
+          state.followingUsers.splice(idx, 1);
+          showToast(`Вы отписались от @${username}`);
+        }
+        saveState();
+        renderFeed();
+      }
+
+      function openAuthorProfile(username) {
+        if (!username) return;
+        state.viewingUser = username === state.currentUser ? null : username;
+        state.tab = "profile";
+        setActiveNavTab("profile");
+        saveState();
+        syncViews();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
 
       popoverFollowBtn.addEventListener("click", function () {
         if (!menuTargetAuthor) return;
@@ -1899,47 +2040,38 @@
         }
       });
 
-      document.querySelectorAll(".nav-btn[data-tab]").forEach((btn) => {
-        btn.addEventListener("click", function () {
-          if (btn.dataset.tab === "profile") {
-            state.viewingUser = null;
-          }
-        });
-      });
-
-
       const logoEl = document.getElementById("logoBtn");
       const ptrIndicator = document.getElementById("ptrIndicator");
       let ptrStartY = 0;
       let ptrPulling = false;
       let ptrRefreshing = false;
-      const PTR_THRESHOLD = 68;
+      const PTR_THRESHOLD = 55;
 
       function setPtrVisual(distance, armed, refreshing) {
         if (refreshing) {
-          ptrIndicator.style.height = "30px";
-          ptrIndicator.style.background = "#000000";
-          ptrIndicator.style.color = "#ffffff";
-          ptrIndicator.classList.add("active");
-          ptrIndicator.textContent = "threads";
+          ptrIndicator.style.height = "34px";
+          ptrIndicator.style.opacity = "1";
+          ptrIndicator.classList.remove("pulling", "active");
+          ptrIndicator.classList.add("refreshing");
+          ptrIndicator.textContent = "Обновление threads...";
           logoEl.classList.remove("ptr-armed");
           logoEl.classList.add("ptr-refreshing");
           return;
         }
+        ptrIndicator.classList.remove("refreshing");
         logoEl.classList.remove("ptr-refreshing");
         if (distance > 0) {
-          const h = Math.min(44, Math.round(distance * 0.45));
+          const h = Math.min(44, Math.round(distance * 0.55));
           ptrIndicator.style.height = h + "px";
-          ptrIndicator.style.background = armed ? "#000000" : "";
-          ptrIndicator.style.color = armed ? "#ffffff" : "";
+          ptrIndicator.style.opacity = String(Math.min(1, distance / 30));
+          ptrIndicator.classList.add("pulling");
           ptrIndicator.classList.toggle("active", armed);
-          ptrIndicator.textContent = armed ? "threads" : "Потяните вниз для обновления";
+          ptrIndicator.textContent = armed ? "Отпустите для обновления" : "Потяните вниз для обновления";
           logoEl.classList.toggle("ptr-armed", armed);
         } else {
           ptrIndicator.style.height = "0px";
-          ptrIndicator.style.background = "";
-          ptrIndicator.style.color = "";
-          ptrIndicator.classList.remove("active");
+          ptrIndicator.style.opacity = "0";
+          ptrIndicator.classList.remove("pulling", "active");
           ptrIndicator.textContent = "Потяните вниз для обновления";
           logoEl.classList.remove("ptr-armed");
         }
@@ -1957,14 +2089,14 @@
           logoEl.classList.add("ptr-refreshing");
           setTimeout(() => {
             logoEl.classList.remove("ptr-refreshing");
-          }, 900);
-          showToast("threads — обновлено");
-        }, 420);
+          }, 500);
+          showToast("Лента обновлена");
+        }, 480);
       }
 
       document.addEventListener("touchstart", function (e) {
         if (ptrRefreshing || !state.currentUser) return;
-        if (window.scrollY <= 2 && e.touches && e.touches.length === 1) {
+        if (window.scrollY <= 4 && e.touches && e.touches.length === 1) {
           ptrStartY = e.touches[0].clientY;
           ptrPulling = true;
         }
@@ -1972,13 +2104,13 @@
 
       document.addEventListener("touchmove", function (e) {
         if (!ptrPulling || ptrRefreshing) return;
-        if (window.scrollY > 2) {
+        if (window.scrollY > 4) {
           ptrPulling = false;
           setPtrVisual(0, false, false);
           return;
         }
         const dy = e.touches[0].clientY - ptrStartY;
-        if (dy > 6) {
+        if (dy > 5) {
           setPtrVisual(dy, dy >= PTR_THRESHOLD, false);
         }
       }, { passive: true });
@@ -1988,19 +2120,18 @@
         ptrPulling = false;
         const endY = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientY : ptrStartY;
         const dy = endY - ptrStartY;
-        if (dy >= PTR_THRESHOLD && window.scrollY <= 2) {
+        if (dy >= PTR_THRESHOLD && window.scrollY <= 4) {
           triggerPullRefresh();
         } else {
           setPtrVisual(0, false, false);
         }
       }, { passive: true });
 
-      // Поддержка перетаскивания мышью на ПК для удобной проверки
       let mousePtrActive = false;
       let mouseStartY = 0;
       document.addEventListener("mousedown", function (e) {
         if (ptrRefreshing || !state.currentUser || e.button !== 0) return;
-        if (window.scrollY <= 2 && e.target.closest(".app-shell")) {
+        if (window.scrollY <= 4 && e.target.closest(".app-shell") && !e.target.closest("input, textarea, button")) {
           mouseStartY = e.clientY;
           mousePtrActive = true;
         }
@@ -2008,7 +2139,7 @@
       document.addEventListener("mousemove", function (e) {
         if (!mousePtrActive || ptrRefreshing) return;
         const dy = e.clientY - mouseStartY;
-        if (dy > 10) {
+        if (dy > 8) {
           setPtrVisual(dy, dy >= PTR_THRESHOLD, false);
         }
       });
@@ -2016,7 +2147,7 @@
         if (!mousePtrActive || ptrRefreshing) return;
         mousePtrActive = false;
         const dy = e.clientY - mouseStartY;
-        if (dy >= PTR_THRESHOLD && window.scrollY <= 2) {
+        if (dy >= PTR_THRESHOLD && window.scrollY <= 4) {
           triggerPullRefresh();
         } else {
           setPtrVisual(0, false, false);
