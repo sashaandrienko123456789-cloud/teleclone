@@ -1536,7 +1536,91 @@
       let authMode = "login";
       let modalMode = "post";
       let activeReplyPostId = null;
+
+      // Persistent video storage in IndexedDB so videos survive page reloads
+      const VIDEO_DB_NAME = "ThreadsVideosDB_v1";
+      const VIDEO_STORE_NAME = "videos";
+      const restoredBlobUrls = new Map();
+
+      function openVideoDb() {
+        return new Promise((resolve, reject) => {
+          if (!("indexedDB" in window)) return reject(new Error("IndexedDB unavailable"));
+          const req = indexedDB.open(VIDEO_DB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(VIDEO_STORE_NAME)) {
+              db.createObjectStore(VIDEO_STORE_NAME);
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function saveVideoBlobToIdb(key, blob) {
+        if (!key || !blob) return;
+        try {
+          const db = await openVideoDb();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(VIDEO_STORE_NAME, "readwrite");
+            tx.objectStore(VIDEO_STORE_NAME).put(blob, key);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+        } catch (_) {}
+      }
+
+      async function getVideoBlobFromIdb(key) {
+        if (!key) return null;
+        try {
+          const db = await openVideoDb();
+          return await new Promise((resolve, reject) => {
+            const tx = db.transaction(VIDEO_STORE_NAME, "readonly");
+            const req = tx.objectStore(VIDEO_STORE_NAME).get(key);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => reject(req.error);
+          });
+        } catch (_) {
+          return null;
+        }
+      }
+
+      async function deleteVideoBlobFromIdb(key) {
+        if (!key) return;
+        try {
+          const db = await openVideoDb();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(VIDEO_STORE_NAME, "readwrite");
+            tx.objectStore(VIDEO_STORE_NAME).delete(key);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+        } catch (_) {}
+      }
+
+      async function hydratePersistedVideos() {
+        let changed = false;
+        for (const post of state.posts) {
+          if (!post || !post.videoKey) continue;
+          if (post.videoUrl && post.videoUrl.startsWith("blob:") && restoredBlobUrls.has(post.videoKey)) {
+            continue;
+          }
+          const blob = await getVideoBlobFromIdb(post.videoKey);
+          if (blob) {
+            const freshUrl = URL.createObjectURL(blob);
+            restoredBlobUrls.set(post.videoKey, freshUrl);
+            post.videoUrl = freshUrl;
+            changed = true;
+          }
+        }
+        if (changed) {
+          renderFeed();
+        }
+      }
+
       let uploadedImageDataUrl = null;
+      let uploadedVideoFile = null;
+      let uploadedVideoKey = null;
       let uploadedVideoDataUrl = null;
 
       window.addEventListener("error", function (event) {
@@ -1697,7 +1781,13 @@
       }
 
       function writeRaw(data) {
-        const snapshot = normalizeSnapshot(data);
+        const sanitizedData = {
+          ...data,
+          posts: Array.isArray(data.posts)
+            ? data.posts.map((p) => (p && p.videoUrl && p.videoUrl.startsWith("blob:") ? { ...p, videoUrl: null } : p))
+            : []
+        };
+        const snapshot = normalizeSnapshot(sanitizedData);
         memoryStore = snapshot;
         writeWindowNameBackup(snapshot);
         try {
@@ -2401,6 +2491,8 @@
         activeReplyPostId = postId || null;
         uploadedImageDataUrl = null;
         uploadedVideoDataUrl = null;
+        uploadedVideoFile = null;
+        uploadedVideoKey = null;
 
         const backdrop = document.getElementById("modalBackdrop");
         const title = document.getElementById("modalTitle");
@@ -2500,6 +2592,8 @@
         } catch (_) {}
         const blobUrl = URL.createObjectURL(file);
         uploadedVideoDataUrl = blobUrl;
+        uploadedVideoFile = file;
+        uploadedVideoKey = "vid_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
         const vidEl = document.getElementById("videoPreviewPlayer");
         const vBox = document.getElementById("videoPreviewBox");
         vidEl.onloadedmetadata = () => applyAutoOrientation(vBox, vidEl);
@@ -2561,8 +2655,14 @@
           if (state.tab === "activity" || state.tab === "search") {
             state.tab = "home";
           }
+          const newPostId = "post_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+          const finalVideoKey = uploadedVideoFile ? (uploadedVideoKey || ("vid_" + newPostId)) : null;
+          if (uploadedVideoFile && finalVideoKey) {
+            restoredBlobUrls.set(finalVideoKey, uploadedVideoDataUrl);
+            saveVideoBlobToIdb(finalVideoKey, uploadedVideoFile);
+          }
           state.posts.unshift({
-            id: "post_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+            id: newPostId,
             author: user.username,
             displayName: user.displayName || user.username,
             avatarText: (user.displayName || user.username).slice(0, 2).toUpperCase(),
@@ -2570,6 +2670,7 @@
             text,
             imageUrl: uploadedImageDataUrl,
             videoUrl: uploadedVideoDataUrl,
+            videoKey: finalVideoKey,
             videoName: (document.getElementById("videoFileInput").files && document.getElementById("videoFileInput").files[0])
               ? document.getElementById("videoFileInput").files[0].name
               : "",
@@ -2728,6 +2829,7 @@
         } else if (action === "share") {
           showToast("Ссылка скопирована");
         } else if (action === "delete" && post.author === state.currentUser) {
+          if (post.videoKey) deleteVideoBlobFromIdb(post.videoKey);
           state.posts.splice(postIdx, 1);
           saveState();
           renderFeed();
@@ -3001,6 +3103,7 @@
 
       loadState();
       syncViews();
+      hydratePersistedVideos();
     })();
   </script>
 </body>
