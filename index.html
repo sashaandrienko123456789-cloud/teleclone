@@ -2454,6 +2454,16 @@
           .join("");
 
         refreshAllMediaOrientations(container);
+        for (const p of state.posts) {
+          if (p && p.videoKey) {
+            const cachedUrl = p.videoUrl || restoredBlobUrls.get(p.videoKey);
+            if (cachedUrl) {
+              p.videoUrl = cachedUrl;
+              attachVideoUrlToDom(p.videoKey, cachedUrl);
+            }
+          }
+        }
+        hydratePersistedVideos();
 
         if (hadFocus && searchInput && isSearch) {
           searchInput.focus({ preventScroll: true });
