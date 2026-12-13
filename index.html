@@ -27,23 +27,23 @@
     html, body {
       width: 100%;
       max-width: 100%;
-      overflow-x: hidden;
+      overflow-x: clip;
     }
 
     body {
       background: #0a0a0a;
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      display: flex;
-      justify-content: center;
+      display: block;
       min-height: 100vh;
-      padding: 0 12px;
+      padding: 0;
     }
 
     .app-shell {
       width: 100%;
       max-width: 400px;
       min-height: 100vh;
+      margin: 0 auto;
       background: var(--bg);
       border-left: 1px solid var(--border);
       border-right: 1px solid var(--border);
@@ -51,7 +51,7 @@
       flex-direction: column;
       position: relative;
       padding-bottom: 64px;
-      overflow-x: hidden;
+      overflow-x: clip;
     }
 
     .topbar {
@@ -509,7 +509,7 @@
       bottom: 0;
       left: 50%;
       transform: translateX(-50%);
-      width: calc(100% - 24px);
+      width: 100%;
       max-width: 400px;
       height: 50px;
       background: #101010;
@@ -949,7 +949,7 @@
 
   <script>
     (function () {
-      const STORAGE_KEY = "threads_v8";
+      const STORAGE_KEY = "threads_v9";
       let memoryStore = { users: [], currentUser: null, posts: [], tab: "home" };
 
       let state = {
@@ -1046,17 +1046,17 @@
           users: Array.isArray(data.users) ? data.users : [],
           currentUser: data.currentUser || null,
           posts: Array.isArray(data.posts) ? data.posts : [],
-          tab: data.tab || "home"
+          tab: data.tab || "home",
+          followingUsers: Array.isArray(data.followingUsers) ? data.followingUsers : []
         };
         memoryStore = snapshot;
         try {
           window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
         } catch (_) {
-          // Если памяти не хватает, оставляем фото только у свежих постов и обрезаем старые фото
           try {
             let trimmed = false;
             const reducedPosts = snapshot.posts.map((p, idx) => {
-              if (idx >= 3 && p.imageUrl) {
+              if (idx >= 2 && p.imageUrl) {
                 trimmed = true;
                 return { ...p, imageUrl: null };
               }
@@ -1513,6 +1513,9 @@
         }
 
         if (modalMode === "post") {
+          if (state.tab === "activity") {
+            state.tab = "home";
+          }
           state.posts.unshift({
             id: "post_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
             author: user.username,
@@ -1647,6 +1650,10 @@
 
       function toggleFollowAuthor(username) {
         if (!username) return;
+        if (username === state.currentUser) {
+          showToast("Нельзя подписаться на самого себя");
+          return;
+        }
         const idx = state.followingUsers.indexOf(username);
         if (idx === -1) {
           state.followingUsers.push(username);
@@ -1662,6 +1669,7 @@
       function openAuthorProfile(username) {
         if (!username) return;
         state.viewingUser = username === state.currentUser ? null : username;
+        state.tab = "profile";
         setActiveNavTab("profile");
         saveState();
         syncViews();
@@ -1675,8 +1683,13 @@
           const authorName = menuTrigger.getAttribute("data-author-menu");
           if (!authorName) return;
           menuTargetAuthor = authorName;
-          const isFollowing = state.followingUsers.includes(authorName);
-          popoverFollowLabel.textContent = isFollowing ? "Не стежити" : "Стежити";
+          if (authorName === state.currentUser) {
+            popoverFollowBtn.classList.add("hidden");
+          } else {
+            popoverFollowBtn.classList.remove("hidden");
+            const isFollowing = state.followingUsers.includes(authorName);
+            popoverFollowLabel.textContent = isFollowing ? "Не стежити" : "Стежити";
+          }
 
           const rect = menuTrigger.getBoundingClientRect();
           const left = Math.max(16, Math.min(rect.left, window.innerWidth - 205));
