@@ -24,6 +24,12 @@
       -webkit-tap-highlight-color: transparent;
     }
 
+    html, body {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
     body {
       background: #0a0a0a;
       color: var(--text);
@@ -31,11 +37,12 @@
       display: flex;
       justify-content: center;
       min-height: 100vh;
+      padding: 0 12px;
     }
 
     .app-shell {
       width: 100%;
-      max-width: 430px;
+      max-width: 400px;
       min-height: 100vh;
       background: var(--bg);
       border-left: 1px solid var(--border);
@@ -502,8 +509,8 @@
       bottom: 0;
       left: 50%;
       transform: translateX(-50%);
-      width: 100%;
-      max-width: 430px;
+      width: calc(100% - 24px);
+      max-width: 400px;
       height: 50px;
       background: #101010;
       border-top: 1px solid var(--border);
