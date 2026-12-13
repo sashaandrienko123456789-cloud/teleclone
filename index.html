@@ -336,16 +336,27 @@
     }
 
     .avatar {
-      width: 30px;
-      height: 30px;
+      width: 32px;
+      height: 32px;
       border-radius: 50%;
       background: var(--surface-2);
       border: 1px solid var(--border);
+      color: var(--text);
       display: grid;
       place-items: center;
       font-weight: 600;
       font-size: 11px;
       flex-shrink: 0;
+      overflow: hidden;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    .avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
 
     .quick-placeholder {
@@ -374,7 +385,7 @@
       border-bottom: 1px solid var(--border);
       display: none;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
     }
 
     .search-box.active {
@@ -409,6 +420,115 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+    }
+
+    .alpha-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .alpha-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 6px;
+      padding: 3px 6px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      min-width: 22px;
+      text-align: center;
+    }
+
+    .alpha-btn:hover {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .alpha-btn.active {
+      background: var(--text);
+      color: var(--bg);
+      border-color: var(--text);
+    }
+
+    .people-results {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .people-section-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .person-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 9px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .person-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      cursor: pointer;
+      flex: 1;
+    }
+
+    .person-names {
+      min-width: 0;
+    }
+
+    .person-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .person-sub {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .person-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .follow-pill-btn {
+      background: var(--text);
+      color: var(--bg);
+      border: none;
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .follow-pill-btn.following {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
     }
 
     .profile-header {
@@ -459,36 +579,10 @@
       border-bottom: 1px solid var(--border);
     }
 
-    .avatar-plus-badge {
-      position: absolute;
-      right: -2px;
-      bottom: -2px;
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      background: #ffffff;
-      color: #000000;
-      border: 1.5px solid #000000;
-      display: grid;
-      place-items: center;
-      font-size: 11px;
-      font-weight: 800;
-      line-height: 1;
-      cursor: pointer;
-      padding: 0;
-    }
-
-    .avatar-plus-badge.following {
-      background: #0095f6;
-      color: #ffffff;
-      border-color: #101010;
-    }
-
     .post-left {
       display: flex;
       flex-direction: column;
       align-items: center;
-      position: relative;
       flex-shrink: 0;
     }
 
@@ -508,8 +602,9 @@
     .author-wrap {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
       min-width: 0;
+      flex-wrap: wrap;
     }
 
     .author-name {
@@ -519,6 +614,32 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+    }
+
+    .beside-follow-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid #3a3a3a;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      line-height: 1.2;
+      flex-shrink: 0;
+    }
+
+    .beside-follow-btn:hover {
+      background: #2c2c2c;
+    }
+
+    .beside-follow-btn.following {
+      background: rgba(0, 149, 246, 0.16);
+      color: var(--blue);
+      border-color: rgba(0, 149, 246, 0.45);
     }
 
     .post-time {
@@ -818,13 +939,6 @@
       text-decoration: underline;
     }
 
-    .following-tag {
-      font-size: 11px;
-      color: var(--blue);
-      font-weight: 600;
-      flex-shrink: 0;
-    }
-
     .author-popover {
       position: fixed;
       z-index: 45;
@@ -950,31 +1064,38 @@
     <div id="mainApp" class="hidden">
       <div class="search-box" id="searchBox">
         <div class="search-row">
-          <input type="text" class="search-input" id="searchInput" placeholder="Поиск по тексту, @нику или имени..." />
+          <input type="text" class="search-input" id="searchInput" placeholder="Поиск людей, историй и @ников..." />
           <button class="btn-secondary" id="clearSearchBtn" type="button">Сброс</button>
         </div>
+        <div class="alpha-bar" id="alphaBar"></div>
         <div class="search-meta">
-          <span id="searchCountLabel">Все публикации</span>
-          <span id="searchStatusLabel"></span>
+          <span id="searchCountLabel">Все публикации и люди</span>
+          <span id="searchStatusLabel">Введите букву, слово или @ник</span>
         </div>
+        <div class="people-results" id="peopleResults"></div>
       </div>
 
       <section class="profile-header" id="profileHeader">
         <div class="profile-top-row">
-          <div style="display:flex; align-items:center; gap:8px; min-width:0;">
-            <div class="avatar" id="profileAvatar" style="width:40px; height:40px; font-size:13px;">U</div>
+          <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+            <button class="avatar" id="profileAvatar" style="width:46px; height:46px; font-size:14px;" type="button" title="Поставить аватарку">U</button>
             <div class="profile-identity" style="min-width:0;">
               <h2 id="profileDisplayName">Пользователь</h2>
               <div class="profile-handle" id="profileUsername">@username</div>
             </div>
           </div>
-          <button class="btn-secondary" id="editProfileBtn" type="button">Изменить</button>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn-secondary" id="changeAvatarBtn" type="button">Поставить аватарку</button>
+            <button class="btn-secondary" id="editProfileBtn" type="button">Изменить</button>
+          </div>
         </div>
         <div class="profile-bio" id="profileBioText"></div>
         <div class="profile-actions">
           <button class="btn-secondary" id="profileLogoutBtn" type="button">Выйти</button>
         </div>
       </section>
+
+      <input type="file" id="avatarFileInput" accept="image/*" class="hidden" />
 
       <div class="quick-composer" id="quickComposer">
         <div class="avatar" id="userAvatar">U</div>
@@ -1058,14 +1179,14 @@
         <line x1="12" y1="8" x2="12" y2="16"></line>
         <line x1="8" y1="12" x2="16" y2="12"></line>
       </svg>
-      <span id="popoverFollowLabel">Стежити</span>
+      <span id="popoverFollowLabel">Подписаться</span>
     </button>
     <button class="popover-item" id="popoverProfileBtn" type="button">
       <svg viewBox="0 0 24 24">
         <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
         <circle cx="12" cy="7" r="4"></circle>
       </svg>
-      <span>Відкрити профіль</span>
+      <span>Открыть профиль</span>
     </button>
   </div>
 
@@ -1074,6 +1195,7 @@
   <script>
     (function () {
       const STORAGE_KEYS = [
+        "threads_v16_stable",
         "threads_v15_stable",
         "threads_v14_stable",
         "threads_v13_stable",
@@ -1082,8 +1204,13 @@
         "threads_v10_stable"
       ];
       const PRIMARY_KEY = STORAGE_KEYS[0];
-      const NAME_PREFIX = "THREADS_V15_BACKUP::";
-      const LEGACY_NAME_PREFIXES = ["THREADS_V14_BACKUP::", "THREADS_V13_BACKUP::"];
+      const NAME_PREFIX = "THREADS_V16_BACKUP::";
+      const LEGACY_NAME_PREFIXES = ["THREADS_V15_BACKUP::", "THREADS_V14_BACKUP::", "THREADS_V13_BACKUP::"];
+
+      const LETTERS = [
+        "А","Б","В","Г","Д","Е","Ё","Ж","З","И","Й","К","Л","М","Н","О","П","Р","С","Т","У","Ф","Х","Ц","Ч","Ш","Щ","Э","Ю","Я",
+        "A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z"
+      ];
 
       let memoryStore = {
         users: [],
@@ -1141,6 +1268,7 @@
         try {
           const compactSnap = {
             ...snap,
+            users: (snap.users || []).map((u, idx) => (idx < 10 ? u : { ...u, avatarUrl: null })),
             posts: (snap.posts || []).map((p, idx) => (idx < 8 ? p : { ...p, imageUrl: null }))
           };
           window.name = NAME_PREFIX + JSON.stringify(compactSnap);
@@ -1153,6 +1281,7 @@
         posts: [],
         tab: "home",
         query: "",
+        selectedLetter: "",
         viewingUser: null,
         followingUsers: [],
         loggedOutExplicitly: false
@@ -1185,21 +1314,21 @@
         return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
       }
 
-      function compressDataUrl(dataUrl, callback) {
+      function compressDataUrl(dataUrl, maxSide, quality, callback) {
         try {
           const img = new Image();
           img.onload = function () {
             try {
-              const maxSide = 480;
+              const limit = maxSide || 480;
               let w = img.width || 1;
               let h = img.height || 1;
-              if (w > maxSide || h > maxSide) {
+              if (w > limit || h > limit) {
                 if (w >= h) {
-                  h = Math.round((h * maxSide) / w);
-                  w = maxSide;
+                  h = Math.round((h * limit) / w);
+                  w = limit;
                 } else {
-                  w = Math.round((w * maxSide) / h);
-                  h = maxSide;
+                  w = Math.round((w * limit) / h);
+                  h = limit;
                 }
               }
               const canvas = document.createElement("canvas");
@@ -1207,7 +1336,7 @@
               canvas.height = h;
               const ctx = canvas.getContext("2d");
               ctx.drawImage(img, 0, 0, w, h);
-              const compressed = canvas.toDataURL("image/jpeg", 0.52);
+              const compressed = canvas.toDataURL("image/jpeg", quality || 0.55);
               callback(compressed || dataUrl);
             } catch (_) {
               callback(dataUrl);
@@ -1234,7 +1363,12 @@
           const c = normalizeSnapshot(raw);
           for (const u of c.users) {
             if (u && u.username) {
-              usersMap.set(u.username, { ...(usersMap.get(u.username) || {}), ...u });
+              const prevU = usersMap.get(u.username) || {};
+              usersMap.set(u.username, {
+                ...prevU,
+                ...u,
+                avatarUrl: u.avatarUrl || prevU.avatarUrl || null
+              });
             }
           }
           for (const p of c.posts) {
@@ -1326,6 +1460,7 @@
           posts: parsed.posts,
           tab: parsed.tab || "home",
           query: state.query || "",
+          selectedLetter: state.selectedLetter || "",
           viewingUser: null,
           followingUsers: parsed.followingUsers,
           loggedOutExplicitly: parsed.loggedOutExplicitly
@@ -1345,6 +1480,29 @@
 
       function getCurrentUser() {
         return state.users.find((u) => u.username === state.currentUser) || null;
+      }
+
+      function getUserByHandle(handle) {
+        if (!handle) return null;
+        return state.users.find((u) => u.username === handle) || null;
+      }
+
+      function getUserAvatarUrl(handle) {
+        const u = getUserByHandle(handle);
+        return u && u.avatarUrl ? u.avatarUrl : null;
+      }
+
+      function renderAvatarContent(handle, fallbackLabel) {
+        const avatarUrl = getUserAvatarUrl(handle);
+        if (avatarUrl) {
+          return `<img src="${avatarUrl}" alt="${escapeHtml(fallbackLabel || handle || "Аватар")}" />`;
+        }
+        return escapeHtml((fallbackLabel || handle || "U").slice(0, 2).toUpperCase());
+      }
+
+      function setAvatarElement(el, handle, fallbackLabel) {
+        if (!el) return;
+        el.innerHTML = renderAvatarContent(handle, fallbackLabel);
       }
 
       function showToast(msg) {
@@ -1371,6 +1529,19 @@
         });
       }
 
+      function buildAlphaBar() {
+        const bar = document.getElementById("alphaBar");
+        if (!bar) return;
+        const buttons = [
+          `<button class="alpha-btn ${state.selectedLetter === "" ? "active" : ""}" data-letter="" type="button">Все</button>`,
+          ...LETTERS.map(
+            (ch) =>
+              `<button class="alpha-btn ${state.selectedLetter === ch ? "active" : ""}" data-letter="${ch}" type="button">${ch}</button>`
+          )
+        ];
+        bar.innerHTML = buttons.join("");
+      }
+
       function syncViews(options) {
         const keepSearchFocus = options && options.keepSearchFocus;
         const user = getCurrentUser();
@@ -1394,10 +1565,10 @@
 
         setActiveNavTab(state.tab || "home");
 
-        const initials = (user.displayName || user.username).slice(0, 2).toUpperCase();
+        const displayOrHandle = user.displayName || user.username;
         pill.textContent = `@${user.username}`;
-        document.getElementById("userAvatar").textContent = initials;
-        document.getElementById("quickPlaceholder").textContent = `Что нового, ${user.displayName || user.username}?`;
+        setAvatarElement(document.getElementById("userAvatar"), user.username, displayOrHandle);
+        document.getElementById("quickPlaceholder").textContent = `Что нового, ${displayOrHandle}?`;
 
         const isProfileTab = state.tab === "profile";
         const targetHandle = isProfileTab ? (state.viewingUser || user.username) : null;
@@ -1407,18 +1578,19 @@
           : user;
         const targetDisplay = (foundTargetUser && foundTargetUser.displayName) || targetHandle || user.displayName || user.username;
         const targetBio = foundTargetUser && foundTargetUser.bio ? foundTargetUser.bio : "";
-        const targetInitials = targetDisplay.slice(0, 2).toUpperCase();
 
         const profileHeader = document.getElementById("profileHeader");
         profileHeader.classList.toggle("active", isProfileTab);
-        document.getElementById("profileAvatar").textContent = targetInitials;
+        setAvatarElement(document.getElementById("profileAvatar"), targetHandle || user.username, targetDisplay);
         document.getElementById("profileDisplayName").textContent = targetDisplay;
         document.getElementById("profileUsername").textContent = `@${targetHandle || user.username}`;
         document.getElementById("profileBioText").textContent = targetBio;
 
         const editBtn = document.getElementById("editProfileBtn");
+        const avatarBtn = document.getElementById("changeAvatarBtn");
         const profLogoutBtn = document.getElementById("profileLogoutBtn");
         editBtn.classList.toggle("hidden", !isOwnProfile);
+        avatarBtn.classList.toggle("hidden", !isOwnProfile);
         profLogoutBtn.classList.toggle("hidden", !isOwnProfile);
 
         let followProfileBtn = document.getElementById("profileFollowBtn");
@@ -1437,7 +1609,7 @@
         if (!isOwnProfile && targetHandle) {
           followProfileBtn.classList.remove("hidden");
           const isSub = state.followingUsers.includes(targetHandle);
-          followProfileBtn.textContent = isSub ? "Відстежується" : "Стежити";
+          followProfileBtn.textContent = isSub ? "Вы подписаны" : "+ Подписаться";
         } else {
           followProfileBtn.classList.add("hidden");
         }
@@ -1447,7 +1619,60 @@
           searchInput.value = state.query;
         }
 
+        buildAlphaBar();
         renderFeed({ keepSearchFocus });
+      }
+
+      function getAllPeopleDirectory() {
+        const map = new Map();
+        for (const u of state.users) {
+          if (u && u.username) {
+            map.set(u.username, {
+              username: u.username,
+              displayName: u.displayName || u.username,
+              bio: u.bio || "",
+              avatarUrl: u.avatarUrl || null
+            });
+          }
+        }
+        for (const p of state.posts) {
+          if (p && p.author && !map.has(p.author)) {
+            map.set(p.author, {
+              username: p.author,
+              displayName: p.displayName || p.author,
+              bio: "",
+              avatarUrl: null
+            });
+          }
+        }
+        return Array.from(map.values());
+      }
+
+      function matchesLetterOrQuery(textValues, letter, q) {
+        const cleanQ = (q || "").trim().toLowerCase().replace(/^@+/, "");
+        const cleanL = (letter || "").trim().toLowerCase();
+        const combined = textValues.filter(Boolean).map((v) => String(v).trim());
+
+        const letterOk = !cleanL
+          ? true
+          : combined.some((val) => {
+              const stripped = val.replace(/^@+/, "").toLowerCase();
+              if (!stripped) return false;
+              if (stripped.startsWith(cleanL)) return true;
+              return stripped.split(/[\s,.;:!?()[\]{}"'«»—-]+/).some((w) => w.startsWith(cleanL));
+            });
+
+        if (!letterOk) return false;
+
+        if (!cleanQ) return true;
+        return combined.some((val) => val.toLowerCase().includes(cleanQ));
+      }
+
+      function getFilteredPeople() {
+        const people = getAllPeopleDirectory();
+        return people.filter((person) =>
+          matchesLetterOrQuery([person.username, person.displayName, person.bio], state.selectedLetter, state.query)
+        );
       }
 
       function getFilteredPosts() {
@@ -1459,8 +1684,22 @@
           list = list.filter((p) => p.author === targetAuthor);
         }
 
-        const q = state.query.trim().toLowerCase().replace(/^@+/, "");
-        if (q) {
+        const hasLetter = Boolean(state.selectedLetter && state.selectedLetter.trim());
+        const hasQuery = Boolean(state.query && state.query.trim());
+
+        if (state.tab === "search" && (hasLetter || hasQuery)) {
+          list = list.filter((p) => {
+            const replyTexts = Array.isArray(p.replies)
+              ? p.replies.flatMap((r) => [r.text, r.author])
+              : [];
+            return matchesLetterOrQuery(
+              [p.text, p.author, p.displayName, ...replyTexts],
+              state.selectedLetter,
+              state.query
+            );
+          });
+        } else if (hasQuery) {
+          const q = state.query.trim().toLowerCase().replace(/^@+/, "");
           list = list.filter((p) => {
             const inAuthor = p.author && p.author.toLowerCase().includes(q);
             const inDisplay = p.displayName && p.displayName.toLowerCase().includes(q);
@@ -1471,7 +1710,60 @@
             return Boolean(inAuthor || inDisplay || inText || inReplies);
           });
         }
+
         return list;
+      }
+
+      function renderPeopleResults() {
+        const box = document.getElementById("peopleResults");
+        if (!box) return;
+        const isSearch = state.tab === "search";
+        if (!isSearch) {
+          box.innerHTML = "";
+          return;
+        }
+
+        const hasFilter = Boolean((state.selectedLetter && state.selectedLetter.trim()) || (state.query && state.query.trim()));
+        const people = getFilteredPeople();
+
+        if (!hasFilter) {
+          box.innerHTML = `<div class="people-section-title">Люди (${people.length}) — выберите букву или введите имя</div>`;
+          return;
+        }
+
+        if (people.length === 0) {
+          box.innerHTML = `<div class="people-section-title">Люди: совпадений не найдено</div>`;
+          return;
+        }
+
+        box.innerHTML =
+          `<div class="people-section-title">Люди (${people.length})</div>` +
+          people
+            .slice(0, 12)
+            .map((person) => {
+              const isSelf = person.username === state.currentUser;
+              const isSub = state.followingUsers.includes(person.username);
+              return `
+                <div class="person-card">
+                  <div class="person-info" data-open-person="${escapeHtml(person.username)}">
+                    <div class="avatar">${renderAvatarContent(person.username, person.displayName)}</div>
+                    <div class="person-names">
+                      <div class="person-title">${escapeHtml(person.displayName)} <span style="color:var(--muted);font-weight:400;">@${escapeHtml(person.username)}</span></div>
+                      <div class="person-sub">${escapeHtml(person.bio || "Пользователь Threads")}</div>
+                    </div>
+                  </div>
+                  <div class="person-actions">
+                    <button class="btn-secondary" type="button" data-open-person="${escapeHtml(person.username)}">Профиль</button>
+                    ${
+                      !isSelf
+                        ? `<button class="follow-pill-btn ${isSub ? "following" : ""}" type="button" data-follow-author="${escapeHtml(person.username)}">${isSub ? "Вы подписаны" : "+ Подписаться"}</button>`
+                        : ""
+                    }
+                  </div>
+                </div>
+              `;
+            })
+            .join("");
       }
 
       function renderFeed(options) {
@@ -1485,28 +1777,36 @@
         const isSearch = state.tab === "search";
         searchBox.classList.toggle("active", isSearch);
 
+        buildAlphaBar();
+        renderPeopleResults();
+
         const posts = getFilteredPosts();
+        const people = getFilteredPeople();
         const q = state.query.trim();
+        const l = state.selectedLetter.trim();
 
         const countLabel = document.getElementById("searchCountLabel");
         const statusLabel = document.getElementById("searchStatusLabel");
         if (countLabel) {
-          if (q) {
-            countLabel.textContent = `Найдено: ${posts.length} из ${state.posts.length}`;
+          if (q || l) {
+            countLabel.textContent = `Историй: ${posts.length} · Людей: ${people.length}`;
           } else {
-            countLabel.textContent = `Всего постов: ${state.posts.length}`;
+            countLabel.textContent = `Всего историй: ${state.posts.length} · Людей: ${getAllPeopleDirectory().length}`;
           }
         }
         if (statusLabel) {
-          statusLabel.textContent = q ? `Запрос: «${q}»` : "Введите слово или @ник";
+          const parts = [];
+          if (l) parts.push(`Буква «${l}»`);
+          if (q) parts.push(`Поиск «${q}»`);
+          statusLabel.textContent = parts.length ? parts.join(" · ") : "Все буквы и слова";
         }
 
         if (posts.length === 0) {
-          let emptyText = "Лента пока пуста. Нажмите «Пост», чтобы опубликовать запись.";
+          let emptyText = "Лента пока пуста. Нажмите «Пост», чтобы опубликовать историю.";
           if (state.tab === "profile") {
             emptyText = "У вас пока нет публикаций.";
-          } else if (isSearch && q) {
-            emptyText = `По запросу «${escapeHtml(q)}» ничего не найдено.`;
+          } else if (isSearch && (q || l)) {
+            emptyText = "По выбранной букве или запросу историй не найдено.";
           } else if (state.tab === "activity") {
             emptyText = "Пока нет лайков, ответов или репостов.";
           }
@@ -1533,15 +1833,13 @@
               ? `<div class="post-image"><img src="${post.imageUrl}" alt="Фото поста" /></div>`
               : "";
 
+            const isSub = state.followingUsers.includes(post.author);
+            const showFollowBeside = post.author !== state.currentUser;
+
             return `
               <article class="post" data-id="${escapeHtml(post.id)}">
                 <div class="post-left">
-                  <button class="avatar" type="button" data-author-profile="${escapeHtml(post.author)}" title="Открыть профиль">${escapeHtml(post.avatarText || (post.author || "U").slice(0, 2).toUpperCase())}</button>
-                  ${
-                    post.author !== state.currentUser
-                      ? `<button class="avatar-plus-badge ${state.followingUsers.includes(post.author) ? "following" : ""}" type="button" data-follow-author="${escapeHtml(post.author)}" title="${state.followingUsers.includes(post.author) ? "Отслеживается" : "Подписаться"}">${state.followingUsers.includes(post.author) ? "✓" : "+"}</button>`
-                      : ""
-                  }
+                  <button class="avatar" type="button" data-author-profile="${escapeHtml(post.author)}" title="Открыть профиль">${renderAvatarContent(post.author, post.displayName || post.avatarText)}</button>
                 </div>
                 <div class="post-body">
                   <div class="post-header">
@@ -1549,7 +1847,11 @@
                       <button class="author-trigger" type="button" data-author-menu="${escapeHtml(post.author)}">
                         <span class="author-name">@${escapeHtml(post.author)}</span>
                       </button>
-                      ${state.followingUsers.includes(post.author) ? `<span class="following-tag">Стежите</span>` : ""}
+                      ${
+                        showFollowBeside
+                          ? `<button class="beside-follow-btn ${isSub ? "following" : ""}" type="button" data-follow-author="${escapeHtml(post.author)}">${isSub ? "✓ Подписаны" : "+ Подписаться"}</button>`
+                          : ""
+                      }
                       <span class="post-time">${escapeHtml(post.time || "")}</span>
                     </div>
                     ${
@@ -1652,10 +1954,12 @@
 
         const hash = simpleHash(rawHandle + "::" + password);
         const existingIdx = state.users.findIndex((u) => u.username === rawHandle);
+        const prevUser = existingIdx !== -1 ? state.users[existingIdx] : null;
         const userObj = {
           username: rawHandle,
-          displayName: displayName || (existingIdx !== -1 ? state.users[existingIdx].displayName : rawHandle),
-          bio: bio || (existingIdx !== -1 ? state.users[existingIdx].bio : ""),
+          displayName: displayName || (prevUser ? prevUser.displayName : rawHandle),
+          bio: bio || (prevUser ? prevUser.bio : ""),
+          avatarUrl: prevUser ? prevUser.avatarUrl || null : null,
           hash
         };
 
@@ -1682,6 +1986,42 @@
 
       document.getElementById("logoutBtn").addEventListener("click", logoutUser);
       document.getElementById("profileLogoutBtn").addEventListener("click", logoutUser);
+
+      function triggerAvatarUpload() {
+        const user = getCurrentUser();
+        if (!user) {
+          showToast("Сначала войдите в аккаунт");
+          return;
+        }
+        const isProfileTab = state.tab === "profile";
+        const targetHandle = isProfileTab ? (state.viewingUser || user.username) : user.username;
+        if (targetHandle !== user.username) {
+          showToast("Аватарку можно менять только в своём профиле");
+          return;
+        }
+        document.getElementById("avatarFileInput").click();
+      }
+
+      document.getElementById("changeAvatarBtn").addEventListener("click", triggerAvatarUpload);
+      document.getElementById("profileAvatar").addEventListener("click", triggerAvatarUpload);
+
+      document.getElementById("avatarFileInput").addEventListener("change", function (e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const user = getCurrentUser();
+        if (!user) return;
+        const reader = new FileReader();
+        reader.onload = function () {
+          compressDataUrl(reader.result, 240, 0.65, function (avatarDataUrl) {
+            user.avatarUrl = avatarDataUrl;
+            saveState();
+            syncViews();
+            showToast("Аватарка обновлена");
+          });
+        };
+        reader.readAsDataURL(file);
+        e.target.value = "";
+      });
 
       function openModal(mode, postId) {
         if (!state.currentUser) {
@@ -1747,7 +2087,7 @@
         if (!file) return;
         const reader = new FileReader();
         reader.onload = function () {
-          compressDataUrl(reader.result, function (finalUrl) {
+          compressDataUrl(reader.result, 480, 0.55, function (finalUrl) {
             uploadedImageDataUrl = finalUrl;
             document.getElementById("imagePreviewImg").src = uploadedImageDataUrl;
             document.getElementById("imagePreviewBox").classList.remove("hidden");
@@ -1816,6 +2156,30 @@
 
       document.getElementById("submitModalBtn").addEventListener("click", submitModalAction);
 
+      document.getElementById("searchBox").addEventListener("click", function (e) {
+        const alphaBtn = e.target.closest("[data-letter]");
+        if (alphaBtn) {
+          const letter = alphaBtn.getAttribute("data-letter") || "";
+          state.selectedLetter = state.selectedLetter === letter && letter !== "" ? "" : letter;
+          renderFeed({ keepSearchFocus: true });
+          return;
+        }
+
+        const followBtn = e.target.closest("[data-follow-author]");
+        if (followBtn) {
+          e.stopPropagation();
+          const targetAuthor = followBtn.getAttribute("data-follow-author");
+          if (targetAuthor) toggleFollowAuthor(targetAuthor);
+          return;
+        }
+
+        const openPersonBtn = e.target.closest("[data-open-person]");
+        if (openPersonBtn) {
+          const targetHandle = openPersonBtn.getAttribute("data-open-person");
+          if (targetHandle) openAuthorProfile(targetHandle);
+        }
+      });
+
       document.getElementById("feedContainer").addEventListener("click", function (e) {
         const followBtn = e.target.closest("[data-follow-author]");
         if (followBtn) {
@@ -1848,7 +2212,7 @@
           } else {
             popoverFollowBtn.classList.remove("hidden");
             const isFollowing = state.followingUsers.includes(authorName);
-            popoverFollowLabel.textContent = isFollowing ? "Не стежити" : "Стежити";
+            popoverFollowLabel.textContent = isFollowing ? "Отписаться" : "Подписаться";
           }
 
           const rect = menuTrigger.getBoundingClientRect();
@@ -1940,6 +2304,7 @@
 
       document.getElementById("clearSearchBtn").addEventListener("click", function () {
         state.query = "";
+        state.selectedLetter = "";
         const inp = document.getElementById("searchInput");
         if (inp) {
           inp.value = "";
@@ -1976,6 +2341,7 @@
             loggedOutExplicitly: true
           };
           state.query = "";
+          state.selectedLetter = "";
           loadState();
           syncViews();
           showToast("Данные удалены");
@@ -2001,7 +2367,7 @@
         const idx = state.followingUsers.indexOf(username);
         if (idx === -1) {
           state.followingUsers.push(username);
-          showToast(`Вы следите за @${username}`);
+          showToast(`Вы подписаны на @${username}`);
         } else {
           state.followingUsers.splice(idx, 1);
           showToast(`Вы отписались от @${username}`);
