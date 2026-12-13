@@ -1598,26 +1598,38 @@
         } catch (_) {}
       }
 
+      function forceIosAutoplay(vid, box) {
+        if (!vid) return;
+        vid.muted = true;
+        vid.defaultMuted = true;
+        vid.setAttribute("muted", "muted");
+        vid.setAttribute("playsinline", "");
+        vid.setAttribute("webkit-playsinline", "");
+        const tryPlay = () => {
+          vid.muted = true;
+          vid.defaultMuted = true;
+          if (box) applyAutoOrientation(box, vid);
+          vid.play().catch(() => {});
+        };
+        vid.addEventListener("loadedmetadata", tryPlay);
+        vid.addEventListener("canplay", tryPlay);
+        if (vid.readyState >= 1) {
+          tryPlay();
+        }
+      }
+
       function attachVideoUrlToDom(videoKey, url) {
         if (!videoKey || !url) return;
         document.querySelectorAll("video[data-video-key]").forEach((vid) => {
           if (vid.getAttribute("data-video-key") === videoKey) {
+            const box = vid.closest(".post-video");
+            forceIosAutoplay(vid, box);
             if (vid.src !== url) {
               vid.src = url;
               vid.load();
             }
             vid.muted = true;
             vid.play().catch(() => {});
-            const box = vid.closest(".post-video");
-            if (box) {
-              const sync = () => {
-                applyAutoOrientation(box, vid);
-                vid.play().catch(() => {});
-              };
-              vid.addEventListener("loadedmetadata", sync, { once: true });
-              vid.addEventListener("loadeddata", sync, { once: true });
-              vid.addEventListener("canplay", sync, { once: true });
-            }
           }
         });
       }
@@ -2348,7 +2360,7 @@
               ? `<div class="post-video" data-video-key="${escapeHtml(post.videoKey || "")}">
                    <span class="short-tag">✦ Короткое видео</span>
                    <button class="short-mute-btn" type="button" data-toggle-mute="1">🔇 Звук</button>
-                   <video${post.videoUrl ? ` src="${post.videoUrl}"` : ""} autoplay loop muted playsinline preload="auto" data-short-vid="1" data-video-key="${escapeHtml(post.videoKey || "")}"></video>
+                   <video${post.videoUrl ? ` src="${post.videoUrl}"` : ""} autoplay loop muted="muted" playsinline webkit-playsinline preload="auto" data-short-vid="1" data-video-key="${escapeHtml(post.videoKey || "")}" onloadedmetadata="this.muted=true;this.play().catch(function(){});" oncanplay="this.muted=true;this.play().catch(function(){});"></video>
                  </div>`
               : "";
 
@@ -3211,12 +3223,13 @@
 
       function nudgeFeedVideos() {
         document.querySelectorAll(".post-video video[data-short-vid]").forEach((vid) => {
+          const box = vid.closest(".post-video");
           const key = vid.getAttribute("data-video-key");
           if (!vid.src && key && restoredBlobUrls.has(key)) {
             vid.src = restoredBlobUrls.get(key);
             vid.load();
           }
-          vid.muted = true;
+          forceIosAutoplay(vid, box);
           if (vid.paused) {
             vid.play().catch(() => {});
           }
