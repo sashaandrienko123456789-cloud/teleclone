@@ -1598,11 +1598,36 @@
         } catch (_) {}
       }
 
+      function attachVideoUrlToDom(videoKey, url) {
+        if (!videoKey || !url) return;
+        document.querySelectorAll("video[data-video-key]").forEach((vid) => {
+          if (vid.getAttribute("data-video-key") === videoKey) {
+            if (vid.src !== url) {
+              vid.src = url;
+              vid.load();
+            }
+            vid.muted = true;
+            vid.play().catch(() => {});
+            const box = vid.closest(".post-video");
+            if (box) {
+              const sync = () => {
+                applyAutoOrientation(box, vid);
+                vid.play().catch(() => {});
+              };
+              vid.addEventListener("loadedmetadata", sync, { once: true });
+              vid.addEventListener("loadeddata", sync, { once: true });
+              vid.addEventListener("canplay", sync, { once: true });
+            }
+          }
+        });
+      }
+
       async function hydratePersistedVideos() {
         let changed = false;
         for (const post of state.posts) {
           if (!post || !post.videoKey) continue;
           if (post.videoUrl && post.videoUrl.startsWith("blob:") && restoredBlobUrls.has(post.videoKey)) {
+            attachVideoUrlToDom(post.videoKey, post.videoUrl);
             continue;
           }
           const blob = await getVideoBlobFromIdb(post.videoKey);
@@ -1610,11 +1635,17 @@
             const freshUrl = URL.createObjectURL(blob);
             restoredBlobUrls.set(post.videoKey, freshUrl);
             post.videoUrl = freshUrl;
+            attachVideoUrlToDom(post.videoKey, freshUrl);
             changed = true;
           }
         }
         if (changed) {
           renderFeed();
+          for (const post of state.posts) {
+            if (post && post.videoKey && post.videoUrl) {
+              attachVideoUrlToDom(post.videoKey, post.videoUrl);
+            }
+          }
         }
       }
 
@@ -1852,12 +1883,32 @@
         return Boolean(inLiked || inReposted || inCommented || hasOwnReply);
       }
 
+      const MAX_FEED_POSTS = 100;
+
+      function pruneOldPostsLimit(postsArr) {
+        if (!Array.isArray(postsArr) || postsArr.length <= MAX_FEED_POSTS) {
+          return Array.isArray(postsArr) ? postsArr : [];
+        }
+        const removedPosts = postsArr.slice(MAX_FEED_POSTS);
+        for (const oldPost of removedPosts) {
+          if (oldPost && oldPost.videoKey) {
+            deleteVideoBlobFromIdb(oldPost.videoKey);
+          }
+          if (oldPost && oldPost.videoUrl && oldPost.videoUrl.startsWith("blob:")) {
+            try {
+              URL.revokeObjectURL(oldPost.videoUrl);
+            } catch (_) {}
+          }
+        }
+        return postsArr.slice(0, MAX_FEED_POSTS);
+      }
+
       function loadState() {
         const parsed = normalizeSnapshot(readRaw());
         state = {
           users: parsed.users,
           currentUser: parsed.currentUser,
-          posts: parsed.posts,
+          posts: pruneOldPostsLimit(parsed.posts),
           tab: parsed.tab || "home",
           query: state.query || "",
           viewingUser: null,
@@ -1913,6 +1964,21 @@
         el.classList.add("show");
         clearTimeout(showToast._timer);
         showToast._timer = setTimeout(() => el.classList.remove("show"), 1900);
+      }
+
+      function formatRelativeTime(ts, fallbackLabel) {
+        if (!ts || typeof ts !== "number" || Number.isNaN(ts)) {
+          return fallbackLabel || "только что";
+        }
+        const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+        if (diffSec < 45) return "только что";
+        const diffMin = Math.floor(diffSec / 60);
+        if (diffMin < 60) return `${diffMin} мин`;
+        const diffHr = Math.floor(diffMin / 60);
+        if (diffHr < 24) return `${diffHr} ч`;
+        const diffDay = Math.floor(diffHr / 24);
+        if (diffDay < 7) return `${diffDay} д`;
+        return new Date(ts).toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
       }
 
       function escapeHtml(str) {
@@ -2274,15 +2340,14 @@
               ? `<div class="post-image"><img src="${post.imageUrl}" alt="Фото поста" data-zoom-img="1" /></div>`
               : "";
 
-            const videoHtml = post.videoUrl
-              ? `<div class="post-video">
+            const hasVideoPayload = Boolean(post.videoUrl || post.videoKey || post.animated);
+            const videoHtml = hasVideoPayload
+              ? `<div class="post-video" data-video-key="${escapeHtml(post.videoKey || "")}">
                    <span class="short-tag">✦ Короткое видео</span>
                    <button class="short-mute-btn" type="button" data-toggle-mute="1">🔇 Звук</button>
-                   <video src="${post.videoUrl}" autoplay loop muted playsinline preload="metadata" data-short-vid="1"></video>
+                   <video${post.videoUrl ? ` src="${post.videoUrl}"` : ""} autoplay loop muted playsinline preload="auto" data-short-vid="1" data-video-key="${escapeHtml(post.videoKey || "")}"></video>
                  </div>`
-              : (post.animated
-                  ? `<div class="post-video"><div style="padding:12px;font-size:12px;color:var(--muted);">Короткое видео${post.videoName ? " «" + escapeHtml(post.videoName) + "»" : ""} было загружено в текущей сессии</div></div>`
-                  : "");
+              : "";
 
             const animBadgeHtml = post.animated
               ? `<div class="anim-badge">✦ Анимация</div>`
@@ -2307,7 +2372,7 @@
                           ? `<button class="beside-follow-btn ${isSub ? "following" : ""}" type="button" data-follow-author="${escapeHtml(post.author)}">${isSub ? "✓ Подписаны" : "+ Подписаться"}</button>`
                           : ""
                       }
-                      <span class="post-time">${escapeHtml(post.time || "")}</span>
+                      <span class="post-time">${escapeHtml(formatRelativeTime(post.createdAt, post.time))}</span>
                     </div>
                     ${
                       post.author === state.currentUser
@@ -2661,12 +2726,14 @@
             restoredBlobUrls.set(finalVideoKey, uploadedVideoDataUrl);
             saveVideoBlobToIdb(finalVideoKey, uploadedVideoFile);
           }
+          const createdAtTs = Date.now();
           state.posts.unshift({
             id: newPostId,
+            createdAt: createdAtTs,
             author: user.username,
             displayName: user.displayName || user.username,
             avatarText: (user.displayName || user.username).slice(0, 2).toUpperCase(),
-            time: "только что",
+            time: formatRelativeTime(createdAtTs),
             text,
             imageUrl: uploadedImageDataUrl,
             videoUrl: uploadedVideoDataUrl,
@@ -2682,10 +2749,12 @@
             reposted: false,
             following: false
           });
+          const hadOverflow = state.posts.length > MAX_FEED_POSTS;
+          state.posts = pruneOldPostsLimit(state.posts);
           saveState();
           closeModal();
           syncViews();
-          showToast("Пост опубликован");
+          showToast(hadOverflow ? "Пост опубликован (лимит 100: старые удалены)" : "Пост опубликован");
         } else if (modalMode === "reply" && activeReplyPostId) {
           const target = state.posts.find((p) => p.id === activeReplyPostId);
           if (target) {
@@ -3104,6 +3173,31 @@
       loadState();
       syncViews();
       hydratePersistedVideos();
+
+      function nudgeFeedVideos() {
+        document.querySelectorAll(".post-video video[data-short-vid]").forEach((vid) => {
+          const key = vid.getAttribute("data-video-key");
+          if (!vid.src && key && restoredBlobUrls.has(key)) {
+            vid.src = restoredBlobUrls.get(key);
+            vid.load();
+          }
+          if (vid.paused) {
+            vid.play().catch(() => {});
+          }
+        });
+      }
+
+      window.addEventListener("focus", () => {
+        hydratePersistedVideos();
+        nudgeFeedVideos();
+      });
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) {
+          hydratePersistedVideos();
+          nudgeFeedVideos();
+        }
+      });
+      document.addEventListener("pointerdown", nudgeFeedVideos, { passive: true });
     })();
   </script>
 </body>
