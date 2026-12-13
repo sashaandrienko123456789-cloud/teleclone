@@ -1207,6 +1207,84 @@
       transform: scale(0.94);
     }
 
+    .online-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      background: #141414;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .online-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .online-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ok);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .online-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px 9px 3px 6px;
+      font-size: 11px;
+      color: var(--text);
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .online-pill:hover {
+      background: var(--surface-2);
+    }
+
+    .online-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ok);
+      flex-shrink: 0;
+      box-shadow: 0 0 6px rgba(0, 186, 124, 0.7);
+    }
+
+    .online-dot.offline {
+      background: #666666;
+      box-shadow: none;
+    }
+
+    .sb-status-chip {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .sb-status-chip.ok {
+      color: var(--ok);
+      border-color: rgba(0, 186, 124, 0.35);
+    }
+
+    .sb-status-chip.err {
+      color: #ff6b78;
+      border-color: rgba(255, 107, 120, 0.35);
+    }
+
     .anim-badge {
       display: inline-flex;
       align-items: center;
@@ -1241,6 +1319,7 @@
       </div>
 
       <div class="top-right">
+        <span class="sb-status-chip" id="sbStatusChip" title="Статус синхронизации Supabase">SB: ...</span>
         <button class="user-chip hidden" id="currentUserPill" type="button"></button>
         <button class="btn-secondary hidden" id="logoutBtn" type="button">Выйти</button>
         <button class="icon-btn" id="topSearchBtn" title="Поиск" type="button">
@@ -1331,6 +1410,7 @@
 
       <input type="file" id="avatarFileInput" accept="image/*" class="hidden" />
 
+      <div class="online-bar" id="onlineBar"></div>
       <div class="quick-composer" id="quickComposer">
         <div class="avatar" id="userAvatar">U</div>
         <div class="quick-placeholder" id="quickPlaceholder">Что нового?</div>
@@ -1926,6 +2006,111 @@
       const SUPABASE_STATE_TABLE = "threads_state";
       const SUPABASE_STATE_ROW_ID = "main";
       const SUPABASE_VIDEOS_BUCKET = "threads-videos";
+      let onlinePresenceMap = {};
+      let lastSupabaseError = "";
+
+      function updateSupabaseChip(status, label) {
+        const chip = document.getElementById("sbStatusChip");
+        if (!chip) return;
+        chip.classList.remove("ok", "err");
+        if (status === "ok") {
+          chip.classList.add("ok");
+          chip.textContent = label || "SB: онлайн";
+          chip.title = "Синхронизация с Supabase активна";
+        } else if (status === "err") {
+          chip.classList.add("err");
+          chip.textContent = label || "SB: ошибка";
+          chip.title = lastSupabaseError || "Проверьте таблицу threads_state и RLS в Supabase";
+        } else {
+          chip.textContent = label || "SB: ...";
+        }
+      }
+
+      function markLocalPresence() {
+        const now = Date.now();
+        if (!onlinePresenceMap || typeof onlinePresenceMap !== "object") {
+          onlinePresenceMap = {};
+        }
+        if (state.currentUser) {
+          const u = getCurrentUser();
+          onlinePresenceMap[state.currentUser] = {
+            username: state.currentUser,
+            displayName: (u && u.displayName) || state.currentUser,
+            lastSeen: now
+          };
+        }
+        for (const u of state.users || []) {
+          if (u && u.username && !onlinePresenceMap[u.username]) {
+            onlinePresenceMap[u.username] = {
+              username: u.username,
+              displayName: u.displayName || u.username,
+              lastSeen: 0
+            };
+          }
+        }
+      }
+
+      function isUserOnline(username) {
+        if (!username) return false;
+        if (username === state.currentUser) return true;
+        const entry = onlinePresenceMap && onlinePresenceMap[username];
+        if (!entry || !entry.lastSeen) return false;
+        return (Date.now() - Number(entry.lastSeen)) < 120000;
+      }
+
+      function renderOnlineBar() {
+        const bar = document.getElementById("onlineBar");
+        if (!bar) return;
+        if (!state.currentUser) {
+          bar.classList.add("hidden");
+          bar.innerHTML = "";
+          return;
+        }
+        bar.classList.remove("hidden");
+        markLocalPresence();
+
+        const directory = new Map();
+        for (const u of state.users || []) {
+          if (u && u.username) {
+            directory.set(u.username, {
+              username: u.username,
+              displayName: u.displayName || u.username
+            });
+          }
+        }
+        for (const [uname, info] of Object.entries(onlinePresenceMap || {})) {
+          if (uname && !directory.has(uname)) {
+            directory.set(uname, {
+              username: uname,
+              displayName: (info && info.displayName) || uname
+            });
+          }
+        }
+
+        const allPeople = Array.from(directory.values());
+        const onlinePeople = allPeople.filter((p) => isUserOnline(p.username));
+        const offlinePeople = allPeople.filter((p) => !isUserOnline(p.username));
+        const ordered = [...onlinePeople, ...offlinePeople];
+
+        if (ordered.length === 0) {
+          bar.innerHTML = `<span class="online-title">В сети: 0</span>`;
+          return;
+        }
+
+        bar.innerHTML =
+          `<span class="online-title">В сети (${onlinePeople.length}):</span>` +
+          ordered
+            .map((person) => {
+              const online = isUserOnline(person.username);
+              return `
+                <button class="online-pill" type="button" data-open-person="${escapeHtml(person.username)}" title="@${escapeHtml(person.username)}">
+                  <span class="online-dot ${online ? "" : "offline"}"></span>
+                  <span>${escapeHtml(person.displayName)}</span>
+                </button>
+              `;
+            })
+            .join("");
+      }
 
       function sbHeaders(extra) {
         return Object.assign(
@@ -1965,6 +2150,7 @@
 
       async function pushStateToSupabase(snap) {
         try {
+          markLocalPresence();
           const payload = {
             id: SUPABASE_STATE_ROW_ID,
             snapshot: {
@@ -1978,17 +2164,31 @@
               tab: snap.tab || "home",
               followingUsers: snap.followingUsers || [],
               userActivity: snap.userActivity || {},
+              presence: onlinePresenceMap || {},
               loggedOutExplicitly: Boolean(snap.loggedOutExplicitly),
               updatedAt: Date.now()
             }
           };
           const url = `${SUPABASE_URL}/rest/v1/${SUPABASE_STATE_TABLE}?on_conflict=id`;
-          await fetch(url, {
+          const res = await fetch(url, {
             method: "POST",
             headers: sbHeaders(),
             body: JSON.stringify(payload)
           });
-        } catch (_) {}
+          if (!res.ok) {
+            const errText = await res.text().catch(() => "");
+            lastSupabaseError = `HTTP ${res.status}: ${errText.slice(0, 120)}`;
+            updateSupabaseChip("err", "SB: RLS/таблица");
+            return false;
+          }
+          lastSupabaseError = "";
+          updateSupabaseChip("ok", "SB: ок");
+          return true;
+        } catch (err) {
+          lastSupabaseError = err && err.message ? err.message : "Network error";
+          updateSupabaseChip("err", "SB: офлайн");
+          return false;
+        }
       }
 
       async function pullStateFromSupabase() {
@@ -2001,16 +2201,35 @@
               "Authorization": "Bearer " + SUPABASE_KEY
             }
           });
-          if (!res.ok) return null;
+          if (!res.ok) {
+            const errText = await res.text().catch(() => "");
+            lastSupabaseError = `HTTP ${res.status}: ${errText.slice(0, 120)}`;
+            updateSupabaseChip("err", "SB: ошибка");
+            return null;
+          }
           const rows = await res.json();
-          if (!Array.isArray(rows) || !rows.length || !rows[0].snapshot) return null;
-          return normalizeSnapshot(rows[0].snapshot);
-        } catch (_) {
+          if (!Array.isArray(rows) || !rows.length || !rows[0].snapshot) {
+            lastSupabaseError = "";
+            updateSupabaseChip("ok", "SB: готово");
+            return null;
+          }
+          const rawSnap = rows[0].snapshot;
+          if (rawSnap && rawSnap.presence && typeof rawSnap.presence === "object") {
+            onlinePresenceMap = Object.assign({}, onlinePresenceMap, rawSnap.presence);
+          }
+          lastSupabaseError = "";
+          updateSupabaseChip("ok", "SB: ок");
+          return normalizeSnapshot(rawSnap);
+        } catch (err) {
+          lastSupabaseError = err && err.message ? err.message : "Network error";
+          updateSupabaseChip("err", "SB: нет сети");
           return null;
         }
       }
 
       async function syncWithSupabase(options) {
+        markLocalPresence();
+        renderOnlineBar();
         const remote = await pullStateFromSupabase();
         if (remote) {
           const merged = mergeSnapshots([
@@ -2066,6 +2285,7 @@
             loggedOutExplicitly: state.loggedOutExplicitly
           });
         }
+        renderOnlineBar();
       }
 
       function loadState() {
@@ -2246,6 +2466,7 @@
         }
 
         buildAlphaBar();
+        renderOnlineBar();
         renderFeed({ keepSearchFocus });
       }
 
@@ -3380,10 +3601,27 @@
         await hydratePersistedVideos();
       }
 
+      document.getElementById("onlineBar").addEventListener("click", function (e) {
+        const pill = e.target.closest("[data-open-person]");
+        if (pill) {
+          const handle = pill.getAttribute("data-open-person");
+          if (handle) openAuthorProfile(handle);
+        }
+      });
+
+      document.getElementById("sbStatusChip").addEventListener("click", function () {
+        if (lastSupabaseError) {
+          showToast(lastSupabaseError);
+        } else {
+          syncWithSupabase({ pushAfter: true });
+          showToast("Синхронизация с Supabase...");
+        }
+      });
+
       loadState();
       syncViews();
       ensureAllVideosReady();
-      syncWithSupabase({ pushAfter: false });
+      syncWithSupabase({ pushAfter: true });
 
       function nudgeFeedVideos() {
         document.querySelectorAll(".post-video video[data-short-vid]").forEach((vid) => {
@@ -3393,12 +3631,30 @@
             vid.src = restoredBlobUrls.get(key);
             vid.load();
           }
+          vid.loop = true;
+          vid.autoplay = true;
           forceIosAutoplay(vid, box);
           if (vid.paused) {
             vid.play().catch(() => {});
           }
         });
       }
+
+      setInterval(() => {
+        if (!document.hidden) {
+          nudgeFeedVideos();
+          if (state.currentUser) {
+            markLocalPresence();
+            renderOnlineBar();
+          }
+        }
+      }, 2500);
+
+      setInterval(() => {
+        if (!document.hidden && state.currentUser) {
+          syncWithSupabase({ pushAfter: true, skipRender: true });
+        }
+      }, 25000);
 
       window.addEventListener("DOMContentLoaded", nudgeFeedVideos, { once: true });
       window.addEventListener("load", nudgeFeedVideos, { once: true });
