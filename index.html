@@ -3118,9 +3118,24 @@
         if (ptrRefreshing) return;
         ptrRefreshing = true;
         setPtrVisual(PTR_THRESHOLD, true, true);
-        setTimeout(() => {
+        setTimeout(async () => {
+          const prevPosts = Array.isArray(state.posts) ? [...state.posts] : [];
           loadState();
+          const loadedIds = new Set((state.posts || []).map((p) => p && p.id).filter(Boolean));
+          for (const oldPost of prevPosts) {
+            if (oldPost && oldPost.id && !loadedIds.has(oldPost.id)) {
+              state.posts.push(oldPost);
+            }
+          }
+          state.posts = pruneOldPostsLimit(state.posts);
+          for (const p of state.posts) {
+            if (p && p.videoKey && restoredBlobUrls.has(p.videoKey)) {
+              p.videoUrl = restoredBlobUrls.get(p.videoKey);
+            }
+          }
           syncViews();
+          await ensureAllVideosReady();
+          nudgeFeedVideos();
           ptrRefreshing = false;
           setPtrVisual(0, false, false);
           logoEl.classList.add("ptr-refreshing");
