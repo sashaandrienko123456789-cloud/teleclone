@@ -3,13 +3,34 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>TikTok Clone — Supabase Edition</title>
+  <title>TikTok Clone — Email Auth Edition</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
     html, body { background: #000; color: #fff; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; width: 100%; height: 100dvh; overflow: hidden; display: flex; justify-content: center; }
     .app { width: 100%; max-width: 430px; height: 100dvh; position: relative; background: #000; border-left: 1px solid #222; border-right: 1px solid #222; overflow: hidden; display: flex; flex-direction: column; }
-    
+
+    /* Email Auth Gate Screen */
+    .auth-screen { position: fixed; inset: 0; background: #0a0a0c; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 20px; overflow-y: auto; }
+    .auth-screen.hidden { display: none; }
+    .auth-card { width: 100%; max-width: 390px; background: #141418; border: 1px solid #282832; border-radius: 20px; padding: 24px 20px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 12px 40px rgba(0,0,0,0.75); }
+    .auth-logo { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 22px; font-weight: 800; letter-spacing: -0.3px; }
+    .auth-badge { font-size: 11px; background: rgba(254,44,85,0.18); color: #ff6b86; border: 1px solid rgba(254,44,85,0.4); padding: 2px 8px; border-radius: 999px; font-weight: 700; }
+    .auth-sub { font-size: 13px; color: #a1a1b0; text-align: center; line-height: 1.4; }
+    .auth-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #0e0e12; padding: 4px; border-radius: 12px; border: 1px solid #22222b; }
+    .auth-tab { border: none; background: transparent; color: #8c8c9e; padding: 8px 6px; border-radius: 9px; font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.15s; }
+    .auth-tab.active { background: #23232e; color: #fff; }
+    .auth-field { display: flex; flex-direction: column; gap: 6px; }
+    .auth-field label { font-size: 12px; color: #b5b5c6; font-weight: 600; }
+    .auth-field input { width: 100%; background: #0e0e12; border: 1px solid #2c2c38; border-radius: 12px; padding: 12px 14px; color: #fff; font-size: 14px; outline: none; user-select: text; }
+    .auth-field input:focus { border-color: #fe2c55; }
+    .auth-submit { background: #fe2c55; color: #fff; border: none; padding: 13px; border-radius: 12px; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 2px; }
+    .auth-submit:disabled { opacity: 0.5; cursor: not-allowed; }
+    .auth-msg { font-size: 12px; line-height: 1.4; min-height: 18px; text-align: center; }
+    .auth-msg.error { color: #ff5c77; }
+    .auth-msg.ok { color: #25f4ee; }
+    .auth-note { font-size: 11px; color: #767688; text-align: center; line-height: 1.35; }
+
     /* Views */
     .view { display: none; flex: 1; min-height: 0; width: 100%; position: relative; }
     .view.active { display: block; }
@@ -42,15 +63,16 @@
     .profile-view::-webkit-scrollbar { display: none; }
     
     .profile-banner { height: 150px; background: linear-gradient(135deg, #2b1015 0%, #8e1b22 50%, #f59e0b 100%); position: relative; padding: 14px 16px; display: flex; justify-content: space-between; align-items: flex-start; }
-    .banner-btn { width: 34px; height: 34px; border-radius: 50%; background: rgba(0,0,0,0.4); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 16px; cursor: pointer; backdrop-filter: blur(4px); }
+    .banner-btn { width: 34px; height: 34px; border-radius: 50%; background: rgba(0,0,0,0.45); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 15px; cursor: pointer; backdrop-filter: blur(4px); border: none; }
     .banner-right { display: flex; gap: 8px; }
 
     .profile-header { padding: 0 16px 14px; position: relative; }
     .profile-top-row { display: flex; justify-content: space-between; align-items: flex-start; margin-top: 12px; }
-    .profile-name { font-size: 24px; font-weight: 800; color: #161823; display: flex; align-items: center; gap: 6px; }
-    .profile-handle { font-size: 14px; color: #555; margin-top: 2px; }
+    .profile-name { font-size: 22px; font-weight: 800; color: #161823; display: flex; align-items: center; gap: 6px; }
+    .profile-handle { font-size: 13px; color: #555; margin-top: 2px; }
+    .profile-email { font-size: 11px; color: #777; margin-top: 2px; word-break: break-all; }
     
-    .avatar-wrap { position: relative; margin-top: -42px; }
+    .avatar-wrap { position: relative; margin-top: -42px; flex-shrink: 0; }
     .avatar { width: 88px; height: 88px; border-radius: 50%; border: 3px solid #fff; background: linear-gradient(45deg, #fe2c55, #ff9a44); display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: bold; color: #fff; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
     .avatar-plus { position: absolute; bottom: 2px; right: 2px; width: 24px; height: 24px; border-radius: 50%; background: #20d5ec; color: #fff; border: 2px solid #fff; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 16px; cursor: pointer; }
     .thought-bubble { position: absolute; top: -32px; left: -12px; background: #fff; color: #161823; font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); white-space: nowrap; }
@@ -61,8 +83,8 @@
     .stat-label { font-size: 12px; color: #777; }
 
     .bio { font-size: 14px; color: #161823; margin-bottom: 12px; line-height: 1.4; }
-    .action-pills { display: flex; gap: 10px; margin-bottom: 14px; }
-    .pill { background: #f1f1f2; color: #161823; padding: 7px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+    .action-pills { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+    .pill { background: #f1f1f2; color: #161823; padding: 7px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; cursor: pointer; border: none; }
 
     .profile-tabs { display: flex; border-top: 1px solid #eee; border-bottom: 1px solid #eee; }
     .p-tab { flex: 1; text-align: center; padding: 11px 0; font-size: 18px; color: #888; cursor: pointer; position: relative; }
@@ -76,7 +98,7 @@
     .views-badge { position: absolute; bottom: 6px; left: 6px; color: #fff; font-size: 12px; font-weight: 700; text-shadow: 0 1px 3px rgba(0,0,0,0.9); display: flex; align-items: center; gap: 3px; }
     .empty-grid { grid-column: 1 / -1; padding: 40px 20px; text-align: center; color: #888; font-size: 14px; }
 
-    /* Enlarged Bottom Navigation Bar */
+    /* Bottom Navigation Bar */
     .navbar { flex-shrink: 0; width: 100%; min-height: 64px; height: calc(64px + env(safe-area-inset-bottom, 0px)); background: #000; border-top: 1px solid #222; display: flex; justify-content: space-around; align-items: center; padding-bottom: env(safe-area-inset-bottom, 0px); z-index: 25; }
     .navbar.light { background: #fff; border-top: 1px solid #e5e5e5; }
     .nav-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #888; font-size: 11px; font-weight: 600; cursor: pointer; width: 64px; position: relative; }
@@ -89,7 +111,7 @@
     .navbar.light .plus-btn { background: #161823; color: #fff; }
     .plus-btn:active { transform: scale(0.92); }
 
-    /* Modals (Comments & Upload) */
+    /* Modals */
     .modal { position: absolute; bottom: 0; left: 0; right: 0; background: #181818; color: #fff; border-radius: 18px 18px 0 0; padding: 18px; padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); display: none; flex-direction: column; z-index: 30; box-shadow: 0 -4px 20px rgba(0,0,0,0.6); }
     .modal.open { display: flex; }
     .modal-header { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 16px; padding-bottom: 12px; border-bottom: 1px solid #2c2c2c; }
@@ -115,12 +137,48 @@
     .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .status-msg { font-size: 12px; text-align: center; color: #25f4ee; min-height: 16px; }
 
-    /* Simple Placeholder Tabs */
     .placeholder-view { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: #888; gap: 10px; text-align: center; padding: 20px; }
   </style>
 </head>
 <body>
-  <div class="app">
+  <!-- Strict Email-Only Auth Gate -->
+  <div class="auth-screen" id="authScreen">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <span>TikTok Clone</span>
+        <span class="auth-badge">ONLY EMAIL</span>
+      </div>
+      <p class="auth-sub">Вход и регистрация доступны строго по электронной почте и паролю.</p>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tabLogin" onclick="setAuthMode('login')">Вход</button>
+        <button class="auth-tab" id="tabRegister" onclick="setAuthMode('register')">Регистрация</button>
+        <button class="auth-tab" id="tabReset" onclick="setAuthMode('reset')">Сброс пароля</button>
+      </div>
+
+      <div class="auth-field">
+        <label for="authEmail">Электронная почта (Email)</label>
+        <input type="email" id="authEmail" placeholder="name@example.com" autocomplete="email" required />
+      </div>
+
+      <div class="auth-field" id="passwordGroup">
+        <label for="authPassword">Пароль (минимум 6 символов)</label>
+        <input type="password" id="authPassword" placeholder="••••••••" autocomplete="current-password" />
+      </div>
+
+      <div class="auth-field" id="handleGroup" style="display:none;">
+        <label for="authHandle">Никнейм (необязательно)</label>
+        <input type="text" id="authHandle" placeholder="@username" autocomplete="username" />
+      </div>
+
+      <div class="auth-msg" id="authMsg"></div>
+      <button class="auth-submit" id="authSubmitBtn" onclick="submitAuth()">Войти по Email</button>
+      <p class="auth-note">Без подтверждённого Email-аккаунта доступ к ленте, публикациям и профилю закрыт.</p>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div class="app" id="mainApp" style="visibility:hidden;">
     <!-- 1. Home Feed View -->
     <div class="view active" id="view-home">
       <div class="sound-btn" id="globalSoundBtn" onclick="toggleGlobalSound()" title="Звук">🔇</div>
@@ -148,23 +206,23 @@
     <!-- 4. Profile View -->
     <div class="view profile-view" id="view-profile">
       <div class="profile-banner">
-        <div class="banner-btn" onclick="editBio()">✏️</div>
+        <button class="banner-btn" onclick="editBio()" title="Изменить описание">✏️</button>
         <div class="banner-right">
-          <div class="banner-btn">👣</div>
-          <div class="banner-btn">👤+</div>
-          <div class="banner-btn">☰</div>
+          <button class="banner-btn" onclick="signOutEmail()" title="Выйти из аккаунта">🚪</button>
+          <button class="banner-btn" onclick="openUpload()" title="Загрузить">➕</button>
         </div>
       </div>
 
       <div class="profile-header">
         <div class="profile-top-row">
           <div>
-            <div class="profile-name">Kharkiv.ua <span style="font-size:14px;">▼</span></div>
-            <div class="profile-handle">@kharkiv_ua__</div>
+            <div class="profile-name" id="displayName">Kharkiv.ua</div>
+            <div class="profile-handle" id="displayHandle">@kharkiv_ua__</div>
+            <div class="profile-email" id="displayEmail"></div>
           </div>
           <div class="avatar-wrap">
             <div class="thought-bubble">Попліткуємо</div>
-            <div class="avatar">UA</div>
+            <div class="avatar" id="displayAvatar">UA</div>
             <div class="avatar-plus" onclick="openUpload()">+</div>
           </div>
         </div>
@@ -178,24 +236,20 @@
         <div class="bio" id="profileBio">Целуй эКраН поКа oN-Line ✓</div>
 
         <div class="action-pills">
-          <div class="pill" onclick="alert('Раздел заказов пуст')">🛍️ Твої замовлення</div>
-          <div class="pill" onclick="alert('Витрина товаров')">🏪 Вітрина</div>
+          <button class="pill" onclick="signOutEmail()">🚪 Выйти</button>
+          <button class="pill" onclick="setAuthMode('reset'); showAuthScreen('reset');">🔑 Сбросить пароль</button>
         </div>
       </div>
 
       <div class="profile-tabs">
         <div class="p-tab active" data-ptab="my" onclick="switchProfileTab('my', this)">▦</div>
-        <div class="p-tab" data-ptab="shop" onclick="switchProfileTab('shop', this)">🛍️</div>
-        <div class="p-tab" data-ptab="private" onclick="switchProfileTab('private', this)">🔒</div>
-        <div class="p-tab" data-ptab="repost" onclick="switchProfileTab('repost', this)">🔁</div>
-        <div class="p-tab" data-ptab="saved" onclick="switchProfileTab('saved', this)">🔖</div>
         <div class="p-tab" data-ptab="liked" onclick="switchProfileTab('liked', this)">♡</div>
       </div>
 
       <div class="video-grid" id="profileGrid"></div>
     </div>
 
-    <!-- Enlarged Bottom Navigation -->
+    <!-- Bottom Navigation -->
     <div class="navbar" id="navbar">
       <div class="nav-btn active" data-tab="home" onclick="switchTab('home')">
         <svg viewBox="0 0 24 24"><path d="M12 3L4 9v12h5v-7h6v7h5V9l-8-6z"/></svg>
@@ -260,7 +314,6 @@
   </div>
 
   <script>
-    // Supabase Initialization
     const SUPABASE_URL = 'https://ikgysyopckdiluxolhty.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_ZCVgo-1WMJqtLQFFWDgWEA_IRP37BOu';
     let supabaseClient = null;
@@ -272,14 +325,206 @@
       console.warn("Supabase init warning:", e);
     }
 
-    // Load persisted local likes & bio
+    let authMode = 'login';
+    let currentUser = null;
+    let appInitialized = false;
+
+    function isValidEmail(email) {
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || '').trim());
+    }
+
+    function setAuthMessage(msg, type = 'error') {
+      const el = document.getElementById('authMsg');
+      el.textContent = msg || '';
+      el.className = 'auth-msg ' + (msg ? type : '');
+    }
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      document.querySelectorAll('.auth-tab').forEach(b => b.classList.remove('active'));
+      const pwGroup = document.getElementById('passwordGroup');
+      const handleGroup = document.getElementById('handleGroup');
+      const btn = document.getElementById('authSubmitBtn');
+      const pwInput = document.getElementById('authPassword');
+
+      setAuthMessage('');
+      if (mode === 'login') {
+        document.getElementById('tabLogin').classList.add('active');
+        pwGroup.style.display = 'flex';
+        handleGroup.style.display = 'none';
+        pwInput.autocomplete = 'current-password';
+        btn.textContent = 'Войти по Email';
+      } else if (mode === 'register') {
+        document.getElementById('tabRegister').classList.add('active');
+        pwGroup.style.display = 'flex';
+        handleGroup.style.display = 'flex';
+        pwInput.autocomplete = 'new-password';
+        btn.textContent = 'Зарегистрироваться по Email';
+      } else {
+        document.getElementById('tabReset').classList.add('active');
+        pwGroup.style.display = 'none';
+        handleGroup.style.display = 'none';
+        btn.textContent = 'Отправить письмо для сброса';
+      }
+    }
+
+    function showAuthScreen(mode = 'login') {
+      setAuthMode(mode);
+      document.getElementById('authScreen').classList.remove('hidden');
+      document.getElementById('mainApp').style.visibility = 'hidden';
+      document.querySelectorAll('video').forEach(v => v.pause());
+    }
+
+    function applyUserProfile(user) {
+      currentUser = user;
+      const email = (user && user.email) ? user.email : '';
+      const metaHandle = user && user.user_metadata && user.user_metadata.handle;
+      const prefix = email ? '@' + email.split('@')[0].replace(/[^a-zA-Z0-9._]/g, '_') : '@user';
+      const handle = metaHandle || prefix;
+      const shortName = email ? email.split('@')[0] : 'User';
+      const initials = shortName.slice(0, 2).toUpperCase() || 'UA';
+
+      document.getElementById('displayName').textContent = shortName;
+      document.getElementById('displayHandle').textContent = handle;
+      document.getElementById('displayEmail').textContent = email;
+      document.getElementById('displayAvatar').textContent = initials;
+      document.getElementById('uploadAuthor').value = handle;
+    }
+
+    function enterApp(user) {
+      applyUserProfile(user);
+      document.getElementById('authScreen').classList.add('hidden');
+      document.getElementById('mainApp').style.visibility = 'visible';
+
+      if (!appInitialized) {
+        appInitialized = true;
+        renderFeed();
+        renderProfileGrid();
+        requestAnimationFrame(animateAll);
+        fetchSupabaseVideos();
+      }
+    }
+
+    async function submitAuth() {
+      const emailInput = document.getElementById('authEmail');
+      const pwInput = document.getElementById('authPassword');
+      const handleInput = document.getElementById('authHandle');
+      const btn = document.getElementById('authSubmitBtn');
+
+      const email = emailInput.value.trim().toLowerCase();
+      const password = pwInput.value;
+      let handle = handleInput.value.trim();
+
+      if (!isValidEmail(email)) {
+        setAuthMessage('Введите корректный адрес электронной почты (Email).', 'error');
+        return;
+      }
+
+      if (!supabaseClient) {
+        setAuthMessage('Не удалось подключиться к серверу авторизации.', 'error');
+        return;
+      }
+
+      if (authMode !== 'reset' && password.length < 6) {
+        setAuthMessage('Пароль должен содержать минимум 6 символов.', 'error');
+        return;
+      }
+
+      if (handle && !handle.startsWith('@')) {
+        handle = '@' + handle;
+      }
+
+      btn.disabled = true;
+      setAuthMessage('Проверяем данные...', 'ok');
+
+      try {
+        if (authMode === 'login') {
+          const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+          if (error) {
+            setAuthMessage('Ошибка входа: ' + error.message, 'error');
+          } else if (data && data.user) {
+            setAuthMessage('Вход выполнен!', 'ok');
+            enterApp(data.user);
+          }
+        } else if (authMode === 'register') {
+          const { data, error } = await supabaseClient.auth.signUp({
+            email,
+            password,
+            options: {
+              data: { handle: handle || ('@' + email.split('@')[0]) },
+              emailRedirectTo: window.location.origin + window.location.pathname
+            }
+          });
+
+          if (error) {
+            setAuthMessage('Ошибка регистрации: ' + error.message, 'error');
+          } else if (data && data.session && data.user) {
+            setAuthMessage('Регистрация успешна!', 'ok');
+            enterApp(data.user);
+          } else {
+            setAuthMessage('Письмо с подтверждением отправлено на ' + email + '. Подтвердите почту и войдите.', 'ok');
+          }
+        } else if (authMode === 'reset') {
+          const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+            redirectTo: window.location.origin + window.location.pathname
+          });
+          if (error) {
+            setAuthMessage('Ошибка отправки письма: ' + error.message, 'error');
+          } else {
+            setAuthMessage('Ссылка для восстановления пароля отправлена на ' + email + '.', 'ok');
+          }
+        }
+      } catch (err) {
+        setAuthMessage('Сбой соединения при запросе к Supabase.', 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function signOutEmail() {
+      if (supabaseClient) {
+        try {
+          await supabaseClient.auth.signOut();
+        } catch (e) {}
+      }
+      currentUser = null;
+      showAuthScreen('login');
+    }
+
+    async function initAuthGuard() {
+      if (!supabaseClient) {
+        showAuthScreen('login');
+        return;
+      }
+
+      supabaseClient.auth.onAuthStateChange((event, session) => {
+        if (session && session.user) {
+          enterApp(session.user);
+        } else {
+          currentUser = null;
+          showAuthScreen('login');
+        }
+      });
+
+      try {
+        const { data } = await supabaseClient.auth.getSession();
+        if (data && data.session && data.session.user) {
+          enterApp(data.session.user);
+        } else {
+          showAuthScreen('login');
+        }
+      } catch (e) {
+        showAuthScreen('login');
+      }
+    }
+
+    // Persisted local likes & bio
     const savedLikedIds = new Set(JSON.parse(localStorage.getItem('tt_liked_ids') || '[]').map(String));
     const savedBio = localStorage.getItem('tt_profile_bio');
     if (savedBio) {
       document.getElementById("profileBio").textContent = savedBio;
     }
 
-    // Initial Videos Data
     let videos = [
       { id: 1, author: "@kharkiv_ua__", desc: "Ночной город и огни 🌃 #kharkiv #ночь", videoUrl: null, colors: ["#1a0033", "#fe2c55", "#25f4ee"], likes: 160, views: 160, pinned: true, liked: savedLikedIds.has('1'), isRemote: false, comments: [{ author: "@neon_waves", text: "Топ контент!" }, { author: "@cyber_pulse", text: "Харьков лучший" }] },
       { id: 2, author: "@kharkiv_ua__", desc: "Общайся без границ ✨ #teleclone #общение", videoUrl: null, colors: ["#0f2027", "#203a43", "#2c5364"], likes: 288, views: 288, pinned: false, liked: savedLikedIds.has('2'), isRemote: false, comments: [{ author: "@kharkiv_ua__", text: "Супер!" }] },
@@ -470,7 +715,8 @@
 
     function renderProfileGrid() {
       const grid = document.getElementById("profileGrid");
-      const myVideos = videos.filter(v => v.author.includes("kharkiv") || v.isUserUploaded);
+      const currentHandle = document.getElementById("displayHandle").textContent;
+      const myVideos = videos.filter(v => v.author === currentHandle || v.author.includes("kharkiv") || v.isUserUploaded);
       
       let displayVideos = [];
       if (activeProfileTab === 'my') {
@@ -627,7 +873,7 @@
         return;
       }
       list.innerHTML = item.comments.map(c => {
-        const author = typeof c === 'string' ? '@kharkiv_ua__' : c.author;
+        const author = typeof c === 'string' ? '@user' : c.author;
         const text = typeof c === 'string' ? c : c.text;
         return `<div class="comment-item"><div class="comment-meta"><b>${author}</b></div><div>${text}</div></div>`;
       }).join("");
@@ -641,7 +887,7 @@
       const item = videos.find(v => String(v.id) === String(activePostId));
       if (!item) return;
 
-      const author = "@kharkiv_ua__";
+      const author = document.getElementById("displayHandle").textContent || "@user";
       item.comments.push({ author, text });
       input.value = "";
       const countEl = document.getElementById(`comm-count-${activePostId}`);
@@ -684,7 +930,8 @@
 
     async function publishVideo() {
       const fileInput = document.getElementById("videoFile");
-      const author = document.getElementById("uploadAuthor").value.trim() || "@kharkiv_ua__";
+      const defaultAuthor = document.getElementById("displayHandle").textContent || "@user";
+      const author = document.getElementById("uploadAuthor").value.trim() || defaultAuthor;
       const desc = document.getElementById("uploadDesc").value.trim() || "Новое видео 🔥 #fyp";
       const statusEl = document.getElementById("uploadStatus");
       const btn = document.getElementById("publishBtn");
@@ -776,10 +1023,7 @@
       }
     }
 
-    renderFeed();
-    renderProfileGrid();
-    requestAnimationFrame(animateAll);
-    fetchSupabaseVideos();
+    initAuthGuard();
   </script>
 </body>
 </html>
