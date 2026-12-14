@@ -928,8 +928,111 @@
       });
     }
 
+    const LOCAL_VIDEOS_KEY = 'tt_local_videos_v1';
+
+    function loadLocalSavedVideos() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(LOCAL_VIDEOS_KEY) || '[]');
+        return Array.isArray(raw) ? raw : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveLocalVideoItem(item) {
+      try {
+        const existing = loadLocalSavedVideos().filter(v => String(v.id) !== String(item.id));
+        const compactItem = {
+          id: item.id,
+          author: item.author,
+          desc: item.desc,
+          videoUrl: item.videoUrl,
+          colors: item.colors || ["#111", "#fe2c55", "#25f4ee"],
+          likes: item.likes || 0,
+          views: item.views || 1,
+          pinned: Boolean(item.pinned),
+          liked: Boolean(item.liked),
+          isRemote: false,
+          isUserUploaded: true,
+          userId: currentUser ? currentUser.id : null,
+          comments: item.comments || []
+        };
+        // Only store durable URLs (http/https or small data URLs), not temporary blob: URLs
+        if (compactItem.videoUrl && (compactItem.videoUrl.startsWith('http') || compactItem.videoUrl.startsWith('data:video/'))) {
+          existing.unshift(compactItem);
+          localStorage.setItem(LOCAL_VIDEOS_KEY, JSON.stringify(existing.slice(0, 30)));
+        }
+      } catch (e) {}
+    }
+
+    function mergeAllVideos(remoteRows) {
+      const myId = currentUser ? currentUser.id : null;
+      const myHandleNorm = normalizeHandle(document.getElementById('displayHandle')?.textContent || '');
+      const myEmailPrefixNorm = currentUser && currentUser.email ? normalizeHandle('@' + currentUser.email.split('@')[0]) : '';
+
+      const remoteMapped = (Array.isArray(remoteRows) ? remoteRows : []).map(row => {
+        const authorNorm = normalizeHandle(row.author || '');
+        const isMine = Boolean(
+          (myId && row.user_id && String(row.user_id) === String(myId)) ||
+          (myHandleNorm && authorNorm === myHandleNorm) ||
+          (myEmailPrefixNorm && authorNorm === myEmailPrefixNorm)
+        );
+        return {
+          id: row.id,
+          author: row.author || "@user",
+          desc: row.description || "",
+          videoUrl: row.video_url,
+          colors: ["#111", "#fe2c55", "#25f4ee"],
+          likes: row.likes || 0,
+          views: row.views || 1,
+          pinned: Boolean(row.pinned),
+          liked: savedLikedIds.has(String(row.id)),
+          isRemote: true,
+          isUserUploaded: isMine,
+          userId: row.user_id || null,
+          comments: Array.isArray(row.comments) ? row.comments : []
+        };
+      });
+
+      const remoteUrls = new Set(remoteMapped.map(v => String(v.videoUrl || '').trim()).filter(Boolean));
+      const remoteIds = new Set(remoteMapped.map(v => String(v.id)));
+
+      // Keep in-memory user-uploaded posts (even blob: URLs in current session) + durable local posts
+      const inMemoryUserPosts = videos.filter(v =>
+        !v.isRemote &&
+        v.isUserUploaded &&
+        !remoteIds.has(String(v.id)) &&
+        (!v.videoUrl || !remoteUrls.has(String(v.videoUrl).trim()))
+      );
+
+      const persistedLocalPosts = loadLocalSavedVideos()
+        .filter(v => !remoteIds.has(String(v.id)) && (!v.videoUrl || !remoteUrls.has(String(v.videoUrl).trim())))
+        .map(v => ({
+          ...v,
+          liked: savedLikedIds.has(String(v.id)),
+          isUserUploaded: true
+        }));
+
+      const seenIds = new Set();
+      const combined = [...inMemoryUserPosts, ...persistedLocalPosts, ...remoteMapped].filter(v => {
+        const key = String(v.id);
+        if (seenIds.has(key)) return false;
+        seenIds.add(key);
+        return true;
+      });
+
+      return combined;
+    }
+
     async function fetchSupabaseVideos() {
-      if (!supabaseClient) return;
+      if (!supabaseClient) {
+        videos = mergeAllVideos([]);
+        renderFeed();
+        renderProfileGrid();
+        renderSearchResults();
+        return;
+      }
+
       try {
         const { data, error } = await supabaseClient
           .from('videos')
@@ -938,30 +1041,23 @@
           .limit(200);
 
         if (!error && Array.isArray(data)) {
-          videos = data.map(row => ({
-            id: row.id,
-            author: row.author || "@user",
-            desc: row.description || "",
-            videoUrl: row.video_url,
-            colors: ["#111", "#fe2c55", "#25f4ee"],
-            likes: row.likes || 0,
-            views: row.views || 1,
-            pinned: Boolean(row.pinned),
-            liked: savedLikedIds.has(String(row.id)),
-            isRemote: true,
-            isUserUploaded: currentUser ? row.user_id === currentUser.id : false,
-            comments: Array.isArray(row.comments) ? row.comments : []
-          }));
+          videos = mergeAllVideos(data);
+        } else {
+          console.warn("Videos select warning:", error);
+          videos = mergeAllVideos([]);
+        }
 
-          renderFeed();
-          renderProfileGrid();
-          renderSearchResults();
-          if (document.getElementById('view-friends')?.classList.contains('active')) {
-            renderFriendsFeed();
-          }
+        renderFeed();
+        renderProfileGrid();
+        renderSearchResults();
+        if (document.getElementById('view-friends')?.classList.contains('active')) {
+          renderFriendsFeed();
         }
       } catch (err) {
         console.log("Videos fetch error:", err);
+        videos = mergeAllVideos([]);
+        renderFeed();
+        renderProfileGrid();
       }
     }
 
@@ -1266,8 +1362,17 @@
 
     function renderProfileGrid() {
       const grid = document.getElementById("profileGrid");
-      const currentHandle = document.getElementById("displayHandle").textContent;
-      const myVideos = videos.filter(v => v.author === currentHandle || v.isUserUploaded);
+      const currentHandleNorm = normalizeHandle(document.getElementById("displayHandle")?.textContent || '');
+      const currentEmailPrefixNorm = currentUser && currentUser.email ? normalizeHandle('@' + currentUser.email.split('@')[0]) : '';
+      const myId = currentUser ? String(currentUser.id) : '';
+
+      const myVideos = videos.filter(v => {
+        if (v.isUserUploaded) return true;
+        if (myId && v.userId && String(v.userId) === myId) return true;
+        const aNorm = normalizeHandle(v.author || '');
+        if (!aNorm) return false;
+        return (currentHandleNorm && aNorm === currentHandleNorm) || (currentEmailPrefixNorm && aNorm === currentEmailPrefixNorm);
+      });
 
       let displayVideos = [];
       if (activeProfileTab === 'my') {
@@ -2109,12 +2214,24 @@
         liked: false,
         isRemote,
         isUserUploaded: true,
+        userId: currentUser ? currentUser.id : null,
         comments: []
       };
 
-      videos.unshift(newPost);
+      if (!isRemote && finalVideoUrl.startsWith('http')) {
+        saveLocalVideoItem(newPost);
+      }
+
+      videos = [newPost, ...videos.filter(v => String(v.id) !== String(newPost.id))];
+      feedMode = 'foryou';
+      const forYouBtn = document.getElementById('modeForYouBtn');
+      const followingBtn = document.getElementById('modeFollowingBtn');
+      if (forYouBtn) forYouBtn.classList.add('active');
+      if (followingBtn) followingBtn.classList.remove('active');
+
       renderFeed();
       renderProfileGrid();
+      renderSearchResults();
 
       setTimeout(() => {
         btn.disabled = false;
