@@ -1670,14 +1670,33 @@
         box.classList.remove("media-broken", "media-loading");
       }
 
+      let userInteractedWithPage = false;
+      function unlockAudioOnFirstGesture() {
+        userInteractedWithPage = true;
+        const videos = Array.from(document.querySelectorAll(".post-video video[data-short-vid]"));
+        for (const v of videos) {
+          if (!v.paused && !v.dataset.userPaused) {
+            v.muted = false;
+            v.removeAttribute("muted");
+            break;
+          }
+        }
+      }
+      window.addEventListener("pointerdown", unlockAudioOnFirstGesture, { once: true, passive: true });
+      window.addEventListener("touchstart", unlockAudioOnFirstGesture, { once: true, passive: true });
+
       function bindVideoElement(vid) {
         if (!vid || vid.dataset.videoBound === "1") return;
         vid.dataset.videoBound = "1";
         const box = vid.closest(".post-video");
 
-        vid.muted = true;
-        vid.defaultMuted = true;
-        vid.setAttribute("muted", "muted");
+        vid.muted = !userInteractedWithPage;
+        vid.defaultMuted = false;
+        if (userInteractedWithPage) {
+          vid.removeAttribute("muted");
+        } else {
+          vid.setAttribute("muted", "muted");
+        }
         vid.setAttribute("playsinline", "");
         vid.setAttribute("webkit-playsinline", "");
 
@@ -2080,7 +2099,7 @@
         );
       }
 
-      const MAX_INLINE_VIDEO_BYTES = 7 * 1024 * 1024; // 7 MB fallback stored directly in DB snapshot if Storage bucket is unavailable
+      const MAX_INLINE_VIDEO_BYTES = 25 * 1024 * 1024; // 25 MB fallback stored directly in DB snapshot if Storage bucket is unavailable
 
       function readFileAsDataUrl(file) {
         return new Promise((resolve) => {
@@ -2233,9 +2252,10 @@
           state.userActivity = merged.userActivity;
           state.loggedOutExplicitly = merged.loggedOutExplicitly;
           for (const p of state.posts) {
-            if (p && p.remoteVideoUrl && !p.videoUrl) {
+            if (!p) continue;
+            if (p.remoteVideoUrl) {
               p.videoUrl = p.remoteVideoUrl;
-            } else if (p && p.videoKey && restoredBlobUrls.has(p.videoKey)) {
+            } else if (p.videoKey && restoredBlobUrls.has(p.videoKey)) {
               p.videoUrl = restoredBlobUrls.get(p.videoKey);
             }
           }
@@ -3214,14 +3234,20 @@
         const shortVid = e.target.closest("[data-short-vid]");
         if (shortVid) {
           e.stopPropagation();
+          userInteractedWithPage = true;
           if (shortVid.paused) {
             delete shortVid.dataset.userPaused;
+            shortVid.muted = false;
+            shortVid.removeAttribute("muted");
             document.querySelectorAll(".post-video video[data-short-vid]").forEach((other) => {
               if (other !== shortVid && !other.paused) other.pause();
             });
             shortVid.play()
-              .then(() => showToast("Воспроизведение"))
-              .catch(() => showToast("Нажмите ещё раз для запуска"));
+              .then(() => showToast("Воспроизведение со звуком"))
+              .catch(() => {
+                shortVid.muted = true;
+                shortVid.play().catch(() => showToast("Нажмите ещё раз для запуска"));
+              });
           } else {
             shortVid.dataset.userPaused = "1";
             shortVid.pause();
@@ -3531,9 +3557,10 @@
           }
           state.posts = pruneOldPostsLimit(state.posts);
           for (const p of state.posts) {
-            if (p && p.remoteVideoUrl && !p.videoUrl) {
+            if (!p) continue;
+            if (p.remoteVideoUrl) {
               p.videoUrl = p.remoteVideoUrl;
-            } else if (p && p.videoKey && restoredBlobUrls.has(p.videoKey)) {
+            } else if (p.videoKey && restoredBlobUrls.has(p.videoKey)) {
               p.videoUrl = restoredBlobUrls.get(p.videoKey);
             }
           }
@@ -3665,13 +3692,23 @@
 
         for (const vid of videos) {
           if (vid === bestVideo) {
+            if (userInteractedWithPage) {
+              vid.muted = false;
+              vid.removeAttribute("muted");
+            }
             if (vid.paused && !vid.dataset.userPaused) {
-              vid.play().catch(() => {});
+              vid.play().catch(() => {
+                vid.muted = true;
+                vid.setAttribute("muted", "muted");
+                vid.play().catch(() => {});
+              });
             }
           } else {
             if (!vid.paused) {
               vid.pause();
             }
+            vid.muted = true;
+            vid.setAttribute("muted", "muted");
             // Clear manual pause flag when scrolled out of view so it auto-plays cleanly when scrolled back
             delete vid.dataset.userPaused;
           }
