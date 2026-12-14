@@ -1779,6 +1779,27 @@
         }
       }
 
+      function forceDecodeFrame(vid) {
+        if (!vid) return;
+        const kick = () => {
+          try {
+            if (vid.readyState >= 2 && vid.currentTime === 0) {
+              vid.currentTime = 0.05;
+            }
+          } catch (_) {}
+          if (vid.paused && !vid.dataset.userPaused) {
+            vid.muted = true;
+            vid.play().catch(() => {});
+          }
+        };
+        if (vid.readyState >= 2) {
+          kick();
+        } else {
+          vid.addEventListener("loadeddata", kick, { once: true });
+          vid.addEventListener("canplay", kick, { once: true });
+        }
+      }
+
       function attachVideoUrlToDom(videoKey, url) {
         if (!videoKey || !url) return false;
         let attached = false;
@@ -1791,6 +1812,7 @@
               vid.src = url;
               vid.load();
             }
+            forceDecodeFrame(vid);
             updateActiveScrollVideo();
           }
         });
@@ -2893,6 +2915,9 @@
         });
 
         refreshAllMediaOrientations(container);
+        container.querySelectorAll("video[data-short-vid][src]").forEach((vid) => {
+          forceDecodeFrame(vid);
+        });
         hydratePersistedVideos();
         scheduleScrollVideoCheck();
 
@@ -3814,7 +3839,7 @@
 
         for (const vid of videos) {
           if (vid === bestVideo) {
-            if (vid.paused && !vid.dataset.userPaused) {
+            if (vid.paused && !vid.dataset.userPaused && vid.readyState >= 1) {
               vid.play().catch(() => {
                 if (vid.dataset.soundTouched !== "1") {
                   vid.muted = true;
@@ -3867,8 +3892,7 @@
       document.addEventListener("visibilitychange", () => {
         updateActiveScrollVideo();
       });
-      document.addEventListener("pointerdown", scheduleScrollVideoCheck, { passive: true });
-      document.addEventListener("touchstart", scheduleScrollVideoCheck, { passive: true });
+      // Do not run scroll video check on pointerdown/touchstart so button/video taps aren't interrupted mid-gesture
     })();
   </script>
 </body>
