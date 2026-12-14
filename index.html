@@ -58,6 +58,15 @@
     .follow-btn { background: #fe2c55; color: #fff; border: none; border-radius: 999px; padding: 7px 14px; font-size: 12px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
     .follow-btn.following { background: #262634; color: #d6d6e6; border: 1px solid #3a3a4c; }
 
+    .feed-top-bar { position: absolute; top: 14px; left: 14px; right: 14px; display: flex; align-items: center; justify-content: space-between; z-index: 8; pointer-events: none; }
+    .feed-top-bar > * { pointer-events: auto; }
+    .live-pill { background: rgba(254, 44, 85, 0.88); color: #fff; font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 6px; letter-spacing: 0.4px; cursor: pointer; border: none; }
+    .feed-modes { display: flex; align-items: center; gap: 16px; }
+    .feed-mode-btn { background: transparent; border: none; color: rgba(255,255,255,0.68); font-size: 16px; font-weight: 700; cursor: pointer; position: relative; padding: 4px 2px; text-shadow: 0 1px 4px rgba(0,0,0,0.75); }
+    .feed-mode-btn.active { color: #fff; }
+    .feed-mode-btn.active::after { content: ""; position: absolute; bottom: -4px; left: 15%; right: 15%; height: 2.5px; border-radius: 2px; background: #fff; }
+    .feed-search-btn { width: 36px; height: 36px; border-radius: 50%; background: transparent; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 21px; cursor: pointer; border: none; text-shadow: 0 1px 5px rgba(0,0,0,0.85); }
+
     /* Views */
     .view { display: none; flex: 1; min-height: 0; width: 100%; position: relative; }
     .view.active { display: block; }
@@ -79,7 +88,7 @@
     .liked { color: #fe2c55; }
 
     /* Sound Toggle Button */
-    .sound-btn { position: absolute; top: 16px; right: 16px; width: 38px; height: 38px; border-radius: 50%; background: rgba(0,0,0,0.45); backdrop-filter: blur(4px); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 18px; cursor: pointer; z-index: 6; border: 1px solid rgba(255,255,255,0.15); }
+    .sound-btn { position: absolute; top: 58px; right: 14px; width: 38px; height: 38px; border-radius: 50%; background: rgba(0,0,0,0.45); backdrop-filter: blur(4px); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 18px; cursor: pointer; z-index: 6; border: 1px solid rgba(255,255,255,0.15); }
     
     .heart-anim { position: absolute; font-size: 84px; color: #fe2c55; pointer-events: none; animation: pop 0.7s ease-out forwards; z-index: 10; }
     @keyframes pop { 0% { transform: scale(0.4); opacity: 1; } 50% { transform: scale(1.2); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
@@ -208,6 +217,14 @@
   <div class="app" id="mainApp" style="visibility:hidden;">
     <!-- 1. Home Feed View -->
     <div class="view active" id="view-home">
+      <div class="feed-top-bar">
+        <button class="live-pill" onclick="switchTab('friends')" title="Люди и эфиры">LIVE</button>
+        <div class="feed-modes">
+          <button class="feed-mode-btn" id="modeFollowingBtn" onclick="setFeedMode('following')">Слідкування</button>
+          <button class="feed-mode-btn active" id="modeForYouBtn" onclick="setFeedMode('foryou')">Для тебе</button>
+        </div>
+        <button class="feed-search-btn" onclick="openSearchModal()" title="Поиск">🔍</button>
+      </div>
       <div class="sound-btn" id="globalSoundBtn" onclick="toggleGlobalSound()" title="Звук">🔇</div>
       <div class="feed" id="feed"></div>
     </div>
@@ -769,6 +786,7 @@
       { id: 4, author: "@neon_waves", desc: "Закат на горизонте 🌅 #эстетика #вайб", videoUrl: null, colors: ["#2b1015", "#b91d73", "#f953c6"], likes: 174, views: 174, pinned: false, liked: savedLikedIds.has('4'), isRemote: false, comments: [] }
     ];
 
+    let feedMode = 'foryou';
     let activePostId = null;
     let activeProfileTab = 'my';
     let isMuted = true;
@@ -825,9 +843,32 @@
       }
     }
 
+
+    function setFeedMode(mode) {
+      feedMode = mode;
+      const forYouBtn = document.getElementById('modeForYouBtn');
+      const followingBtn = document.getElementById('modeFollowingBtn');
+      if (forYouBtn) forYouBtn.classList.toggle('active', mode === 'foryou');
+      if (followingBtn) followingBtn.classList.toggle('active', mode === 'following');
+      renderFeed();
+    }
+
+    function getFeedVideos() {
+      if (feedMode === 'following') {
+        const currentHandle = (document.getElementById('displayHandle')?.textContent || '').toLowerCase();
+        const followed = videos.filter(v => {
+          const auth = String(v.author || '').toLowerCase();
+          return followedHandles.has(v.author) || (currentHandle && auth === currentHandle);
+        });
+        return followed.length > 0 ? followed : videos;
+      }
+      return videos;
+    }
+
     function renderFeed() {
       const feed = document.getElementById("feed");
-      feed.innerHTML = videos.map(v => `
+      const listToShow = getFeedVideos();
+      feed.innerHTML = listToShow.map(v => `
         <div class="post" data-id="${v.id}">
           ${v.videoUrl 
             ? `<video src="${v.videoUrl}" loop playsinline ${isMuted ? 'muted' : ''} preload="metadata"></video>`
@@ -1083,6 +1124,7 @@
       saveFollowedHandles();
       renderPeopleList();
       renderSearchResults();
+      if (feedMode === 'following') renderFeed();
     }
 
     function renderPeopleList() {
