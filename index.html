@@ -1162,21 +1162,6 @@
       z-index: 2;
     }
 
-    .short-mute-btn {
-      position: absolute;
-      bottom: 8px;
-      right: 8px;
-      background: rgba(0, 0, 0, 0.72);
-      color: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      border-radius: 999px;
-      padding: 3px 8px;
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-      z-index: 2;
-    }
-
     .media-fallback-note {
       position: absolute;
       inset: 0;
@@ -1699,9 +1684,7 @@
         const handleReady = () => {
           clearVideoBroken(vid);
           if (box) applyAutoOrientation(box, vid);
-          if (vid.paused && !vid.dataset.userPaused) {
-            vid.play().catch(() => {});
-          }
+          updateActiveScrollVideo();
         };
 
         vid.addEventListener("loadedmetadata", handleReady);
@@ -1750,9 +1733,7 @@
               vid.src = url;
               vid.load();
             }
-            if (!vid.dataset.userPaused) {
-              vid.play().catch(() => {});
-            }
+            updateActiveScrollVideo();
           }
         });
         return attached;
@@ -2716,9 +2697,8 @@
             const videoHtml = hasVideoPayload
               ? `<div class="post-video${boxStateClass}" data-video-key="${escapeHtml(post.videoKey || "")}">
                    <span class="short-tag">✦ Короткое видео</span>
-                   <button class="short-mute-btn" type="button" data-toggle-mute="1">🔇 Звук</button>
                    <div class="media-fallback-note">${fallbackText}</div>
-                   <video${resolvedVideoSrc ? ` src="${resolvedVideoSrc}"` : ""} autoplay loop muted playsinline webkit-playsinline preload="metadata" data-short-vid="1" data-video-key="${escapeHtml(post.videoKey || "")}"></video>
+                   <video${resolvedVideoSrc ? ` src="${resolvedVideoSrc}"` : ""} loop muted playsinline webkit-playsinline preload="metadata" data-short-vid="1" data-video-key="${escapeHtml(post.videoKey || "")}"></video>
                  </div>`
               : "";
 
@@ -2807,6 +2787,7 @@
 
         refreshAllMediaOrientations(container);
         hydratePersistedVideos();
+        scheduleScrollVideoCheck();
 
         if (hadFocus && searchInput && isSearch) {
           searchInput.focus({ preventScroll: true });
@@ -3230,27 +3211,14 @@
       });
 
       document.getElementById("feedContainer").addEventListener("click", function (e) {
-        const muteBtn = e.target.closest("[data-toggle-mute]");
-        if (muteBtn) {
-          e.stopPropagation();
-          const wrap = muteBtn.closest(".post-video");
-          const vid = wrap && wrap.querySelector("video");
-          if (vid) {
-            vid.muted = !vid.muted;
-            muteBtn.textContent = vid.muted ? "🔇 Звук" : "🔊 Вкл";
-            if (!vid.muted) {
-              delete vid.dataset.userPaused;
-              vid.play().catch(() => {});
-            }
-          }
-          return;
-        }
-
         const shortVid = e.target.closest("[data-short-vid]");
         if (shortVid) {
           e.stopPropagation();
           if (shortVid.paused) {
             delete shortVid.dataset.userPaused;
+            document.querySelectorAll(".post-video video[data-short-vid]").forEach((other) => {
+              if (other !== shortVid && !other.paused) other.pause();
+            });
             shortVid.play()
               .then(() => showToast("Воспроизведение"))
               .catch(() => showToast("Нажмите ещё раз для запуска"));
@@ -3643,22 +3611,89 @@
         }
       });
 
-      async function ensureAllVideosReady() {
-        await hydratePersistedVideos();
-      }
+      function updateActiveScrollVideo() {
+        const videos = Array.from(document.querySelectorAll(".post-video video[data-short-vid]"));
+        if (!videos.length) return;
 
-      function nudgeFeedVideos() {
-        document.querySelectorAll(".post-video video[data-short-vid]").forEach((vid) => {
+        if (document.hidden) {
+          videos.forEach((v) => {
+            if (!v.paused) v.pause();
+          });
+          return;
+        }
+
+        const vh = window.innerHeight || document.documentElement.clientHeight || 800;
+        const topSafe = 54; // below sticky topbar
+        const bottomSafe = vh - 54; // above bottom nav
+        const viewportCenter = (topSafe + bottomSafe) / 2;
+
+        let bestVideo = null;
+        let bestScore = -Infinity;
+
+        for (const vid of videos) {
           bindVideoElement(vid);
           const key = vid.getAttribute("data-video-key");
           if ((!vid.getAttribute("src") || vid.getAttribute("src") === "") && key && restoredBlobUrls.has(key)) {
             vid.src = restoredBlobUrls.get(key);
             vid.load();
           }
-          if (vid.paused && !vid.dataset.userPaused && vid.getAttribute("src")) {
-            vid.play().catch(() => {});
+
+          const srcAttr = vid.getAttribute("src");
+          if (!srcAttr) {
+            if (!vid.paused) vid.pause();
+            continue;
           }
+
+          const rect = vid.getBoundingClientRect();
+          const h = rect.height || 1;
+          const visibleTop = Math.max(rect.top, topSafe);
+          const visibleBottom = Math.min(rect.bottom, bottomSafe);
+          const visibleHeight = Math.max(0, visibleBottom - visibleTop);
+          const visibleRatio = visibleHeight / h;
+
+          // Video must have at least 45% visible in the scroll area to play
+          if (visibleRatio >= 0.45) {
+            const vidCenter = rect.top + h / 2;
+            const distFromCenter = Math.abs(vidCenter - viewportCenter);
+            const score = visibleRatio * 1000 - distFromCenter;
+            if (score > bestScore) {
+              bestScore = score;
+              bestVideo = vid;
+            }
+          }
+        }
+
+        for (const vid of videos) {
+          if (vid === bestVideo) {
+            if (vid.paused && !vid.dataset.userPaused) {
+              vid.play().catch(() => {});
+            }
+          } else {
+            if (!vid.paused) {
+              vid.pause();
+            }
+            // Clear manual pause flag when scrolled out of view so it auto-plays cleanly when scrolled back
+            delete vid.dataset.userPaused;
+          }
+        }
+      }
+
+      let scrollVideoRaf = null;
+      function scheduleScrollVideoCheck() {
+        if (scrollVideoRaf !== null) return;
+        scrollVideoRaf = requestAnimationFrame(() => {
+          scrollVideoRaf = null;
+          updateActiveScrollVideo();
         });
+      }
+
+      async function ensureAllVideosReady() {
+        await hydratePersistedVideos();
+        updateActiveScrollVideo();
+      }
+
+      function nudgeFeedVideos() {
+        updateActiveScrollVideo();
       }
 
       loadState();
@@ -3673,11 +3708,13 @@
       window.addEventListener("load", nudgeFeedVideos, { once: true });
       window.addEventListener("pageshow", nudgeFeedVideos);
       window.addEventListener("focus", nudgeFeedVideos);
+      window.addEventListener("scroll", scheduleScrollVideoCheck, { passive: true });
+      window.addEventListener("resize", scheduleScrollVideoCheck, { passive: true });
       document.addEventListener("visibilitychange", () => {
-        if (!document.hidden) nudgeFeedVideos();
+        updateActiveScrollVideo();
       });
-      document.addEventListener("pointerdown", nudgeFeedVideos, { passive: true });
-      document.addEventListener("touchstart", nudgeFeedVideos, { passive: true });
+      document.addEventListener("pointerdown", scheduleScrollVideoCheck, { passive: true });
+      document.addEventListener("touchstart", scheduleScrollVideoCheck, { passive: true });
     })();
   </script>
 </body>
