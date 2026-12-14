@@ -756,8 +756,10 @@
       if (!appInitialized) {
         appInitialized = true;
         applyLanguageTexts();
-        renderFeed();
-        renderProfileGrid();
+        const feedEl = document.getElementById("feed");
+        if (feedEl) {
+          feedEl.innerHTML = `<div class="friends-empty-box"><div style="font-size:32px;">⏳</div><div style="font-size:14px; font-weight:700; color:#fff;">Загрузка ленты видео...</div></div>`;
+        }
         requestAnimationFrame(animateAll);
       }
 
@@ -924,9 +926,7 @@
 
     function buildFastVideoSrc(url) {
       if (!url) return '';
-      if (url.startsWith('blob:') || url.startsWith('data:')) return url;
-      if (url.includes('#')) return url;
-      return url + '#t=0.1';
+      return String(url).trim();
     }
 
     function warmUpUpcomingVideos(currentIndex) {
@@ -995,18 +995,20 @@
       const myHandleNorm = normalizeHandle(document.getElementById('displayHandle')?.textContent || '');
       const myEmailPrefixNorm = currentUser && currentUser.email ? normalizeHandle('@' + currentUser.email.split('@')[0]) : '';
 
-      const remoteMapped = (Array.isArray(remoteRows) ? remoteRows : []).map(row => {
-        const authorNorm = normalizeHandle(row.author || '');
+      const remoteMapped = (Array.isArray(remoteRows) ? remoteRows : []).map((row, idx) => {
+        const rawUrl = row.video_url || row.videoUrl || row.url || row.src || "";
+        const rawAuthor = row.author || row.username || row.handle || "@user";
+        const authorNorm = normalizeHandle(rawAuthor);
         const isMine = Boolean(
           (myId && row.user_id && String(row.user_id) === String(myId)) ||
           (myHandleNorm && authorNorm === myHandleNorm) ||
           (myEmailPrefixNorm && authorNorm === myEmailPrefixNorm)
         );
         return {
-          id: row.id,
-          author: row.author || "@user",
-          desc: row.description || "",
-          videoUrl: row.video_url,
+          id: row.id ?? ('remote_' + idx),
+          author: rawAuthor,
+          desc: row.description || row.desc || row.caption || "",
+          videoUrl: rawUrl,
           colors: ["#111", "#fe2c55", "#25f4ee"],
           likes: row.likes || 0,
           views: row.views || 1,
@@ -1017,7 +1019,7 @@
           userId: row.user_id || null,
           comments: Array.isArray(row.comments) ? row.comments : []
         };
-      });
+      }).filter(v => Boolean(v.videoUrl));
 
       const remoteUrls = new Set(remoteMapped.map(v => String(v.videoUrl || '').trim()).filter(Boolean));
       const remoteIds = new Set(remoteMapped.map(v => String(v.id)));
@@ -1049,7 +1051,13 @@
       return combined;
     }
 
+    let lastSupabaseVideosError = '';
+    let lastSupabaseRemoteCount = 0;
+
     async function fetchSupabaseVideos() {
+      lastSupabaseVideosError = '';
+      lastSupabaseRemoteCount = 0;
+
       if (!supabaseClient) {
         videos = mergeAllVideos([]);
         renderFeed();
@@ -1059,15 +1067,27 @@
       }
 
       try {
-        const { data, error } = await supabaseClient
+        let { data, error } = await supabaseClient
           .from('videos')
           .select('*')
           .order('created_at', { ascending: false })
           .limit(200);
 
+        // Fallback if table has no created_at column
+        if (error) {
+          const fallbackRes = await supabaseClient
+            .from('videos')
+            .select('*')
+            .limit(200);
+          data = fallbackRes.data;
+          error = fallbackRes.error;
+        }
+
         if (!error && Array.isArray(data)) {
+          lastSupabaseRemoteCount = data.length;
           videos = mergeAllVideos(data);
         } else {
+          lastSupabaseVideosError = error ? (error.message || 'Ошибка чтения public.videos') : 'Нет ответа от базы';
           console.warn("Videos select warning:", error);
           videos = mergeAllVideos([]);
         }
@@ -1079,6 +1099,7 @@
           renderFriendsFeed();
         }
       } catch (err) {
+        lastSupabaseVideosError = err && err.message ? err.message : 'Сбой сети при загрузке видео';
         console.log("Videos fetch error:", err);
         videos = mergeAllVideos([]);
         renderFeed();
@@ -1250,11 +1271,16 @@
       const feed = document.getElementById("feed");
       const listToShow = getFeedVideos();
       if (!listToShow || listToShow.length === 0) {
+        const errHint = lastSupabaseVideosError
+          ? `<div style="font-size:12px; color:#ff6b86; max-width:300px;">База Supabase: ${lastSupabaseVideosError}</div>`
+          : `<div style="font-size:12px; color:#8c8c9e; max-width:300px;">В таблице public.videos сейчас ${lastSupabaseRemoteCount} записей.</div>`;
         feed.innerHTML = `
           <div class="friends-empty-box">
             <div style="font-size:40px;">🎬</div>
             <div style="font-size:15px; font-weight:700; color:#fff;">${feedMode === 'following' ? 'Нет видео от подписок' : 'Лента пока пуста'}</div>
-            <div style="font-size:13px;">${feedMode === 'following' ? 'Подпишитесь на пользователей или переключитесь на общую ленту.' : 'Нажмите «+», чтобы опубликовать первое видео.'}</div>
+            <div style="font-size:13px;">${feedMode === 'following' ? 'Подпишитесь на пользователей или переключитесь на общую ленту.' : 'Нажмите «+», чтобы опубликовать видео, или обновите ленту.'}</div>
+            ${errHint}
+            <button class="follow-btn" onclick="fetchSupabaseVideos()">Обновить ленту</button>
           </div>
         `;
         return;
@@ -1444,7 +1470,7 @@
         grid.innerHTML = displayVideos.map(v => `
           <div class="grid-item" onclick="openVideoFromProfile('${v.id}')">
             ${v.videoUrl
-              ? `<video src="${v.videoUrl}#t=0.5" muted playsinline preload="metadata"></video>`
+              ? `<video src="${v.videoUrl}" muted playsinline preload="metadata"></video>`
               : `<div class="grid-thumb" style="background: linear-gradient(135deg, ${v.colors[0]}, ${v.colors[1]}, ${v.colors[2]}); display:flex; align-items:center; justify-content:center; padding:8px; text-align:center; font-size:11px; color:#fff; font-weight:600;">${v.desc.slice(0, 35)}</div>`
             }
             ${v.pinned && activeProfileTab === 'my' ? `<div class="pin-badge">Закріплено</div>` : ""}
@@ -1934,7 +1960,7 @@
         gridEl.innerHTML = userVideos.map(v => `
           <div class="grid-item" onclick="closeFriendProfile(); openVideoFromProfile('${v.id}')">
             ${v.videoUrl
-              ? `<video src="${v.videoUrl}#t=0.5" muted playsinline preload="metadata"></video>`
+              ? `<video src="${v.videoUrl}" muted playsinline preload="metadata"></video>`
               : `<div class="grid-thumb" style="background: linear-gradient(135deg, ${v.colors[0]}, ${v.colors[1]}, ${v.colors[2]}); display:flex; align-items:center; justify-content:center; padding:8px; text-align:center; font-size:11px; color:#fff; font-weight:600;">${v.desc.slice(0, 35)}</div>`
             }
             <div class="views-badge">▷ ${v.views || v.likes}</div>
