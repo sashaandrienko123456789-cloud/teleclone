@@ -613,7 +613,8 @@
       inset: 0;
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
+      background: #09090b;
       pointer-events: none;
       transition: opacity 0.25s ease;
       z-index: 2;
@@ -1117,9 +1118,25 @@
     // iOS-safe Video Decoding & Scroll Autoplay
     const activeBlobUrls = new Map();
 
+    function saveVideoAspectRatio(vid, videoKey) {
+      try {
+        if (!vid || !vid.videoWidth || !vid.videoHeight) return;
+        const ratio = `${vid.videoWidth} / ${vid.videoHeight}`;
+        const wrapper = vid.closest('.media-wrapper');
+        if (wrapper) {
+          wrapper.style.aspectRatio = ratio;
+          wrapper.style.minHeight = '0px';
+        }
+        if (videoKey) {
+          try { localStorage.setItem(`ratio_${videoKey}`, ratio); } catch (_) {}
+        }
+      } catch (_) {}
+    }
+
     function extractPosterFromVideo(vid, videoKey) {
       try {
         if (!vid || vid.videoWidth === 0 || vid.videoHeight === 0) return;
+        saveVideoAspectRatio(vid, videoKey);
         const canvas = document.createElement('canvas');
         canvas.width = vid.videoWidth;
         canvas.height = vid.videoHeight;
@@ -1159,6 +1176,9 @@
       const posterOverlay = wrapper ? wrapper.querySelector('.video-poster-overlay') : null;
       const playBadge = wrapper ? wrapper.querySelector('.js-play-toggle') : null;
 
+      vid.addEventListener('loadedmetadata', () => {
+        saveVideoAspectRatio(vid, vid.dataset.videoKey);
+      });
       vid.addEventListener('loadeddata', () => {
         clearVideoBroken(vid);
         extractPosterFromVideo(vid, vid.dataset.videoKey);
@@ -1879,13 +1899,15 @@
       feedListEl.innerHTML = visible.map((post) => {
         const videoKey = `vid_${post.id}`;
         const cachedPoster = localStorage.getItem(`poster_${videoKey}`) || '';
+        const cachedRatio = localStorage.getItem(`ratio_${videoKey}`) || '';
+        const wrapperStyle = cachedRatio ? ` style="aspect-ratio: ${escapeHtml(cachedRatio)}; min-height: 0px;"` : '';
         const isLiked = likedSet.has(String(post.id));
         const comments = Array.isArray(post.comments) ? post.comments : [];
 
         let mediaHtml = '';
         if (post.media_type === 'video' && post.media_url) {
           mediaHtml = `
-            <div class="media-wrapper">
+            <div class="media-wrapper"${wrapperStyle}>
               ${cachedPoster ? `<img class="video-poster-overlay" src="${cachedPoster}" alt="" />` : `<img class="video-poster-overlay hidden" data-poster-for="${escapeHtml(videoKey)}" alt="" />`}
               <video data-video-key="${escapeHtml(videoKey)}" muted playsinline webkit-playsinline loop autoplay preload="auto"></video>
               <div class="video-controls-badge">
