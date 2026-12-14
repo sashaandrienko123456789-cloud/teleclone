@@ -1153,7 +1153,6 @@
       const wrapper = vid.closest('.media-wrapper');
       const posterOverlay = wrapper ? wrapper.querySelector('.video-poster-overlay') : null;
       const playBadge = wrapper ? wrapper.querySelector('.js-play-toggle') : null;
-      const muteBadge = wrapper ? wrapper.querySelector('.js-mute-toggle') : null;
 
       vid.addEventListener('loadeddata', () => {
         clearVideoBroken(vid);
@@ -1184,14 +1183,6 @@
         });
       }
 
-      if (muteBadge) {
-        muteBadge.addEventListener('click', (e) => {
-          e.stopPropagation();
-          vid.muted = !vid.muted;
-          muteBadge.textContent = vid.muted ? '🔇' : '🔊';
-        });
-      }
-
       vid.addEventListener('click', () => {
         if (vid.paused) {
           delete vid.dataset.userPaused;
@@ -1212,17 +1203,23 @@
       vid.muted = true;
       vid.defaultMuted = true;
       vid.playsInline = true;
+      vid.autoplay = true;
+      vid.preload = 'auto';
       vid.setAttribute('muted', '');
       vid.setAttribute('playsinline', '');
       vid.setAttribute('webkit-playsinline', '');
+      vid.setAttribute('autoplay', '');
 
       const paintFrame = () => {
         try {
-          if (vid.readyState >= 1 && vid.currentTime < 0.05) {
+          if (vid.readyState >= 1 && vid.currentTime < 0.01) {
             const targetTime = (Number.isFinite(vid.duration) && vid.duration > 0)
-              ? Math.min(0.05, Math.max(0, vid.duration - 0.01))
-              : 0.05;
+              ? Math.min(0.01, Math.max(0, vid.duration - 0.005))
+              : 0.01;
             vid.currentTime = targetTime;
+          }
+          if (vid.paused && !vid.dataset.userPaused && vid.getAttribute('src')) {
+            vid.play().catch(() => {});
           }
         } catch (_) {}
       };
@@ -1231,6 +1228,7 @@
         paintFrame();
       } else {
         vid.addEventListener('loadedmetadata', paintFrame, { signal: controller.signal });
+        vid.addEventListener('canplay', paintFrame, { signal: controller.signal });
         vid.addEventListener('loadeddata', () => {
           controller.abort();
           paintFrame();
@@ -1847,10 +1845,9 @@
           mediaHtml = `
             <div class="media-wrapper">
               ${cachedPoster ? `<img class="video-poster-overlay" src="${cachedPoster}" alt="" />` : `<img class="video-poster-overlay hidden" alt="" />`}
-              <video data-video-key="${escapeHtml(videoKey)}" muted playsinline webkit-playsinline loop preload="metadata"></video>
+              <video data-video-key="${escapeHtml(videoKey)}" muted playsinline webkit-playsinline loop autoplay preload="auto"></video>
               <div class="video-controls-badge">
                 <button type="button" class="badge-btn js-play-toggle">▶</button>
-                <button type="button" class="badge-btn js-mute-toggle">🔇</button>
               </div>
               <div class="video-broken-fallback">
                 <span>Видео недоступно</span>
@@ -2119,10 +2116,24 @@
       if (form) handleCommentSubmit(e, form.getAttribute('data-post-id'));
     });
 
+    function kickAllVideosNow() {
+      document.querySelectorAll('video[data-video-key]').forEach((vid) => {
+        bindVideoElement(vid);
+        forceDecodeFrame(vid);
+      });
+      updateActiveScrollVideo();
+    }
+
+    window.addEventListener('pageshow', () => setTimeout(kickAllVideosNow, 50));
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) setTimeout(kickAllVideosNow, 50);
+    });
+
     (async function init() {
       loadSession();
       await fetchPosts();
       syncAppUi();
+      setTimeout(kickAllVideosNow, 80);
     })();
   </script>
 </body>
