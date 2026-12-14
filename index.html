@@ -43,6 +43,21 @@
     .search-card-desc { font-size: 13px; color: #eee; margin-top: 3px; line-height: 1.35; }
     .search-card-meta { font-size: 11px; color: #8c8c9e; margin-top: 4px; }
 
+    .top-search-btn { width: 36px; height: 36px; border-radius: 50%; background: rgba(0,0,0,0.45); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 16px; cursor: pointer; backdrop-filter: blur(4px); border: none; }
+    .search-modal { position: absolute; inset: 0; background: #0b0b0f; color: #fff; z-index: 35; display: none; flex-direction: column; overflow: hidden; }
+    .search-modal.open { display: flex; }
+    .search-modal-head { padding: 12px 14px; border-bottom: 1px solid #222; display: flex; gap: 8px; align-items: center; background: #111116; }
+    .search-close-link { background: transparent; border: none; color: #ff6b86; font-size: 13px; font-weight: 700; cursor: pointer; padding: 6px 4px; }
+    .people-list { padding: 12px 14px 24px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+    .person-card { background: #15151c; border: 1px solid #262632; border-radius: 14px; padding: 12px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .person-main { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .person-ava { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #fe2c55, #25f4ee); color: #fff; font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .person-name { font-size: 14px; font-weight: 700; color: #fff; }
+    .person-handle { font-size: 12px; color: #9c9cb0; }
+    .person-sub { font-size: 11px; color: #7a7a8e; margin-top: 2px; }
+    .follow-btn { background: #fe2c55; color: #fff; border: none; border-radius: 999px; padding: 7px 14px; font-size: 12px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
+    .follow-btn.following { background: #262634; color: #d6d6e6; border: 1px solid #3a3a4c; }
+
     /* Views */
     .view { display: none; flex: 1; min-height: 0; width: 100%; position: relative; }
     .view.active { display: block; }
@@ -197,22 +212,12 @@
       <div class="feed" id="feed"></div>
     </div>
 
-    <!-- Search View -->
-    <div class="view" id="view-search" style="background:#09090c; overflow-y:auto;">
+    <!-- 2. Friends & People View -->
+    <div class="view" id="view-friends" style="background:#09090c; overflow-y:auto;">
       <div class="search-bar-wrap">
-        <input type="search" class="search-input" id="searchInput" placeholder="Поиск по автору, описанию или #тегам..." oninput="renderSearchResults()" />
-        <button class="search-clear-btn" onclick="clearSearch()">Очистить</button>
+        <input type="search" class="search-input" id="peopleFilterInput" placeholder="Найти людей или авторов (@ник, имя)..." oninput="renderPeopleList()" />
       </div>
-      <div class="search-results-list" id="searchResultsList"></div>
-    </div>
-
-    <!-- 2. Friends View -->
-    <div class="view" id="view-friends">
-      <div class="placeholder-view">
-        <div style="font-size:48px;">👥</div>
-        <h3 style="color:#fff;">Друзья</h3>
-        <p>Подпишитесь на авторов, чтобы видеть их новые видео здесь.</p>
-      </div>
+      <div class="people-list" id="peopleList"></div>
     </div>
 
     <!-- 3. Inbox View -->
@@ -229,8 +234,8 @@
       <div class="profile-banner" id="profileBanner">
         <button class="banner-btn" onclick="openEditProfileModal('nick')" title="Изменить ник, статус и аватарку">✏️</button>
         <div class="banner-right">
+          <button class="top-search-btn" onclick="openSearchModal()" title="Поиск">🔍</button>
           <button class="banner-btn" onclick="openSettingsModal()" title="Настройки">⚙️</button>
-          <button class="banner-btn" onclick="signOutEmail()" title="Выйти из аккаунта">🚪</button>
         </div>
       </div>
 
@@ -259,7 +264,6 @@
         <div class="action-pills">
           <button class="pill" onclick="openEditProfileModal('nick')">✏️ Ник / Статус / Аватар</button>
           <button class="pill" onclick="openSettingsModal()">⚙️ Настройки</button>
-          <button class="pill" onclick="signOutEmail()">🚪 Выйти</button>
         </div>
       </div>
 
@@ -280,10 +284,6 @@
       <div class="nav-btn" data-tab="friends" onclick="switchTab('friends')">
         <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
         <span>Друзі</span>
-      </div>
-      <div class="nav-btn" data-tab="search" onclick="switchTab('search')">
-        <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
-        <span>Пошук</span>
       </div>
       <div class="plus-btn" onclick="openUpload()">+</div>
       <div class="nav-btn" data-tab="inbox" onclick="switchTab('inbox')">
@@ -364,6 +364,15 @@
         <button class="pill" onclick="closeModal('settingsModal'); setAuthMode('reset'); showAuthScreen('reset');">🔑 Сбросить пароль через Email</button>
         <button class="pill" onclick="closeModal('settingsModal'); signOutEmail();">🚪 Выйти из аккаунта</button>
       </div>
+    </div>
+
+    <!-- Top-Right TikTok-Style Search Modal -->
+    <div class="search-modal" id="searchModal">
+      <div class="search-modal-head">
+        <input type="search" class="search-input" id="searchInput" placeholder="Поиск видео и людей..." oninput="renderSearchResults()" />
+        <button class="search-close-link" onclick="closeSearchModal()">Закрыть</button>
+      </div>
+      <div class="search-results-list" id="searchResultsList" style="overflow-y:auto; flex:1;"></div>
     </div>
 
     <!-- Upload Video Modal -->
@@ -608,6 +617,7 @@
         appInitialized = true;
         renderFeed();
         renderProfileGrid();
+        renderPeopleList();
         requestAnimationFrame(animateAll);
         fetchSupabaseVideos();
       }
@@ -1026,6 +1036,118 @@
       }
     }
 
+
+    const followedHandles = new Set(JSON.parse(localStorage.getItem('tt_followed_handles') || '["@neon_waves"]'));
+
+    function saveFollowedHandles() {
+      localStorage.setItem('tt_followed_handles', JSON.stringify([...followedHandles]));
+    }
+
+    function getPeopleDirectory() {
+      const baseUsers = [
+        { handle: "@neon_waves", name: "Neon Waves", role: "Музыка и ночной вайб", initials: "NW" },
+        { handle: "@cyber_pulse", name: "Cyber Pulse", role: "Стримы и технологии", initials: "CP" },
+        { handle: "@kharkiv_ua__", name: "Kharkiv.ua", role: "Город и жизнь", initials: "KH" },
+        { handle: "@sunset_vibe", name: "Sunset Vibe", role: "Закаты и эстетика", initials: "SV" },
+        { handle: "@street_beat", name: "Street Beat", role: "Танцы и ритм", initials: "SB" }
+      ];
+
+      const map = new Map();
+      baseUsers.forEach(u => map.set(u.handle.toLowerCase(), { ...u }));
+
+      videos.forEach(v => {
+        const h = (v.author || "").trim();
+        if (!h) return;
+        const key = h.toLowerCase();
+        if (!map.has(key)) {
+          const clean = h.replace(/^@/, "");
+          map.set(key, {
+            handle: h.startsWith("@") ? h : "@" + h,
+            name: clean || "Автор",
+            role: "Автор видео в ленте",
+            initials: (clean.slice(0, 2) || "US").toUpperCase()
+          });
+        }
+      });
+
+      return [...map.values()];
+    }
+
+    function toggleFollowUser(handle) {
+      if (!handle) return;
+      if (followedHandles.has(handle)) {
+        followedHandles.delete(handle);
+      } else {
+        followedHandles.add(handle);
+      }
+      saveFollowedHandles();
+      renderPeopleList();
+      renderSearchResults();
+    }
+
+    function renderPeopleList() {
+      const container = document.getElementById("peopleList");
+      if (!container) return;
+      const filterEl = document.getElementById("peopleFilterInput");
+      const q = (filterEl ? filterEl.value : "").trim().toLowerCase();
+
+      const people = getPeopleDirectory().filter(p =>
+        !q ||
+        p.name.toLowerCase().includes(q) ||
+        p.handle.toLowerCase().includes(q) ||
+        p.role.toLowerCase().includes(q)
+      );
+
+      if (people.length === 0) {
+        container.innerHTML = `<div style="text-align:center; color:#888; padding:32px 12px; font-size:13px;">Люди не найдены</div>`;
+        return;
+      }
+
+      container.innerHTML = people.map(p => {
+        const isSub = followedHandles.has(p.handle);
+        return `
+          <div class="person-card">
+            <div class="person-main" onclick="filterVideosByAuthor('${p.handle}')">
+              <div class="person-ava">${p.initials}</div>
+              <div style="min-width:0;">
+                <div class="person-name">${p.name}</div>
+                <div class="person-handle">${p.handle}</div>
+                <div class="person-sub">${p.role}</div>
+              </div>
+            </div>
+            <button class="follow-btn ${isSub ? 'following' : ''}" onclick="toggleFollowUser('${p.handle}')">
+              ${isSub ? 'Подписан' : 'Подписаться'}
+            </button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function filterVideosByAuthor(handle) {
+      openSearchModal();
+      const sInp = document.getElementById("searchInput");
+      if (sInp) {
+        sInp.value = handle;
+      }
+      renderSearchResults();
+    }
+
+    function openSearchModal() {
+      const modal = document.getElementById("searchModal");
+      if (!modal) return;
+      modal.classList.add("open");
+      renderSearchResults();
+      setTimeout(() => {
+        const inp = document.getElementById("searchInput");
+        if (inp) inp.focus();
+      }, 60);
+    }
+
+    function closeSearchModal() {
+      const modal = document.getElementById("searchModal");
+      if (modal) modal.classList.remove("open");
+    }
+
     function clearSearch() {
       const inp = document.getElementById('searchInput');
       if (inp) {
@@ -1041,20 +1163,45 @@
       if (!listEl || !inp) return;
 
       const q = inp.value.trim().toLowerCase();
-      const matched = q
+      const matchedPeople = getPeopleDirectory().filter(p =>
+        !q ||
+        p.name.toLowerCase().includes(q) ||
+        p.handle.toLowerCase().includes(q) ||
+        p.role.toLowerCase().includes(q)
+      );
+
+      const matchedVideos = q
         ? videos.filter(v =>
             String(v.author || '').toLowerCase().includes(q) ||
             String(v.desc || '').toLowerCase().includes(q)
           )
         : videos;
 
-      if (matched.length === 0) {
+      if (matchedPeople.length === 0 && matchedVideos.length === 0) {
         listEl.innerHTML = `<div style="text-align:center; color:#888; padding:32px 12px; font-size:13px;">Ничего не найдено по запросу «${q}»</div>`;
         return;
       }
 
-      listEl.innerHTML = matched.map(v => `
-        <div class="search-card" onclick="openVideoFromProfile('${v.id}')">
+      const peopleHtml = matchedPeople.slice(0, 5).map(p => {
+        const isSub = followedHandles.has(p.handle);
+        return `
+          <div class="person-card">
+            <div class="person-main" onclick="closeSearchModal(); switchTab('friends');">
+              <div class="person-ava">${p.initials}</div>
+              <div>
+                <div class="person-name">${p.name}</div>
+                <div class="person-handle">${p.handle}</div>
+              </div>
+            </div>
+            <button class="follow-btn ${isSub ? 'following' : ''}" onclick="toggleFollowUser('${p.handle}')">
+              ${isSub ? 'Подписан' : 'Подписаться'}
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      const videosHtml = matchedVideos.map(v => `
+        <div class="search-card" onclick="closeSearchModal(); openVideoFromProfile('${v.id}')">
           <div>
             <div class="search-card-author">${v.author}</div>
             <div class="search-card-desc">${v.desc}</div>
@@ -1063,6 +1210,13 @@
           <div style="font-size:18px; color:#aaa;">›</div>
         </div>
       `).join('');
+
+      listEl.innerHTML = `
+        <div style="font-size:12px; font-weight:700; color:#9c9cb0; margin:2px 2px 4px;">Люди</div>
+        ${peopleHtml}
+        <div style="font-size:12px; font-weight:700; color:#9c9cb0; margin:10px 2px 4px;">Видео</div>
+        ${videosHtml}
+      `;
     }
 
     function switchTab(tab) {
@@ -1082,12 +1236,8 @@
       } else {
         navbar.classList.remove("light");
       }
-      if (tab === "search") {
-        renderSearchResults();
-        setTimeout(() => {
-          const sInp = document.getElementById("searchInput");
-          if (sInp) sInp.focus();
-        }, 60);
+      if (tab === "friends") {
+        renderPeopleList();
       }
     }
 
