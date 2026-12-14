@@ -5,844 +5,775 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="theme-color" content="#101010" />
-  <title>Threads</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <meta name="theme-color" content="#000000" />
+  <title>Social Feed App</title>
   <style>
     :root {
-      --bg: #101010;
-      --surface: #181818;
-      --surface-elevated: #222222;
-      --border: #2a2a2a;
-      --text: #f3f5f7;
-      --text-muted: #777777;
-      --danger: #ff3040;
-      --success: #00ba7c;
+      --bg: #000000;
+      --surface: #0d0d0f;
+      --surface-elevated: #16161a;
+      --border: #222226;
+      --text: #f5f5f7;
+      --text-muted: #8e8e93;
+      --accent: #0a84ff;
+      --danger: #ff453a;
+      --success: #30d158;
+      --radius: 16px;
       --safe-top: env(safe-area-inset-top, 0px);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
     }
 
     * {
       box-sizing: border-box;
+      margin: 0;
+      padding: 0;
       -webkit-tap-highlight-color: transparent;
     }
 
     html, body {
-      margin: 0;
-      padding: 0;
       background-color: var(--bg);
       color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       font-size: 15px;
-      line-height: 1.4;
-      overscroll-behavior-y: contain;
-    }
-
-    .app {
-      max-width: 600px;
-      margin: 0 auto;
-      min-height: 100dvh;
-      padding-bottom: calc(88px + var(--safe-bottom));
-      position: relative;
+      line-height: 1.45;
+      overflow-x: hidden;
+      min-height: 100vh;
     }
 
     /* Header */
-    .header {
+    .app-header {
       position: sticky;
       top: 0;
       z-index: 50;
+      background: rgba(0, 0, 0, 0.82);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+      padding: calc(var(--safe-top) + 10px) 16px 10px;
+    }
+
+    .header-inner {
+      max-width: 600px;
+      margin: 0 auto;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: calc(10px + var(--safe-top)) 16px 10px;
-      background: rgba(16, 16, 16, 0.88);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+      gap: 12px;
+    }
+
+    .brand {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
 
     .icon-btn {
-      background: none;
-      border: none;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
       color: var(--text);
-      padding: 8px;
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 13px;
+      font-weight: 600;
       cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 50%;
-    }
-    .icon-btn:active {
-      transform: scale(0.92);
-      background: rgba(255, 255, 255, 0.08);
-    }
-
-    .brand-logo {
-      display: flex;
+      display: inline-flex;
       align-items: center;
       gap: 6px;
-      font-weight: 700;
-      font-size: 21px;
-      letter-spacing: -0.5px;
-      cursor: pointer;
-      user-select: none;
+      transition: transform 0.12s ease, background 0.15s ease;
     }
 
-    /* Search */
-    .search-wrap {
-      padding: 0 16px 12px;
-      display: none;
-    }
-    .search-wrap.active {
-      display: block;
-    }
-    .search-input {
-      width: 100%;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 11px 14px;
-      color: var(--text);
-      font-size: 15px;
-      outline: none;
+    .icon-btn:active {
+      transform: scale(0.96);
     }
 
-    /* Toast */
-    .toast {
+    .icon-btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    /* Feed Container */
+    .feed-container {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 12px 12px calc(var(--safe-bottom) + 84px);
+    }
+
+    /* Toast Banner */
+    .status-toast {
       position: fixed;
-      top: calc(58px + var(--safe-top));
+      top: calc(var(--safe-top) + 62px);
       left: 50%;
-      transform: translateX(-50%) translateY(-20px);
+      transform: translateX(-50%) translateY(-16px);
       background: var(--surface-elevated);
       border: 1px solid var(--border);
       color: var(--text);
       padding: 8px 16px;
       border-radius: 999px;
       font-size: 13px;
-      font-weight: 500;
+      font-weight: 600;
+      z-index: 100;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.2s, transform 0.2s;
-      z-index: 120;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.6);
     }
-    .toast.show {
+
+    .status-toast.visible {
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
 
-    /* Post Card */
-    .feed {
+    /* Composer Card */
+    .composer-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .composer-top {
       display: flex;
-      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 10px;
     }
 
-    .post {
-      display: grid;
-      grid-template-columns: 42px 1fr;
-      gap: 12px;
-      padding: 14px 16px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .post-left {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
-
-    .avatar-wrap {
-      position: relative;
-      width: 38px;
-      height: 38px;
-    }
-
-    .avatar {
-      width: 38px;
-      height: 38px;
-      border-radius: 50%;
-      object-fit: cover;
-      background: #262626;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-    }
-
-    .follow-badge {
-      position: absolute;
-      right: -3px;
-      bottom: -3px;
-      width: 17px;
-      height: 17px;
-      border-radius: 50%;
-      background: #ffffff;
-      color: #101010;
-      border: 2px solid var(--bg);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 12px;
-      font-weight: 800;
-      line-height: 1;
-    }
-
-    .thread-line {
-      width: 2px;
+    .composer-input-wrap {
       flex: 1;
-      background: var(--border);
-      margin-top: 8px;
-      border-radius: 2px;
-      min-height: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
 
-    .post-right {
-      min-width: 0;
+    .author-input {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 11px;
+      color: var(--text);
+      font-size: 13px;
+      width: 100%;
+      outline: none;
+    }
+
+    .post-textarea {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 15px;
+      resize: none;
+      width: 100%;
+      min-height: 56px;
+      outline: none;
+      font-family: inherit;
+    }
+
+    .preview-box {
+      position: relative;
+      margin-top: 8px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #050507;
+      border: 1px solid var(--border);
+      display: none;
+    }
+
+    .preview-box.active {
+      display: block;
+    }
+
+    .preview-box video, .preview-box img {
+      width: 100%;
+      max-height: 300px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .remove-media-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: rgba(0,0,0,0.75);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 50%;
+      width: 28px;
+      height: 28px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .composer-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      margin-top: 8px;
+    }
+
+    .attach-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 5px 8px;
+      border-radius: 8px;
+    }
+
+    .attach-label:hover {
+      background: rgba(10, 132, 255, 0.12);
+    }
+
+    /* Post Card */
+    .post-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 14px;
+      transition: border-color 0.2s ease;
     }
 
     .post-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 4px;
+      margin-bottom: 10px;
     }
 
-    .post-meta {
+    .post-user {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 10px;
+    }
+
+    .avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #1c1c24, #2c2c38);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+
+    .user-meta {
+      display: flex;
+      flex-direction: column;
     }
 
     .username {
-      font-weight: 600;
-      font-size: 15px;
+      font-weight: 700;
+      font-size: 14px;
       color: var(--text);
     }
 
-    .time {
+    .timestamp {
+      font-size: 12px;
       color: var(--text-muted);
-      font-size: 14px;
-    }
-
-    .more-btn {
-      background: none;
-      border: none;
-      color: var(--text-muted);
-      cursor: pointer;
-      padding: 4px;
     }
 
     .post-text {
-      white-space: pre-wrap;
-      word-break: break-word;
-      margin: 0 0 10px;
       font-size: 15px;
       color: var(--text);
-    }
-
-    /* Media Container with Canvas Frame Buffer (prevents video disappearing on iOS) */
-    .media-box {
-      position: relative;
-      border-radius: 14px;
-      overflow: hidden;
-      border: 1px solid var(--border);
-      background: #161616;
       margin-bottom: 10px;
-      min-height: 210px;
+      white-space: pre-wrap;
+      word-break: break-word;
     }
 
-    .media-box img.post-photo {
-      display: block;
+    /* Video Wrapper - Prevents black screen on iOS */
+    .media-wrapper {
+      position: relative;
       width: 100%;
-      max-height: 460px;
-      object-fit: cover;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #111115;
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+      aspect-ratio: 16 / 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
-    .video-frame-canvas {
+    .media-wrapper video,
+    .media-wrapper img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      background: #111115;
+    }
+
+    .video-poster-overlay {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
       object-fit: cover;
-      z-index: 1;
       pointer-events: none;
-      background: #161616;
-    }
-
-    .media-box video {
-      position: relative;
+      transition: opacity 0.25s ease;
       z-index: 2;
-      display: block;
-      width: 100%;
-      max-height: 460px;
-      object-fit: cover;
-      background: transparent;
-      transform: translateZ(0);
-      -webkit-transform: translateZ(0);
     }
 
-    .mute-toggle {
+    .video-poster-overlay.hidden {
+      opacity: 0;
+    }
+
+    .video-controls-badge {
       position: absolute;
-      right: 10px;
       bottom: 10px;
+      right: 10px;
       z-index: 4;
-      width: 30px;
-      height: 30px;
-      border-radius: 50%;
-      background: rgba(20, 20, 20, 0.8);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      color: #fff;
       display: flex;
-      align-items: center;
-      justify-content: center;
+      gap: 6px;
+    }
+
+    .badge-btn {
+      background: rgba(0, 0, 0, 0.68);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
       cursor: pointer;
     }
 
-    /* Actions */
-    .actions {
+    .video-broken-fallback {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      background: #141418;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: var(--text-muted);
+      font-size: 13px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .video-broken-fallback.active {
+      display: flex;
+    }
+
+    /* Post Actions */
+    .post-actions {
       display: flex;
       align-items: center;
-      gap: 18px;
-      margin-top: 4px;
+      gap: 16px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255,255,255,0.05);
     }
 
     .action-btn {
-      background: none;
+      background: transparent;
       border: none;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 600;
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      padding: 4px 0;
+      gap: 6px;
       cursor: pointer;
-      font-size: 13px;
-      color: #d4d4d4;
+      padding: 6px 4px;
+      transition: color 0.15s ease;
     }
-    .action-btn:active {
-      transform: scale(0.9);
+
+    .action-btn:hover {
+      color: var(--text);
     }
+
     .action-btn.liked {
       color: var(--danger);
     }
-    .action-btn.liked svg {
-      fill: var(--danger);
-      stroke: var(--danger);
-    }
-    .action-btn.reposted {
-      color: var(--success);
-    }
 
-    /* Floating Bottom Nav */
-    .bottom-nav-wrap {
-      position: fixed;
-      bottom: calc(12px + var(--safe-bottom));
-      left: 0;
-      right: 0;
-      display: flex;
-      justify-content: center;
-      z-index: 90;
-      pointer-events: none;
-      padding: 0 14px;
-    }
-
-    .bottom-nav {
-      pointer-events: auto;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      width: 100%;
-      max-width: 440px;
-      background: rgba(26, 26, 26, 0.92);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 26px;
-      padding: 6px 10px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
-    }
-
-    .nav-item {
-      position: relative;
-      flex: 1;
-      height: 44px;
-      border-radius: 18px;
-      border: none;
-      background: transparent;
-      color: var(--text-muted);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-    }
-
-    .nav-item.active {
-      color: var(--text);
-    }
-
-    .nav-item.create-pill {
-      background: rgba(255, 255, 255, 0.09);
-      color: var(--text);
-    }
-
-    .nav-badge {
-      position: absolute;
-      top: 9px;
-      right: calc(50% - 17px);
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--text);
-    }
-
-    /* Modals */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.75);
-      backdrop-filter: blur(6px);
-      z-index: 100;
-      display: none;
-      align-items: flex-end;
-      justify-content: center;
-    }
-    .modal-backdrop.open {
-      display: flex;
-    }
-
-    .modal-sheet {
-      width: 100%;
-      max-width: 600px;
-      background: var(--surface);
-      border-top-left-radius: 22px;
-      border-top-right-radius: 22px;
-      border: 1px solid var(--border);
-      padding: 16px 16px calc(20px + var(--safe-bottom));
-      max-height: 88dvh;
-      overflow-y: auto;
-    }
-
-    .modal-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding-bottom: 12px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 14px;
-    }
-
-    .modal-title {
-      font-weight: 700;
-      font-size: 16px;
-    }
-
-    .btn-text {
-      background: none;
-      border: none;
-      color: var(--text);
-      font-size: 15px;
-      cursor: pointer;
-    }
-
-    .btn-primary {
-      background: #ffffff;
-      color: #101010;
-      border: none;
-      border-radius: 999px;
-      padding: 8px 18px;
-      font-weight: 700;
-      font-size: 14px;
-      cursor: pointer;
-    }
-    .btn-primary:disabled {
-      opacity: 0.45;
-    }
-
-    .compose-input {
-      width: 100%;
-      min-height: 110px;
-      background: transparent;
-      border: none;
-      color: var(--text);
-      font-family: inherit;
-      font-size: 15px;
-      resize: none;
-      outline: none;
-    }
-
-    .compose-tools {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-top: 12px;
-      padding-top: 12px;
-      border-top: 1px solid var(--border);
-    }
-
-    .preview-wrap {
-      position: relative;
+    /* Comments Section */
+    .comments-box {
       margin-top: 10px;
-      border-radius: 12px;
-      overflow: hidden;
-      border: 1px solid var(--border);
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
       display: none;
     }
-    .preview-wrap img, .preview-wrap video {
-      width: 100%;
-      max-height: 260px;
-      object-fit: cover;
+
+    .comments-box.open {
       display: block;
-    }
-    .remove-media {
-      position: absolute;
-      top: 8px;
-      right: 8px;
-      background: rgba(0, 0, 0, 0.75);
-      color: #fff;
-      border: none;
-      border-radius: 50%;
-      width: 28px;
-      height: 28px;
-      cursor: pointer;
     }
 
     .comment-item {
-      padding: 10px 0;
-      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
     }
+
     .comment-author {
-      font-weight: 600;
-      font-size: 14px;
-      margin-bottom: 2px;
+      font-weight: 700;
+      margin-right: 6px;
     }
-    .comment-body {
-      font-size: 14px;
-      color: #e4e4e4;
-    }
+
     .comment-form {
       display: flex;
       gap: 8px;
-      margin-top: 12px;
+      margin-top: 8px;
     }
+
     .comment-input {
       flex: 1;
-      background: var(--bg);
+      background: var(--surface-elevated);
       border: 1px solid var(--border);
       border-radius: 999px;
-      padding: 10px 14px;
+      padding: 7px 13px;
       color: var(--text);
+      font-size: 13px;
       outline: none;
+    }
+
+    /* Skeleton Loader */
+    .skeleton {
+      background: linear-gradient(90deg, #121215 25%, #1c1c21 50%, #121215 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite;
+      border-radius: var(--radius);
+      height: 180px;
+      margin-bottom: 14px;
+    }
+
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
     }
   </style>
 </head>
 <body>
-  <div class="app">
-    <header class="header">
-      <button class="icon-btn" id="menuBtn" aria-label="Меню">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-          <line x1="4" y1="9" x2="20" y2="9"></line>
-          <line x1="4" y1="15" x2="14" y2="15"></line>
-        </svg>
-      </button>
 
-      <div class="brand-logo" id="refreshLogo" title="Обновить ленту">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M19 12c0-4.4-3.1-7-7-7-4.4 0-7 3.1-7 7s2.6 7 7 7c2.6 0 4.8-1.1 6-3"/>
-          <path d="M15.5 11.5c0-2-1.4-3.2-3.3-3.2-2 0-3.4 1.4-3.4 3.4 0 1.9 1.3 3.2 3.2 3.2 1.8 0 3.2-1.1 3.5-3.4v1.8c0 1.2.8 1.9 1.8 1.9 1.2 0 2.2-1.1 2.2-3.2"/>
-        </svg>
-        <span>threads</span>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>StreamFeed</span>
       </div>
-
-      <button class="icon-btn" id="searchToggleBtn" aria-label="Поиск">
-        <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="11" cy="11" r="7"></circle>
-          <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
-        </svg>
-      </button>
-    </header>
-
-    <div class="search-wrap" id="searchWrap">
-      <input type="search" class="search-input" id="searchInput" placeholder="Поиск по авторам и публикациям..." />
-    </div>
-
-    <div class="toast" id="toast">Лента обновлена</div>
-
-    <main class="feed" id="feed"></main>
-
-    <div class="bottom-nav-wrap">
-      <nav class="bottom-nav">
-        <button class="nav-item active" data-tab="home" aria-label="Главная">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M12 3.172 3.5 10.25V20a1 1 0 0 0 1 1h5.5v-6h4v6h5.5a1 1 0 0 0 1-1v-9.75L12 3.172z"/>
-          </svg>
+      <div class="header-actions">
+        <button class="icon-btn" id="refreshBtn" title="Обновить ленту">
+          ↻ Обновить
         </button>
-
-        <button class="nav-item" data-tab="direct" aria-label="Сообщения">
-          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round">
-            <path d="M21 3L3 10.5l7.2 2.8L13 20.5 21 3z"/>
-            <line x1="10.2" y1="13.3" x2="21" y2="3"/>
-          </svg>
-          <span class="nav-badge">1</span>
-        </button>
-
-        <button class="nav-item create-pill" id="openComposeBtn" aria-label="Создать ветку">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-            <line x1="12" y1="5" x2="12" y2="19"></line>
-            <line x1="5" y1="12" x2="19" y2="12"></line>
-          </svg>
-        </button>
-
-        <button class="nav-item" data-tab="activity" aria-label="Действия">
-          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
-          </svg>
-        </button>
-
-        <button class="nav-item" data-tab="profile" aria-label="Профиль">
-          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
-            <circle cx="12" cy="8" r="4"></circle>
-            <path d="M5 20c0-3.8 3.1-6.5 7-6.5s7 2.7 7 6.5"></path>
-          </svg>
-        </button>
-      </nav>
-    </div>
-  </div>
-
-  <!-- Compose Modal -->
-  <div class="modal-backdrop" id="composeModal">
-    <div class="modal-sheet">
-      <div class="modal-header">
-        <button class="btn-text" id="closeComposeBtn">Отмена</button>
-        <span class="modal-title">Новая ветка</span>
-        <button class="btn-primary" id="publishBtn">Опубликовать</button>
       </div>
+    </div>
+  </header>
 
-      <div style="display:flex; gap:12px;">
-        <img class="avatar" id="myComposeAvatar" src="https://api.dicebear.com/9.x/avataaars/svg?seed=threadsUser" alt="avatar" />
-        <div style="flex:1;">
-          <div class="username" id="myComposeUsername" style="margin-bottom:4px;">user_threads</div>
-          <textarea class="compose-input" id="composeText" placeholder="Что нового?"></textarea>
+  <div class="status-toast" id="statusToast">Лента обновлена</div>
 
-          <div class="preview-wrap" id="mediaPreviewWrap">
-            <button class="remove-media" id="removeMediaBtn">✕</button>
-            <div id="mediaPreviewContainer"></div>
-          </div>
-
-          <div class="compose-tools">
-            <label style="cursor:pointer; color:var(--text-muted); display:flex; align-items:center; gap:8px;">
-              <input type="file" id="mediaFileInput" accept="image/*,video/*" hidden />
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                <rect x="3" y="3" width="18" height="18" rx="3"></rect>
-                <circle cx="8.5" cy="8.5" r="1.5"></circle>
-                <path d="M21 15l-5-5L5 21"></path>
-              </svg>
-              <span style="font-size:13px;">Фото или видео</span>
-            </label>
-            <span id="uploadStatus" style="font-size:12px; color:var(--text-muted);"></span>
-          </div>
+  <main class="feed-container">
+    <!-- Composer -->
+    <section class="composer-card">
+      <div class="composer-top">
+        <div class="avatar" id="composerAvatar">U</div>
+        <div class="composer-input-wrap">
+          <input type="text" id="authorInput" class="author-input" placeholder="Ваше имя (например, Alex)" maxlength="32" />
+          <textarea id="postContent" class="post-textarea" placeholder="Что нового? Поделитесь мыслями или видео..."></textarea>
         </div>
       </div>
-    </div>
-  </div>
 
-  <!-- Comments Modal -->
-  <div class="modal-backdrop" id="commentsModal">
-    <div class="modal-sheet">
-      <div class="modal-header">
-        <button class="btn-text" id="closeCommentsBtn">Закрыть</button>
-        <span class="modal-title">Ответы</span>
-        <span style="width:48px;"></span>
+      <div class="preview-box" id="mediaPreviewBox">
+        <button type="button" class="remove-media-btn" id="removeMediaBtn">✕</button>
+        <div id="mediaPreviewContent"></div>
       </div>
-      <div id="commentsList"></div>
-      <form class="comment-form" id="commentForm">
-        <input type="text" class="comment-input" id="commentInput" placeholder="Ответить в ветке..." required />
-        <button type="submit" class="btn-primary">Отправить</button>
-      </form>
+
+      <div class="composer-footer">
+        <label class="attach-label">
+          <span>📎 Фото / Видео</span>
+          <input type="file" id="mediaFileInput" accept="video/mp4,video/webm,video/quicktime,image/*" hidden />
+        </label>
+        <button type="button" class="icon-btn primary" id="publishBtn">Опубликовать</button>
+      </div>
+    </section>
+
+    <!-- Posts Feed -->
+    <div id="feedList">
+      <div class="skeleton"></div>
+      <div class="skeleton"></div>
     </div>
-  </div>
+  </main>
 
   <script>
-    // ==========================================
+    // =========================================================================
     // 1. SUPABASE CONFIGURATION
-    // ==========================================
-    const SUPABASE_URL = "https://ikgysyopckdiluxolhty.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_ZCVgo-1WMJqtLQFFWDgWEA_IRP37BOu";
-    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    // =========================================================================
+    const SUPABASE_URL = 'https://ikgysyopckdiluxolhty.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_ZCVgo-1WMJqtLQFFWDgWEA_IRP37BOu';
+    const STORAGE_BUCKET = 'media'; // Имя бакета в Supabase Storage
 
-    let currentUser = JSON.parse(localStorage.getItem("threads_user") || "null");
-    if (!currentUser) {
-      const rand = Math.floor(1000 + Math.random() * 9000);
-      currentUser = {
-        username: `user_${rand}`,
-        avatar: `https://api.dicebear.com/9.x/avataaars/svg?seed=user_${rand}`
-      };
-      localStorage.setItem("threads_user", JSON.stringify(currentUser));
+    const headers = {
+      'apikey': SUPABASE_KEY,
+      'Authorization': `Bearer ${SUPABASE_KEY}`,
+      'Content-Type': 'application/json',
+      'Prefer': 'return=representation'
+    };
+
+    // =========================================================================
+    // 2. INDEXEDDB CACHE FOR BLOB VIDEOS & POSTERS (FIXES BLACK SCREEN ON RELOAD)
+    // =========================================================================
+    const DB_NAME = 'StreamFeedMediaCache';
+    const DB_VERSION = 1;
+    const STORE_NAME = 'videos';
+
+    function openMediaDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME, { keyPath: 'key' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
     }
 
-    document.getElementById("myComposeUsername").textContent = currentUser.username;
-    document.getElementById("myComposeAvatar").src = currentUser.avatar;
-
-    const FALLBACK_POSTS = [
-      {
-        id: "demo-1",
-        username: "brain_test_ru",
-        avatar_url: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&q=80",
-        content: "Тест на мозговую активность.
-Если вы видите мебель - у вас активное правое полушарие. Если собаку - левое. А вы что видите?)",
-        media_url: "https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?w=900&q=80",
-        media_type: "image",
-        likes_count: 13900,
-        comments_count: 4900,
-        reposts_count: 187,
-        created_at: new Date(Date.now() - 3600 * 1000 * 5).toISOString()
-      },
-      {
-        id: "demo-2",
-        username: "sashkakash",
-        avatar_url: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=120&q=80",
-        content: "рейв концерт? нихуя. комбаин в поле хлопок собирает",
-        media_url: "https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=900&q=80",
-        media_type: "image",
-        likes_count: 2450,
-        comments_count: 112,
-        reposts_count: 64,
-        created_at: new Date(Date.now() - 3600 * 1000 * 16).toISOString()
-      },
-      {
-        id: "demo-3",
-        username: "nicochan.neru",
-        avatar_url: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=120&q=80",
-        content: "Ночной вайб без лишних слов ✨",
-        media_url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
-        media_type: "video",
-        likes_count: 842,
-        comments_count: 39,
-        reposts_count: 21,
-        created_at: new Date(Date.now() - 3600 * 1000 * 48).toISOString()
+    async function saveMediaToCache(key, blob, posterDataUrl = '') {
+      try {
+        const db = await openMediaDB();
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put({
+          key,
+          blob,
+          type: blob.type || 'video/mp4',
+          poster: posterDataUrl,
+          updatedAt: Date.now()
+        });
+      } catch (e) {
+        console.warn('IndexedDB save failed:', e);
       }
-    ];
+    }
 
-    let allPosts = [];
-    let likedIds = new Set(JSON.parse(localStorage.getItem("threads_likes") || "[]"));
-    let repostedIds = new Set(JSON.parse(localStorage.getItem("threads_reposts") || "[]"));
-    let activeTab = "home";
-    let activePostIdForComments = null;
-    let selectedFile = null;
+    async function getMediaFromCache(key) {
+      try {
+        const db = await openMediaDB();
+        return new Promise((resolve) => {
+          const tx = db.transaction(STORE_NAME, 'readonly');
+          const req = tx.objectStore(STORE_NAME).get(key);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch (_) {
+        return null;
+      }
+    }
 
     // =========================================================================
-    // 2. ANTI-DISAPPEAR VIDEO ENGINE (CANVAS MIRROR + NO RE-MOUNT ON ACTIONS)
+    // 3. IOS-SAFE VIDEO DECODING & SCROLL AUTOPLAY ENGINE
     // =========================================================================
-    function paintVideoToCanvas(vid) {
+    const activeBlobUrls = new Map();
+
+    function extractPosterFromVideo(vid, videoKey) {
       try {
         if (!vid || vid.videoWidth === 0 || vid.videoHeight === 0) return;
-        const box = vid.closest(".media-box");
-        const canvas = box ? box.querySelector(".video-frame-canvas") : null;
-        if (!canvas) return;
-        if (canvas.width !== vid.videoWidth) canvas.width = vid.videoWidth;
-        if (canvas.height !== vid.videoHeight) canvas.height = vid.videoHeight;
-        const ctx = canvas.getContext("2d");
+        const canvas = document.createElement('canvas');
+        canvas.width = vid.videoWidth;
+        canvas.height = vid.videoHeight;
+        const ctx = canvas.getContext('2d');
         ctx.drawImage(vid, 0, 0, canvas.width, canvas.height);
-      } catch (_) {}
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+
+        const wrapper = vid.closest('.media-wrapper');
+        if (wrapper) {
+          const posterImg = wrapper.querySelector('.video-poster-overlay');
+          if (posterImg && !posterImg.src) {
+            posterImg.src = dataUrl;
+          }
+        }
+        if (videoKey) {
+          localStorage.setItem(`poster_${videoKey}`, dataUrl);
+        }
+      } catch (_) {
+        // CORS tainted canvas fallback ignored safely
+      }
+    }
+
+    function clearVideoBroken(vid) {
+      const wrapper = vid.closest('.media-wrapper');
+      if (!wrapper) return;
+      const fallback = wrapper.querySelector('.video-broken-fallback');
+      if (fallback) fallback.classList.remove('active');
+    }
+
+    function markVideoBroken(vid) {
+      const wrapper = vid.closest('.media-wrapper');
+      if (!wrapper) return;
+      const fallback = wrapper.querySelector('.video-broken-fallback');
+      if (fallback) fallback.classList.add('active');
+    }
+
+    function bindVideoElement(vid) {
+      if (vid.dataset.bound === '1') return;
+      vid.dataset.bound = '1';
+
+      const wrapper = vid.closest('.media-wrapper');
+      const posterOverlay = wrapper ? wrapper.querySelector('.video-poster-overlay') : null;
+      const playBadge = wrapper ? wrapper.querySelector('.js-play-toggle') : null;
+      const muteBadge = wrapper ? wrapper.querySelector('.js-mute-toggle') : null;
+
+      vid.addEventListener('loadeddata', () => {
+        clearVideoBroken(vid);
+        extractPosterFromVideo(vid, vid.dataset.videoKey);
+      });
+
+      vid.addEventListener('seeked', () => {
+        extractPosterFromVideo(vid, vid.dataset.videoKey);
+      });
+
+      vid.addEventListener('playing', () => {
+        if (posterOverlay) posterOverlay.classList.add('hidden');
+        if (playBadge) playBadge.textContent = '❚❚';
+      });
+
+      vid.addEventListener('pause', () => {
+        if (playBadge) playBadge.textContent = '▶';
+      });
+
+      vid.addEventListener('error', () => {
+        if (vid.getAttribute('src')) {
+          markVideoBroken(vid);
+        }
+      });
+
+      if (playBadge) {
+        playBadge.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (vid.paused) {
+            delete vid.dataset.userPaused;
+            vid.play().catch(() => {});
+          } else {
+            vid.dataset.userPaused = 'true';
+            vid.pause();
+          }
+        });
+      }
+
+      if (muteBadge) {
+        muteBadge.addEventListener('click', (e) => {
+          e.stopPropagation();
+          vid.muted = !vid.muted;
+          muteBadge.textContent = vid.muted ? '🔇' : '🔊';
+        });
+      }
+
+      vid.addEventListener('click', () => {
+        if (vid.paused) {
+          delete vid.dataset.userPaused;
+          vid.play().catch(() => {});
+        } else {
+          vid.dataset.userPaused = 'true';
+          vid.pause();
+        }
+      });
     }
 
     function forceDecodeFrame(vid) {
       if (!vid) return;
 
+      if (vid._kickController) vid._kickController.abort();
+      const controller = new AbortController();
+      vid._kickController = controller;
+
+      // КРИТИЧНО ДЛЯ iOS: ставим свойства ДО декодирования
       vid.muted = true;
       vid.defaultMuted = true;
       vid.playsInline = true;
-      vid.setAttribute("muted", "");
-      vid.setAttribute("playsinline", "");
-      vid.setAttribute("webkit-playsinline", "");
+      vid.setAttribute('muted', '');
+      vid.setAttribute('playsinline', '');
+      vid.setAttribute('webkit-playsinline', '');
 
-      if (!vid.dataset.frameListenersBound) {
-        vid.dataset.frameListenersBound = "1";
-
-        const keepFrameAlive = () => paintVideoToCanvas(vid);
-        vid.addEventListener("loadeddata", keepFrameAlive);
-        vid.addEventListener("seeked", keepFrameAlive);
-        vid.addEventListener("timeupdate", keepFrameAlive);
-        vid.addEventListener("pause", keepFrameAlive);
-
-        // Восстановление потока при сбое буфера на мобильных сетях / iOS
-        vid.addEventListener("stalled", () => {
-          paintVideoToCanvas(vid);
-          if (!vid.paused && vid.readyState < 3) {
-            const t = vid.currentTime || 0.05;
-            try { vid.currentTime = t; } catch (_) {}
-          }
-        });
-      }
-
-      const seekFirstFrame = () => {
+      const paintFrame = () => {
         try {
           if (vid.readyState >= 1 && vid.currentTime < 0.05) {
-            vid.currentTime = 0.05;
+            const targetTime = (Number.isFinite(vid.duration) && vid.duration > 0)
+              ? Math.min(0.05, Math.max(0, vid.duration - 0.01))
+              : 0.05;
+            vid.currentTime = targetTime;
           }
-          paintVideoToCanvas(vid);
         } catch (_) {}
       };
 
       if (vid.readyState >= 2) {
-        seekFirstFrame();
+        paintFrame();
       } else {
-        vid.addEventListener("loadedmetadata", seekFirstFrame, { once: true });
-        vid.addEventListener("loadeddata", seekFirstFrame, { once: true });
+        vid.addEventListener('loadedmetadata', paintFrame, { signal: controller.signal });
+        vid.addEventListener('loadeddata', () => {
+          controller.abort();
+          paintFrame();
+        }, { signal: controller.signal });
       }
-    }
-
-    function updateActiveScrollVideo() {
-      const videos = Array.from(document.querySelectorAll("video[data-video-key]"));
-      if (!videos.length) return;
-
-      const viewportCenter = window.innerHeight / 2;
-      let bestVid = null;
-      let minDistance = Infinity;
-
-      videos.forEach((vid) => {
-        const rect = vid.getBoundingClientRect();
-        const isVisible = rect.bottom > 60 && rect.top < window.innerHeight - 60;
-        if (isVisible) {
-          const center = rect.top + rect.height / 2;
-          const dist = Math.abs(center - viewportCenter);
-          if (dist < minDistance) {
-            minDistance = dist;
-            bestVid = vid;
-          }
-        }
-      });
-
-      videos.forEach((vid) => {
-        if (vid === bestVid && !vid.dataset.userPaused) {
-          if (vid.paused && vid.readyState >= 2) {
-            vid.muted = true;
-            vid.play().catch(() => {});
-          }
-        } else {
-          if (!vid.paused) {
-            paintVideoToCanvas(vid);
-            vid.pause();
-          }
-        }
-      });
     }
 
     function attachVideoUrlToDom(videoKey, url) {
       if (!videoKey || !url) return false;
       let attached = false;
 
-      const finalUrl = (!url.startsWith("blob:") && !url.includes("#t="))
+      // Добавляем #t=0.05 для обычных URL, чтобы Safari мгновенно рендерил 1-й кадр
+      const finalUrl = (!url.startsWith('blob:') && !url.includes('#t='))
         ? `${url}#t=0.05`
         : url;
 
-      document.querySelectorAll("video[data-video-key]").forEach((vid) => {
-        if (vid.getAttribute("data-video-key") === videoKey) {
+      const resolvedTarget = new URL(finalUrl, window.location.href).href;
+
+      document.querySelectorAll('video[data-video-key]').forEach((vid) => {
+        if (vid.getAttribute('data-video-key') === videoKey) {
           attached = true;
+          bindVideoElement(vid);
+          clearVideoBroken(vid);
+
           vid.muted = true;
           vid.playsInline = true;
-          vid.setAttribute("muted", "");
-          vid.setAttribute("playsinline", "");
-          vid.preload = "auto";
+          vid.preload = 'auto';
 
-          // Не пересоздаем src и не вызываем vid.load(), если поток уже привязан!
-          if (vid.dataset.attachedSrc !== finalUrl) {
+          if (vid.src !== resolvedTarget) {
             delete vid.dataset.userPaused;
-            vid.dataset.attachedSrc = finalUrl;
             vid.src = finalUrl;
+            vid.load();
           }
+
           forceDecodeFrame(vid);
         }
       });
@@ -850,518 +781,516 @@
       if (attached) {
         requestAnimationFrame(() => updateActiveScrollVideo());
       }
+
       return attached;
     }
 
-    let scrollScheduled = false;
-    window.addEventListener("scroll", () => {
-      if (!scrollScheduled) {
-        scrollScheduled = true;
-        requestAnimationFrame(() => {
-          updateActiveScrollVideo();
-          scrollScheduled = false;
-        });
-      }
-    }, { passive: true });
+    function updateActiveScrollVideo() {
+      const videos = Array.from(document.querySelectorAll('video[data-video-key]'));
+      if (!videos.length) return;
 
-    // Восстанавливаем видео при возврате из фона (iOS Safari часто выгружает видео при сворачивании)
-    document.addEventListener("visibilitychange", () => {
-      if (!document.hidden) {
-        document.querySelectorAll("video[data-video-key]").forEach((vid) => {
-          if (vid.readyState === 0 && vid.dataset.attachedSrc) {
-            vid.src = vid.dataset.attachedSrc;
+      const viewportCenter = window.innerHeight / 2;
+      let bestVideo = null;
+      let minDistance = Infinity;
+
+      videos.forEach((vid) => {
+        const rect = vid.getBoundingClientRect();
+        const isVisible = rect.bottom > 80 && rect.top < window.innerHeight - 80;
+        if (!isVisible) {
+          if (!vid.paused) vid.pause();
+          return;
+        }
+        const center = rect.top + rect.height / 2;
+        const dist = Math.abs(center - viewportCenter);
+        if (dist < minDistance) {
+          minDistance = dist;
+          bestVideo = vid;
+        }
+      });
+
+      videos.forEach((vid) => {
+        if (vid === bestVideo) {
+          if (vid.paused && !vid.dataset.userPaused && vid.getAttribute('src')) {
+            vid.muted = true;
+            vid.playsInline = true;
+            vid.play().catch(() => {
+              // Если iOS заблокировал play до тапа — кадр уже отрисован через forceDecodeFrame
+            });
           }
-          forceDecodeFrame(vid);
-        });
-        setTimeout(updateActiveScrollVideo, 100);
-      }
-    });
-
-    window.addEventListener("pointerdown", () => updateActiveScrollVideo(), { once: true });
-
-    // ==========================================
-    // 3. HELPERS & RENDERING
-    // ==========================================
-    function showToast(msg) {
-      const el = document.getElementById("toast");
-      el.textContent = msg;
-      el.classList.add("show");
-      setTimeout(() => el.classList.remove("show"), 2200);
-    }
-
-    function formatCount(num) {
-      if (!num || num <= 0) return "";
-      if (num >= 1000) {
-        return (num / 1000).toFixed(1).replace(".", ",").replace(",0", "") + " ТИС.";
-      }
-      return String(num);
-    }
-
-    function formatTimeAgo(iso) {
-      const diffSec = Math.max(1, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
-      if (diffSec < 60) return `${diffSec} сек.`;
-      const mins = Math.floor(diffSec / 60);
-      if (mins < 60) return `${mins} мин.`;
-      const hours = Math.floor(mins / 60);
-      if (hours < 24) return `${hours} год`;
-      const days = Math.floor(hours / 24);
-      return `${days} дн.`;
-    }
-
-    function escapeHtml(str = "") {
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    async function loadPosts(showRefreshToast = false) {
-      try {
-        const { data, error } = await sb
-          .from("threads_posts")
-          .select("*, threads_comments(count)")
-          .order("created_at", { ascending: false })
-          .limit(50);
-
-        if (error) throw error;
-
-        if (data && data.length > 0) {
-          allPosts = data.map((p) => ({
-            ...p,
-            comments_count: p.threads_comments?.[0]?.count || 0
-          }));
-        } else {
-          allPosts = [...FALLBACK_POSTS];
-        }
-      } catch (_) {
-        if (!allPosts.length) allPosts = [...FALLBACK_POSTS];
-      }
-
-      renderFeed();
-      if (showRefreshToast) showToast("Лента обновлена");
-    }
-
-    function updatePostCountersInDom(postId) {
-      const post = allPosts.find((p) => String(p.id) === String(postId));
-      const card = document.querySelector(`.post[data-id="${postId}"]`);
-      if (!post || !card) return;
-
-      const likeBtn = card.querySelector('[data-action="like"]');
-      const repostBtn = card.querySelector('[data-action="repost"]');
-      const commentBtn = card.querySelector('[data-action="comment"]');
-
-      if (likeBtn) {
-        likeBtn.classList.toggle("liked", likedIds.has(post.id));
-        likeBtn.querySelector("span").textContent = formatCount(post.likes_count);
-      }
-      if (repostBtn) {
-        repostBtn.classList.toggle("reposted", repostedIds.has(post.id));
-        repostBtn.querySelector("span").textContent = formatCount(post.reposts_count);
-      }
-      if (commentBtn) {
-        commentBtn.querySelector("span").textContent = formatCount(post.comments_count);
-      }
-    }
-
-    function renderFeed() {
-      const feed = document.getElementById("feed");
-      const query = document.getElementById("searchInput").value.trim().toLowerCase();
-
-      let filtered = allPosts;
-      if (activeTab === "profile") {
-        filtered = allPosts.filter((p) => p.username === currentUser.username);
-      } else if (activeTab === "activity") {
-        filtered = allPosts.filter((p) => likedIds.has(p.id));
-      }
-
-      if (query) {
-        filtered = filtered.filter(
-          (p) =>
-            (p.username && p.username.toLowerCase().includes(query)) ||
-            (p.content && p.content.toLowerCase().includes(query))
-        );
-      }
-
-      if (!filtered.length) {
-        feed.innerHTML = `<div style="text-align:center; padding:60px 20px; color:var(--text-muted);">Пока здесь пусто</div>`;
-        return;
-      }
-
-      feed.innerHTML = filtered.map((post) => {
-        const isLiked = likedIds.has(post.id);
-        const isReposted = repostedIds.has(post.id);
-        const videoKey = `vid_${post.id}`;
-
-        let mediaHtml = "";
-        if (post.media_url && post.media_type === "image") {
-          mediaHtml = `
-            <div class="media-box">
-              <img class="post-photo" src="${escapeHtml(post.media_url)}" alt="media" loading="lazy" />
-            </div>
-          `;
-        } else if (post.media_url && post.media_type === "video") {
-          mediaHtml = `
-            <div class="media-box">
-              <canvas class="video-frame-canvas"></canvas>
-              <video data-video-key="${videoKey}" muted playsinline webkit-playsinline preload="auto" loop></video>
-              <button class="mute-toggle" data-mute-key="${videoKey}" aria-label="Звук">🔇</button>
-            </div>
-          `;
-        }
-
-        return `
-          <article class="post" data-id="${post.id}">
-            <div class="post-left">
-              <div class="avatar-wrap">
-                <img class="avatar" src="${escapeHtml(post.avatar_url || "https://api.dicebear.com/9.x/avataaars/svg?seed=" + post.username)}" alt="${escapeHtml(post.username)}" />
-                <span class="follow-badge">+</span>
-              </div>
-              <div class="thread-line"></div>
-            </div>
-
-            <div class="post-right">
-              <div class="post-header">
-                <div class="post-meta">
-                  <span class="username">${escapeHtml(post.username)}</span>
-                  <span class="time">${formatTimeAgo(post.created_at)}</span>
-                </div>
-                <button class="more-btn" aria-label="Ещё">•••</button>
-              </div>
-
-              ${post.content ? `<p class="post-text">${escapeHtml(post.content)}</p>` : ""}
-              ${mediaHtml}
-
-              <div class="actions">
-                <button class="action-btn ${isLiked ? "liked" : ""}" data-action="like" data-id="${post.id}">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
-                  </svg>
-                  <span>${formatCount(post.likes_count)}</span>
-                </button>
-
-                <button class="action-btn" data-action="comment" data-id="${post.id}">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
-                    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
-                  </svg>
-                  <span>${formatCount(post.comments_count)}</span>
-                </button>
-
-                <button class="action-btn ${isReposted ? "reposted" : ""}" data-action="repost" data-id="${post.id}">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="17 1 21 5 17 9"></polyline>
-                    <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
-                    <polyline points="7 23 3 19 7 15"></polyline>
-                    <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
-                  </svg>
-                  <span>${formatCount(post.reposts_count)}</span>
-                </button>
-
-                <button class="action-btn" data-action="share" data-id="${post.id}">
-                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
-                    <path d="M21 3L3 10.5l7.2 2.8L13 20.5 21 3z"/>
-                  </svg>
-                </button>
-              </div>
-            </div>
-          </article>
-        `;
-      }).join("");
-
-      filtered.forEach((post) => {
-        if (post.media_url && post.media_type === "video") {
-          attachVideoUrlToDom(`vid_${post.id}`, post.media_url);
+        } else if (!vid.paused) {
+          vid.pause();
         }
       });
     }
 
-    // ==========================================
-    // 4. INTERACTIONS (NO FULL RERENDER)
-    // ==========================================
-    document.getElementById("feed").addEventListener("click", async (e) => {
-      const muteBtn = e.target.closest("[data-mute-key]");
-      if (muteBtn) {
-        const key = muteBtn.getAttribute("data-mute-key");
-        const vid = document.querySelector(`video[data-video-key="${key}"]`);
-        if (vid) {
-          vid.muted = !vid.muted;
-          muteBtn.textContent = vid.muted ? "🔇" : "🔊";
-          if (!vid.muted) vid.play().catch(() => {});
+    let scrollTicking = false;
+    window.addEventListener('scroll', () => {
+      if (!scrollTicking) {
+        requestAnimationFrame(() => {
+          updateActiveScrollVideo();
+          scrollTicking = false;
+        });
+        scrollTicking = true;
+      }
+    }, { passive: true });
+
+    // Разблокировка автоплея на iOS при первом касании после F5
+    const unlockIosPlayback = () => {
+      updateActiveScrollVideo();
+    };
+    window.addEventListener('pointerdown', unlockIosPlayback, { once: true });
+
+    // =========================================================================
+    // 4. SUPABASE API & STATE MANAGEMENT
+    // =========================================================================
+    const feedListEl = document.getElementById('feedList');
+    const statusToastEl = document.getElementById('statusToast');
+    const authorInputEl = document.getElementById('authorInput');
+    const postContentEl = document.getElementById('postContent');
+    const mediaFileInputEl = document.getElementById('mediaFileInput');
+    const mediaPreviewBoxEl = document.getElementById('mediaPreviewBox');
+    const mediaPreviewContentEl = document.getElementById('mediaPreviewContent');
+    const removeMediaBtnEl = document.getElementById('removeMediaBtn');
+    const publishBtnEl = document.getElementById('publishBtn');
+    const refreshBtnEl = document.getElementById('refreshBtn');
+
+    let selectedFile = null;
+    let selectedFileType = null;
+    let localPosts = [];
+
+    // Восстанавливаем имя пользователя
+    const savedAuthor = localStorage.getItem('streamfeed_author') || '';
+    authorInputEl.value = savedAuthor;
+    document.getElementById('composerAvatar').textContent = (savedAuthor[0] || 'U').toUpperCase();
+
+    authorInputEl.addEventListener('input', (e) => {
+      const val = e.target.value.trim();
+      localStorage.setItem('streamfeed_author', val);
+      document.getElementById('composerAvatar').textContent = (val[0] || 'U').toUpperCase();
+    });
+
+    function showToast(msg) {
+      statusToastEl.textContent = msg;
+      statusToastEl.classList.add('visible');
+      clearTimeout(statusToastEl._timer);
+      statusToastEl._timer = setTimeout(() => {
+        statusToastEl.classList.remove('visible');
+      }, 2400);
+    }
+
+    function formatTimeAgo(dateStr) {
+      const diff = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000);
+      if (diff < 60) return 'только что';
+      if (diff < 3600) return `${Math.floor(diff / 60)} мин назад`;
+      if (diff < 86400) return `${Math.floor(diff / 3600)} ч назад`;
+      return new Date(dateStr).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Загрузка постов из Supabase с фолбэком в localStorage
+    async function fetchPosts() {
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/posts?select=*&order=created_at.desc&limit=50`, {
+          headers
+        });
+        if (!res.ok) throw new Error('Supabase table not found or RLS restricted');
+        const data = await res.json();
+        localPosts = data;
+        localStorage.setItem('streamfeed_posts_cache', JSON.stringify(data));
+        return data;
+      } catch (err) {
+        console.warn('Используется локальный кэш постов:', err.message);
+        const cached = localStorage.getItem('streamfeed_posts_cache');
+        if (cached) {
+          localPosts = JSON.parse(cached);
+          return localPosts;
         }
+        // Демо-посты при первом запуске
+        localPosts = [
+          {
+            id: 'demo-1',
+            author: 'Alex Rivera',
+            content: 'Тест плавного воспроизведения видео в ленте после перезагрузки страницы на iOS.',
+            media_url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+            media_type: 'video',
+            likes: 14,
+            comments: [{ author: 'Kate', text: 'Отлично работает без черного экрана!' }],
+            created_at: new Date(Date.now() - 1800 * 1000).toISOString()
+          }
+        ];
+        localStorage.setItem('streamfeed_posts_cache', JSON.stringify(localPosts));
+        return localPosts;
+      }
+    }
+
+    async function uploadFileToSupabase(file) {
+      const ext = file.name.split('.').pop() || 'mp4';
+      const fileName = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const uploadUrl = `${SUPABASE_URL}/storage/v1/object/${STORAGE_BUCKET}/${fileName}`;
+
+      const res = await fetch(uploadUrl, {
+        method: 'POST',
+        headers: {
+          'apikey': SUPABASE_KEY,
+          'Authorization': `Bearer ${SUPABASE_KEY}`,
+          'Content-Type': file.type || 'application/octet-stream',
+          'x-upsert': 'true'
+        },
+        body: file
+      });
+
+      if (!res.ok) throw new Error('Storage upload failed');
+      return `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_BUCKET}/${fileName}`;
+    }
+
+    // Рендеринг ленты
+    async function renderFeed(posts) {
+      if (!posts || posts.length === 0) {
+        feedListEl.innerHTML = `<div class="empty-state">Лента пока пуста. Опубликуйте первый пост!</div>`;
         return;
       }
 
-      if (e.target.tagName === "VIDEO") {
-        const vid = e.target;
-        if (vid.paused) {
-          delete vid.dataset.userPaused;
-          vid.play().catch(() => {});
-        } else {
-          vid.dataset.userPaused = "1";
-          paintVideoToCanvas(vid);
-          vid.pause();
+      const likedSet = new Set(JSON.parse(localStorage.getItem('streamfeed_likes') || '[]'));
+
+      feedListEl.innerHTML = posts.map((post) => {
+        const videoKey = `vid_${post.id}`;
+        const cachedPoster = localStorage.getItem(`poster_${videoKey}`) || '';
+        const isLiked = likedSet.has(String(post.id));
+        const comments = Array.isArray(post.comments) ? post.comments : [];
+
+        let mediaHtml = '';
+        if (post.media_type === 'video' && post.media_url) {
+          mediaHtml = `
+            <div class="media-wrapper">
+              ${cachedPoster ? `<img class="video-poster-overlay" src="${cachedPoster}" alt="" />` : `<img class="video-poster-overlay hidden" alt="" />`}
+              <video
+                data-video-key="${escapeHtml(videoKey)}"
+                muted
+                playsinline
+                webkit-playsinline
+                loop
+                preload="metadata"
+              ></video>
+              <div class="video-controls-badge">
+                <button type="button" class="badge-btn js-play-toggle">▶</button>
+                <button type="button" class="badge-btn js-mute-toggle">🔇</button>
+              </div>
+              <div class="video-broken-fallback">
+                <span>Видео недоступно</span>
+                <button type="button" class="badge-btn js-retry-video" data-video-key="${escapeHtml(videoKey)}" data-video-url="${escapeHtml(post.media_url)}">Повторить</button>
+              </div>
+            </div>
+          `;
+        } else if (post.media_type === 'image' && post.media_url) {
+          mediaHtml = `
+            <div class="media-wrapper">
+              <img src="${escapeHtml(post.media_url)}" alt="Изображение поста" loading="lazy" />
+            </div>
+          `;
         }
-        return;
+
+        const commentsHtml = comments.map(c => `
+          <div class="comment-item">
+            <span class="comment-author">${escapeHtml(c.author)}:</span>
+            <span>${escapeHtml(c.text)}</span>
+          </div>
+        `).join('');
+
+        return `
+          <article class="post-card" data-post-id="${escapeHtml(post.id)}">
+            <div class="post-header">
+              <div class="post-user">
+                <div class="avatar">${escapeHtml((post.author || 'A')[0].toUpperCase())}</div>
+                <div class="user-meta">
+                  <span class="username">${escapeHtml(post.author || 'Аноним')}</span>
+                  <span class="timestamp">${formatTimeAgo(post.created_at)}</span>
+                </div>
+              </div>
+            </div>
+            ${post.content ? `<div class="post-text">${escapeHtml(post.content)}</div>` : ''}
+            ${mediaHtml}
+            <div class="post-actions">
+              <button type="button" class="action-btn js-like-btn ${isLiked ? 'liked' : ''}" data-post-id="${escapeHtml(post.id)}">
+                ♥ <span>${post.likes || 0}</span>
+              </button>
+              <button type="button" class="action-btn js-comment-toggle" data-post-id="${escapeHtml(post.id)}">
+                💬 <span>${comments.length}</span>
+              </button>
+            </div>
+            <div class="comments-box" id="comments-${escapeHtml(post.id)}">
+              <div class="comments-list">${commentsHtml}</div>
+              <form class="comment-form js-comment-form" data-post-id="${escapeHtml(post.id)}">
+                <input type="text" class="comment-input" placeholder="Написать комментарий..." required />
+                <button type="submit" class="icon-btn primary">→</button>
+              </form>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      // После вставки в DOM подключаем видео из IndexedDB или по прямому URL
+      for (const post of posts) {
+        if (post.media_type === 'video' && post.media_url) {
+          const videoKey = `vid_${post.id}`;
+          const cachedMedia = await getMediaFromCache(videoKey);
+
+          if (cachedMedia && cachedMedia.blob) {
+            // Явно задаем MIME-тип video/mp4 для iOS Safari!
+            const typedBlob = new Blob([cachedMedia.blob], { type: cachedMedia.type || 'video/mp4' });
+            if (activeBlobUrls.has(videoKey)) {
+              URL.revokeObjectURL(activeBlobUrls.get(videoKey));
+            }
+            const blobUrl = URL.createObjectURL(typedBlob);
+            activeBlobUrls.set(videoKey, blobUrl);
+            attachVideoUrlToDom(videoKey, blobUrl);
+          } else {
+            attachVideoUrlToDom(videoKey, post.media_url);
+          }
+        }
       }
+    }
 
-      const btn = e.target.closest("[data-action]");
-      if (!btn) return;
+    window.retryVideoLoad = function(videoKey, url) {
+      attachVideoUrlToDom(videoKey, url);
+    };
 
-      const action = btn.getAttribute("data-action");
-      const id = btn.getAttribute("data-id");
-      const post = allPosts.find((p) => String(p.id) === String(id));
+    async function handleToggleLike(postId) {
+      const openCommentIds = Array.from(document.querySelectorAll('.comments-box.open'))
+        .map(el => el.id.replace('comments-', ''));
+      const likedSet = new Set(JSON.parse(localStorage.getItem('streamfeed_likes') || '[]'));
+      const post = localPosts.find(p => String(p.id) === String(postId));
       if (!post) return;
 
-      if (action === "like") {
-        if (likedIds.has(post.id)) {
-          likedIds.delete(post.id);
-          post.likes_count = Math.max(0, (post.likes_count || 1) - 1);
-        } else {
-          likedIds.add(post.id);
-          post.likes_count = (post.likes_count || 0) + 1;
-        }
-        localStorage.setItem("threads_likes", JSON.stringify([...likedIds]));
-        updatePostCountersInDom(post.id);
-
-        if (!String(post.id).startsWith("demo-")) {
-          await sb.from("threads_posts").update({ likes_count: post.likes_count }).eq("id", post.id);
-        }
+      if (likedSet.has(String(postId))) {
+        likedSet.delete(String(postId));
+        post.likes = Math.max(0, (post.likes || 1) - 1);
+      } else {
+        likedSet.add(String(postId));
+        post.likes = (post.likes || 0) + 1;
       }
 
-      if (action === "repost") {
-        if (repostedIds.has(post.id)) {
-          repostedIds.delete(post.id);
-          post.reposts_count = Math.max(0, (post.reposts_count || 1) - 1);
-        } else {
-          repostedIds.add(post.id);
-          post.reposts_count = (post.reposts_count || 0) + 1;
-          showToast("Репост опубликован");
-        }
-        localStorage.setItem("threads_reposts", JSON.stringify([...repostedIds]));
-        updatePostCountersInDom(post.id);
+      localStorage.setItem('streamfeed_likes', JSON.stringify([...likedSet]));
+      localStorage.setItem('streamfeed_posts_cache', JSON.stringify(localPosts));
+      await renderFeed(localPosts);
+      openCommentIds.forEach(id => {
+        const box = document.getElementById(`comments-${id}`);
+        if (box) box.classList.add('open');
+      });
 
-        if (!String(post.id).startsWith("demo-")) {
-          await sb.from("threads_posts").update({ reposts_count: post.reposts_count }).eq("id", post.id);
-        }
+      // Синхронизация с Supabase
+      try {
+        await fetch(`${SUPABASE_URL}/rest/v1/posts?id=eq.${encodeURIComponent(postId)}`, {
+          method: 'PATCH',
+          headers,
+          body: JSON.stringify({ likes: post.likes })
+        });
+      } catch (_) {}
+    };
+
+    window.toggleComments = function(postId) {
+      const box = document.getElementById(`comments-${postId}`);
+      if (box) box.classList.toggle('open');
+    };
+
+    async function handleCommentSubmit(event, postId) {
+      event.preventDefault();
+      const input = event.target.querySelector('input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const author = authorInputEl.value.trim() || 'Гость';
+      const post = localPosts.find(p => String(p.id) === String(postId));
+      if (!post) return;
+
+      if (!Array.isArray(post.comments)) post.comments = [];
+      post.comments.push({ author, text });
+
+      localStorage.setItem('streamfeed_posts_cache', JSON.stringify(localPosts));
+      await renderFeed(localPosts);
+      const box = document.getElementById(`comments-${postId}`);
+      if (box) box.classList.add('open');
+
+      try {
+        await fetch(`${SUPABASE_URL}/rest/v1/posts?id=eq.${encodeURIComponent(postId)}`, {
+          method: 'PATCH',
+          headers,
+          body: JSON.stringify({ comments: post.comments })
+        });
+      } catch (_) {}
+    };
+
+    // Выбор медиафайла в форме создания поста
+    mediaFileInputEl.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      selectedFile = file;
+      selectedFileType = file.type.startsWith('video/') ? 'video' : 'image';
+      if (previewObjectUrl) {
+        try { URL.revokeObjectURL(previewObjectUrl); } catch (_) {}
       }
+      const tempUrl = URL.createObjectURL(file);
+      previewObjectUrl = tempUrl;
 
-      if (action === "comment") {
-        openCommentsModal(post.id);
-      }
-
-      if (action === "share") {
-        if (navigator.clipboard) navigator.clipboard.writeText(window.location.href).catch(() => {});
-        showToast("Ссылка скопирована");
+      mediaPreviewBoxEl.classList.add('active');
+      if (selectedFileType === 'video') {
+        mediaPreviewContentEl.innerHTML = `<video src="${tempUrl}" muted playsinline autoplay loop></video>`;
+      } else {
+        mediaPreviewContentEl.innerHTML = `<img src="${tempUrl}" alt="Предпросмотр" />`;
       }
     });
 
-    // ==========================================
-    // 5. COMPOSE & COMMENTS
-    // ==========================================
-    const composeModal = document.getElementById("composeModal");
-    const mediaFileInput = document.getElementById("mediaFileInput");
-    const mediaPreviewWrap = document.getElementById("mediaPreviewWrap");
-    const mediaPreviewContainer = document.getElementById("mediaPreviewContainer");
-
-    document.getElementById("openComposeBtn").onclick = () => {
-      composeModal.classList.add("open");
-      document.getElementById("composeText").focus();
-    };
-    document.getElementById("closeComposeBtn").onclick = () => composeModal.classList.remove("open");
-
-    mediaFileInput.onchange = (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      selectedFile = file;
-      const objUrl = URL.createObjectURL(file);
-      mediaPreviewWrap.style.display = "block";
-      mediaPreviewContainer.innerHTML = file.type.startsWith("video/")
-        ? `<video src="${objUrl}" muted playsinline loop autoplay></video>`
-        : `<img src="${objUrl}" alt="preview" />`;
-    };
-
-    document.getElementById("removeMediaBtn").onclick = () => {
+    let previewObjectUrl = null;
+    removeMediaBtnEl.addEventListener('click', () => {
+      if (previewObjectUrl) {
+        try { URL.revokeObjectURL(previewObjectUrl); } catch (_) {}
+        previewObjectUrl = null;
+      }
       selectedFile = null;
-      mediaFileInput.value = "";
-      mediaPreviewWrap.style.display = "none";
-      mediaPreviewContainer.innerHTML = "";
-    };
+      selectedFileType = null;
+      mediaFileInputEl.value = '';
+      mediaPreviewBoxEl.classList.remove('active');
+      mediaPreviewContentEl.innerHTML = '';
+    });
 
-    document.getElementById("publishBtn").onclick = async () => {
-      const text = document.getElementById("composeText").value.trim();
-      if (!text && !selectedFile) return;
+    // Публикация нового поста
+    publishBtnEl.addEventListener('click', async () => {
+      const content = postContentEl.value.trim();
+      const author = authorInputEl.value.trim() || 'Аноним';
 
-      const publishBtn = document.getElementById("publishBtn");
-      const statusEl = document.getElementById("uploadStatus");
-      publishBtn.disabled = true;
-      statusEl.textContent = "Публикация...";
+      if (!content && !selectedFile) {
+        showToast('Добавьте текст или медиафайл');
+        return;
+      }
 
-      let mediaUrl = null;
-      let mediaType = "none";
+      publishBtnEl.disabled = true;
+      publishBtnEl.textContent = 'Загрузка...';
+
+      const tempId = `${Date.now()}`;
+      const videoKey = `vid_${tempId}`;
+      let mediaUrl = '';
 
       try {
         if (selectedFile) {
-          const ext = selectedFile.name.split(".").pop() || "mp4";
-          const filePath = `${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
-          mediaType = selectedFile.type.startsWith("video/") ? "video" : "image";
+          // Сразу кэшируем файл в IndexedDB для мгновенного отображения после F5
+          if (selectedFileType === 'video') {
+            await saveMediaToCache(videoKey, selectedFile);
+          }
 
-          const { error: uploadErr } = await sb.storage
-            .from("threads-media")
-            .upload(filePath, selectedFile, { contentType: selectedFile.type, upsert: false });
-
-          if (uploadErr) throw uploadErr;
-          const { data: pubData } = sb.storage.from("threads-media").getPublicUrl(filePath);
-          mediaUrl = pubData.publicUrl;
+          try {
+            mediaUrl = await uploadFileToSupabase(selectedFile);
+          } catch (_) {
+            // Если бакет Storage не настроен — используем локальный blob URL
+            mediaUrl = URL.createObjectURL(selectedFile);
+          }
         }
 
         const newPost = {
-          username: currentUser.username,
-          avatar_url: currentUser.avatar,
-          content: text,
+          id: tempId,
+          author,
+          content,
           media_url: mediaUrl,
-          media_type: mediaType
+          media_type: selectedFileType || null,
+          likes: 0,
+          comments: [],
+          created_at: new Date().toISOString()
         };
 
-        const { data: inserted, error: insertErr } = await sb
-          .from("threads_posts")
-          .insert([newPost])
-          .select()
-          .single();
+        // Пытаемся сохранить в таблицу posts Supabase
+        try {
+          const res = await fetch(`${SUPABASE_URL}/rest/v1/posts`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+              author: newPost.author,
+              content: newPost.content,
+              media_url: newPost.media_url,
+              media_type: newPost.media_type,
+              likes: 0,
+              comments: []
+            })
+          });
+          if (res.ok) {
+            const [created] = await res.json();
+            if (created && created.id) {
+              if (selectedFile && selectedFileType === 'video') {
+                await saveMediaToCache(`vid_${created.id}`, selectedFile);
+              }
+              newPost.id = created.id;
+            }
+          }
+        } catch (_) {}
 
-        if (insertErr) throw insertErr;
+        localPosts.unshift(newPost);
+        localStorage.setItem('streamfeed_posts_cache', JSON.stringify(localPosts));
 
-        allPosts.unshift({ ...inserted, comments_count: 0 });
-        renderFeed();
+        // Очистка формы
+        postContentEl.value = '';
+        removeMediaBtnEl.click();
 
-        document.getElementById("composeText").value = "";
-        document.getElementById("removeMediaBtn").click();
-        composeModal.classList.remove("open");
-        showToast("Опубликовано");
-      } catch (err) {
-        alert("Ошибка публикации: " + err.message);
+        await renderFeed(localPosts);
+        showToast('Опубликовано');
       } finally {
-        publishBtn.disabled = false;
-        statusEl.textContent = "";
+        publishBtnEl.disabled = false;
+        publishBtnEl.textContent = 'Опубликовать';
       }
-    };
-
-    const commentsModal = document.getElementById("commentsModal");
-
-    async function openCommentsModal(postId) {
-      activePostIdForComments = postId;
-      commentsModal.classList.add("open");
-      const list = document.getElementById("commentsList");
-      list.innerHTML = `<div style="color:var(--text-muted); padding:20px 0;">Загрузка ответов...</div>`;
-
-      if (String(postId).startsWith("demo-")) {
-        list.innerHTML = `<div style="color:var(--text-muted); padding:20px 0;">Это демо-пост. Создайте свой пост для комментариев в Supabase!</div>`;
-        return;
-      }
-
-      const { data, error } = await sb
-        .from("threads_comments")
-        .select("*")
-        .eq("post_id", postId)
-        .order("created_at", { ascending: true });
-
-      if (error || !data || !data.length) {
-        list.innerHTML = `<div style="color:var(--text-muted); padding:20px 0;">Ответов пока нет. Будьте первым!</div>`;
-        return;
-      }
-
-      list.innerHTML = data.map((c) => `
-        <div class="comment-item">
-          <div class="comment-author">${escapeHtml(c.username)} · <span class="time">${formatTimeAgo(c.created_at)}</span></div>
-          <div class="comment-body">${escapeHtml(c.content)}</div>
-        </div>
-      `).join("");
-    }
-
-    document.getElementById("closeCommentsBtn").onclick = () => commentsModal.classList.remove("open");
-
-    document.getElementById("commentForm").onsubmit = async (e) => {
-      e.preventDefault();
-      const input = document.getElementById("commentInput");
-      const text = input.value.trim();
-      if (!text || !activePostIdForComments) return;
-
-      input.value = "";
-      if (String(activePostIdForComments).startsWith("demo-")) {
-        showToast("Создайте реальный пост для комментариев");
-        return;
-      }
-
-      const { error } = await sb.from("threads_comments").insert([{
-        post_id: activePostIdForComments,
-        username: currentUser.username,
-        content: text
-      }]);
-
-      if (!error) {
-        const post = allPosts.find((p) => String(p.id) === String(activePostIdForComments));
-        if (post) {
-          post.comments_count = (post.comments_count || 0) + 1;
-          updatePostCountersInDom(post.id);
-        }
-        openCommentsModal(activePostIdForComments);
-      }
-    };
-
-    // ==========================================
-    // 6. NAVIGATION, SEARCH & REALTIME
-    // ==========================================
-    document.getElementById("searchToggleBtn").onclick = () => {
-      const wrap = document.getElementById("searchWrap");
-      wrap.classList.toggle("active");
-      if (wrap.classList.contains("active")) {
-        document.getElementById("searchInput").focus();
-      } else {
-        document.getElementById("searchInput").value = "";
-        renderFeed();
-      }
-    };
-
-    document.getElementById("searchInput").oninput = () => renderFeed();
-
-    document.getElementById("refreshLogo").onclick = () => {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-      loadPosts(true);
-    };
-
-    document.getElementById("menuBtn").onclick = () => {
-      const newName = prompt("Ваш никнейм:", currentUser.username);
-      if (newName && newName.trim()) {
-        currentUser.username = newName.trim();
-        currentUser.avatar = `https://api.dicebear.com/9.x/avataaars/svg?seed=${encodeURIComponent(currentUser.username)}`;
-        localStorage.setItem("threads_user", JSON.stringify(currentUser));
-        document.getElementById("myComposeUsername").textContent = currentUser.username;
-        document.getElementById("myComposeAvatar").src = currentUser.avatar;
-        showToast(`Ник изменён на ${currentUser.username}`);
-        renderFeed();
-      }
-    };
-
-    document.querySelectorAll(".nav-item[data-tab]").forEach((btn) => {
-      btn.onclick = () => {
-        document.querySelectorAll(".nav-item[data-tab]").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        activeTab = btn.getAttribute("data-tab");
-        if (activeTab === "direct") showToast("Входящие: 1 новое сообщение");
-        renderFeed();
-      };
     });
 
-    sb.channel("public:threads_posts")
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "threads_posts" }, (payload) => {
-        if (!allPosts.some((p) => p.id === payload.new.id)) {
-          allPosts.unshift({ ...payload.new, comments_count: 0 });
-          renderFeed();
-          showToast("Новый пост в ленте");
-        }
-      })
-      .subscribe();
+    // Кнопка обновления ленты
+    refreshBtnEl.addEventListener('click', async () => {
+      refreshBtnEl.disabled = true;
+      const posts = await fetchPosts();
+      await renderFeed(posts);
+      refreshBtnEl.disabled = false;
+      showToast('Лента обновлена');
+    });
 
-    loadPosts(false);
+    feedListEl.addEventListener('click', (e) => {
+      const retryBtn = e.target.closest('.js-retry-video');
+      if (retryBtn) {
+        const vk = retryBtn.getAttribute('data-video-key');
+        const vu = retryBtn.getAttribute('data-video-url');
+        if (vk && vu) attachVideoUrlToDom(vk, vu);
+        return;
+      }
+
+      const likeBtn = e.target.closest('.js-like-btn');
+      if (likeBtn) {
+        const pid = likeBtn.getAttribute('data-post-id');
+        if (pid) handleToggleLike(pid);
+        return;
+      }
+
+      const commentToggle = e.target.closest('.js-comment-toggle');
+      if (commentToggle) {
+        const pid = commentToggle.getAttribute('data-post-id');
+        if (pid) {
+          const box = document.getElementById(`comments-${pid}`);
+          if (box) box.classList.toggle('open');
+        }
+      }
+    });
+
+    feedListEl.addEventListener('submit', (e) => {
+      const form = e.target.closest('.js-comment-form');
+      if (form) {
+        const pid = form.getAttribute('data-post-id');
+        if (pid) handleCommentSubmit(e, pid);
+      }
+    });
+
+    // Инициализация при загрузке страницы
+    (async function init() {
+      const posts = await fetchPosts();
+      await renderFeed(posts);
+    })();
   </script>
 </body>
 </html>
