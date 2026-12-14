@@ -91,6 +91,29 @@
     .fp-sub-btn.following { background: #f1f1f2; color: #161823; }
     .fp-grid-title { padding: 10px 16px; font-size: 13px; font-weight: 700; color: #161823; border-top: 1px solid #eee; border-bottom: 1px solid #eee; }
 
+    .friends-feed-view { background: #000; color: #fff; overflow: hidden; display: none; flex-direction: column; }
+    .friends-feed-view.active { display: flex; }
+    .friends-top-bar { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; align-items: center; justify-content: space-between; z-index: 9; pointer-events: none; }
+    .friends-top-bar > * { pointer-events: auto; }
+    .friends-stories-row { display: flex; align-items: center; gap: 6px; }
+    .friends-story-ava { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #fe2c55; background: linear-gradient(135deg, #fe2c55, #25f4ee); color: #fff; font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; cursor: pointer; position: relative; flex-shrink: 0; }
+    .friends-story-ava.mine { border-color: #25f4ee; }
+    .friends-story-plus { position: absolute; bottom: -2px; right: -2px; width: 15px; height: 15px; border-radius: 50%; background: #20d5ec; color: #000; font-size: 11px; font-weight: 900; display: flex; align-items: center; justify-content: center; line-height: 1; }
+    .friends-title-center { font-size: 17px; font-weight: 800; color: #fff; text-shadow: 0 1px 5px rgba(0,0,0,0.85); }
+    .friends-top-actions { display: flex; align-items: center; gap: 6px; }
+    .friends-feed-scroll { flex: 1; height: 100%; overflow-y: scroll; scroll-snap-type: y mandatory; scrollbar-width: none; }
+    .friends-feed-scroll::-webkit-scrollbar { display: none; }
+    .friends-post { height: 100%; width: 100%; scroll-snap-align: start; position: relative; display: flex; align-items: center; justify-content: center; background: #000; }
+    .friends-post video, .friends-post canvas { width: 100%; height: 100%; object-fit: cover; cursor: pointer; display: block; }
+    .friends-side-ava { width: 46px; height: 46px; border-radius: 50%; border: 2px solid #fff; background: linear-gradient(135deg, #fe2c55, #ff9a44); color: #fff; font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: center; cursor: pointer; position: relative; }
+    .friends-side-plus { position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%); width: 18px; height: 18px; border-radius: 50%; background: #fe2c55; color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; line-height: 1; }
+    .friends-meta-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .friends-author-line { font-size: 15px; font-weight: 800; color: #fff; cursor: pointer; pointer-events: auto; }
+    .friends-time-line { font-size: 13px; color: rgba(255,255,255,0.78); }
+    .friends-ai-badge { display: inline-block; background: rgba(255,255,255,0.22); color: #fff; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 6px; margin-top: 6px; backdrop-filter: blur(4px); }
+    .friends-empty-box { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; gap: 12px; color: #bbb; }
+    .friends-list-btn { background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.28); border-radius: 999px; padding: 6px 11px; font-size: 12px; font-weight: 700; cursor: pointer; }
+
     /* Views */
     .view { display: none; flex: 1; min-height: 0; width: 100%; position: relative; }
     .view.active { display: block; }
@@ -253,12 +276,17 @@
       <div class="feed" id="feed"></div>
     </div>
 
-    <!-- 2. Friends & People View -->
-    <div class="view" id="view-friends" style="background:#09090c; overflow-y:auto;">
-      <div class="search-bar-wrap">
-        <input type="search" class="search-input" id="peopleFilterInput" placeholder="Найти людей или авторов (@ник, имя)..." oninput="renderPeopleList()" />
+    <!-- 2. Friends Full-Screen Video Feed (TikTok Style) -->
+    <div class="view friends-feed-view" id="view-friends">
+      <div class="friends-top-bar">
+        <div class="friends-stories-row" id="friendsStoriesRow"></div>
+        <div class="friends-title-center" id="friendsTopTitle">Друзі</div>
+        <div class="friends-top-actions">
+          <button class="friends-list-btn" id="friendsListToggleBtn" onclick="openFriendsDirectoryModal()">Список</button>
+          <button class="feed-search-btn" onclick="openSearchModal()" title="Поиск">🔍</button>
+        </div>
       </div>
-      <div class="people-list" id="peopleList"></div>
+      <div class="friends-feed-scroll" id="friendsFeedScroll"></div>
     </div>
 
     <!-- 3. Inbox View -->
@@ -450,6 +478,15 @@
       </div>
       <div class="fp-grid-title" id="fpGridTitle">Відео користувача</div>
       <div class="video-grid" id="fpVideoGrid"></div>
+    </div>
+
+    <!-- Friends Directory & Search Modal -->
+    <div class="search-modal" id="friendsDirectoryModal">
+      <div class="search-modal-head">
+        <input type="search" class="search-input" id="peopleFilterInput" placeholder="Найти людей или друзей (@ник, имя)..." oninput="renderPeopleList()" />
+        <button class="search-close-link" onclick="closeFriendsDirectoryModal()">Закрыть</button>
+      </div>
+      <div class="people-list" id="peopleList"></div>
     </div>
 
     <!-- Top-Right TikTok-Style Search Modal -->
@@ -920,6 +957,144 @@
       if (forYouBtn) forYouBtn.classList.toggle('active', mode === 'foryou');
       if (followingBtn) followingBtn.classList.toggle('active', mode === 'following');
       renderFeed();
+    }
+
+
+    function getFriendsOnlyVideos() {
+      const friendSet = new Set(getMutualHandles());
+      const matches = videos.filter(v => friendSet.has(v.author));
+      if (matches.length > 0) return matches;
+      return videos.filter(v => v.author !== (document.getElementById('displayHandle')?.textContent || ''));
+    }
+
+    function renderFriendsStoriesRow() {
+      const row = document.getElementById('friendsStoriesRow');
+      if (!row) return;
+      const myInitials = (document.getElementById('displayAvatar')?.textContent || 'UA').slice(0, 2);
+      const friends = getPeopleDirectory().filter(p => followsMeHandles.has(p.handle) || followedHandles.has(p.handle)).slice(0, 2);
+
+      const bubbles = [
+        `<div class="friends-story-ava mine" onclick="openUpload()" title="Добавить видео"><span id="friendsMyStoryInit">${myInitials}</span><span class="friends-story-plus">+</span></div>`
+      ];
+
+      friends.forEach(f => {
+        bubbles.push(`<div class="friends-story-ava" onclick="openFriendProfile('${f.handle}')" title="${f.name}">${f.initials}</div>`);
+      });
+
+      row.innerHTML = bubbles.join('');
+    }
+
+    function renderFriendsFeed() {
+      const container = document.getElementById('friendsFeedScroll');
+      const titleEl = document.getElementById('friendsTopTitle');
+      if (!container) return;
+
+      if (titleEl) {
+        titleEl.textContent = currentLang === 'uk' ? 'Друзі' : 'Друзья';
+      }
+      renderFriendsStoriesRow();
+
+      const list = getFriendsOnlyVideos();
+      if (!list || list.length === 0) {
+        container.innerHTML = `
+          <div class="friends-empty-box">
+            <div style="font-size:40px;">👥</div>
+            <div style="font-size:15px; font-weight:700; color:#fff;">${currentLang === 'uk' ? 'Поки немає відео друзів' : 'Пока нет видео друзей'}</div>
+            <div style="font-size:13px;">${currentLang === 'uk' ? 'Додайте друзів у списку, щоб дивитися їхні відео тут.' : 'Добавьте друзей в списке, чтобы смотреть их видео здесь.'}</div>
+            <button class="follow-btn" onclick="openFriendsDirectoryModal()">${currentLang === 'uk' ? 'Відкрити список' : 'Открыть список'}</button>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = list.map((v, idx) => {
+        const cleanName = String(v.author || '@user').replace(/^@/, '');
+        const initials = cleanName.slice(0, 2).toUpperCase() || 'FR';
+        const timeAgo = v.timeLabel || (idx === 0 ? '1 д. тому' : '2 д. тому');
+        return `
+          <div class="friends-post" data-fid="${v.id}">
+            ${v.videoUrl
+              ? `<video src="${v.videoUrl}" loop playsinline ${isMuted ? 'muted' : ''} preload="metadata"></video>`
+              : `<canvas id="fcanvas-${v.id}" width="430" height="800"></canvas>`
+            }
+            <div class="overlay" style="bottom:22px; left:14px; right:76px;">
+              <div class="friends-meta-row">
+                <span class="friends-author-line" onclick="openFriendProfile('${v.author}')">${cleanName} 🔥</span>
+                <span class="friends-time-line">· ${timeAgo}</span>
+              </div>
+              <div class="desc">${v.desc}</div>
+              <div class="friends-ai-badge">${currentLang === 'uk' ? 'Містить медіа, згенеровані ШІ' : 'Контент друзей'}</div>
+            </div>
+            <div class="sidebar" style="bottom:24px; right:10px; gap:16px;">
+              <div class="friends-side-ava" onclick="openFriendProfile('${v.author}')">
+                ${initials}
+                <span class="friends-side-plus">+</span>
+              </div>
+              <div class="action" onclick="toggleLike('${v.id}')">
+                <div class="icon ${v.liked ? 'liked' : ''}" id="like-icon-${v.id}">♥</div>
+                <span id="like-count-${v.id}">${v.likes}</span>
+              </div>
+              <div class="action" onclick="openComments('${v.id}')">
+                <div class="icon">💬</div>
+                <span id="comm-count-${v.id}">${v.comments.length}</span>
+              </div>
+              <div class="action" onclick="sharePost('${v.id}')">
+                <div class="icon">↗</div>
+                <span>${currentLang === 'uk' ? 'Поділитися' : 'Поделиться'}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.friends-post').forEach(post => {
+        const id = post.dataset.fid;
+        const videoEl = post.querySelector('video');
+        const canvasEl = post.querySelector('canvas');
+        const mediaEl = videoEl || canvasEl;
+        if (canvasEl && !animStates[id]) {
+          animStates[id] = { playing: true, t: Math.random() * 100 };
+        }
+        if (mediaEl) {
+          mediaEl.addEventListener('click', () => {
+            if (videoEl) {
+              if (videoEl.paused) {
+                videoEl.muted = isMuted;
+                videoEl.play().catch(() => {});
+              } else {
+                videoEl.pause();
+              }
+            }
+          });
+        }
+      });
+
+      const fObs = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          const vEl = entry.target.querySelector('video');
+          if (!vEl) return;
+          if (entry.isIntersecting) {
+            vEl.muted = isMuted;
+            vEl.play().catch(() => {});
+          } else {
+            vEl.pause();
+          }
+        });
+      }, { root: container, threshold: 0.7 });
+
+      container.querySelectorAll('.friends-post').forEach(p => fObs.observe(p));
+    }
+
+    function openFriendsDirectoryModal() {
+      const m = document.getElementById('friendsDirectoryModal');
+      if (!m) return;
+      renderPeopleList();
+      m.classList.add('open');
+    }
+
+    function closeFriendsDirectoryModal() {
+      const m = document.getElementById('friendsDirectoryModal');
+      if (m) m.classList.remove('open');
     }
 
     function getFeedVideos() {
@@ -1583,6 +1758,7 @@
         navbar.classList.remove("light");
       }
       if (tab === "friends") {
+        renderFriendsFeed();
         renderPeopleList();
       }
     }
