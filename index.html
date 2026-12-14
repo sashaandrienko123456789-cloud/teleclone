@@ -934,7 +934,7 @@
       allPosts.forEach((post, idx) => {
         const vid = post.querySelector('video');
         if (!vid) return;
-        if (Math.abs(idx - currentIndex) <= 2) {
+        if (idx === currentIndex || idx === currentIndex + 1) {
           vid.preload = 'auto';
           if (vid.readyState === 0) {
             try { vid.load(); } catch (e) {}
@@ -1263,7 +1263,7 @@
       feed.innerHTML = listToShow.map(v => `
         <div class="post is-loading" data-id="${v.id}">
           ${v.videoUrl
-            ? `<video src="${buildFastVideoSrc(v.videoUrl)}" loop playsinline ${isMuted ? 'muted' : ''} preload="auto"></video>`
+            ? `<video src="${buildFastVideoSrc(v.videoUrl)}" loop playsinline ${isMuted ? 'muted' : ''} preload="metadata"></video>`
             : `<canvas id="canvas-${v.id}" width="430" height="800"></canvas>`
           }
           <div class="loading-badge" id="loading-${v.id}">Загрузка...</div>
@@ -1306,13 +1306,16 @@
         if (videoEl) {
           const hideLoader = () => post.classList.remove("is-loading");
           const showLoader = () => {
-            if (videoEl.readyState < 3) post.classList.add("is-loading");
+            if (videoEl.readyState < 2 && !videoEl.paused) post.classList.add("is-loading");
           };
+          videoEl.addEventListener("loadedmetadata", hideLoader);
           videoEl.addEventListener("loadeddata", hideLoader);
           videoEl.addEventListener("canplay", hideLoader);
           videoEl.addEventListener("playing", hideLoader);
+          videoEl.addEventListener("error", hideLoader);
           videoEl.addEventListener("waiting", showLoader);
-          if (videoEl.readyState >= 2) hideLoader();
+          setTimeout(hideLoader, 2500);
+          if (videoEl.readyState >= 1) hideLoader();
         } else {
           post.classList.remove("is-loading");
         }
