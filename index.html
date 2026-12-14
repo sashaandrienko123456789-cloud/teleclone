@@ -31,6 +31,18 @@
     .auth-msg.ok { color: #25f4ee; }
     .auth-note { font-size: 11px; color: #767688; text-align: center; line-height: 1.35; }
 
+    /* Search Bar & Results */
+    .search-bar-wrap { padding: 10px 12px; background: #0d0d10; border-bottom: 1px solid #222; display: flex; gap: 8px; align-items: center; position: sticky; top: 0; z-index: 8; }
+    .search-input { flex: 1; background: #1c1c24; border: 1px solid #2e2e3a; border-radius: 999px; padding: 9px 14px; color: #fff; font-size: 13px; outline: none; user-select: text; }
+    .search-input:focus { border-color: #fe2c55; }
+    .search-clear-btn { background: #262632; color: #ccc; border: none; border-radius: 999px; padding: 8px 12px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .search-results-list { padding: 10px 12px 24px; display: flex; flex-direction: column; gap: 10px; }
+    .search-card { background: #14141a; border: 1px solid #252530; border-radius: 12px; padding: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; cursor: pointer; }
+    .search-card:hover { border-color: #fe2c55; }
+    .search-card-author { font-size: 13px; font-weight: 700; color: #ff6b86; }
+    .search-card-desc { font-size: 13px; color: #eee; margin-top: 3px; line-height: 1.35; }
+    .search-card-meta { font-size: 11px; color: #8c8c9e; margin-top: 4px; }
+
     /* Views */
     .view { display: none; flex: 1; min-height: 0; width: 100%; position: relative; }
     .view.active { display: block; }
@@ -185,6 +197,15 @@
       <div class="feed" id="feed"></div>
     </div>
 
+    <!-- Search View -->
+    <div class="view" id="view-search" style="background:#09090c; overflow-y:auto;">
+      <div class="search-bar-wrap">
+        <input type="search" class="search-input" id="searchInput" placeholder="Поиск по автору, описанию или #тегам..." oninput="renderSearchResults()" />
+        <button class="search-clear-btn" onclick="clearSearch()">Очистить</button>
+      </div>
+      <div class="search-results-list" id="searchResultsList"></div>
+    </div>
+
     <!-- 2. Friends View -->
     <div class="view" id="view-friends">
       <div class="placeholder-view">
@@ -259,6 +280,10 @@
       <div class="nav-btn" data-tab="friends" onclick="switchTab('friends')">
         <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
         <span>Друзі</span>
+      </div>
+      <div class="nav-btn" data-tab="search" onclick="switchTab('search')">
+        <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+        <span>Пошук</span>
       </div>
       <div class="plus-btn" onclick="openUpload()">+</div>
       <div class="nav-btn" data-tab="inbox" onclick="switchTab('inbox')">
@@ -782,6 +807,7 @@
             videos = [...remoteVideos, ...videos];
             renderFeed();
             renderProfileGrid();
+            renderSearchResults();
           }
         }
       } catch (err) {
@@ -987,6 +1013,58 @@
       requestAnimationFrame(animateAll);
     }
 
+
+    let pendingBannerDataUrl = localStorage.getItem('tt_banner_img') || '';
+
+    function applyBannerVisual() {
+      const bannerEl = document.getElementById('profileBanner');
+      if (!bannerEl) return;
+      if (pendingBannerDataUrl) {
+        bannerEl.style.backgroundImage = `linear-gradient(180deg, rgba(0,0,0,0.22), rgba(0,0,0,0.45)), url("${pendingBannerDataUrl}")`;
+        bannerEl.style.backgroundSize = 'cover';
+        bannerEl.style.backgroundPosition = 'center';
+      }
+    }
+
+    function clearSearch() {
+      const inp = document.getElementById('searchInput');
+      if (inp) {
+        inp.value = '';
+        inp.focus();
+      }
+      renderSearchResults();
+    }
+
+    function renderSearchResults() {
+      const listEl = document.getElementById('searchResultsList');
+      const inp = document.getElementById('searchInput');
+      if (!listEl || !inp) return;
+
+      const q = inp.value.trim().toLowerCase();
+      const matched = q
+        ? videos.filter(v =>
+            String(v.author || '').toLowerCase().includes(q) ||
+            String(v.desc || '').toLowerCase().includes(q)
+          )
+        : videos;
+
+      if (matched.length === 0) {
+        listEl.innerHTML = `<div style="text-align:center; color:#888; padding:32px 12px; font-size:13px;">Ничего не найдено по запросу «${q}»</div>`;
+        return;
+      }
+
+      listEl.innerHTML = matched.map(v => `
+        <div class="search-card" onclick="openVideoFromProfile('${v.id}')">
+          <div>
+            <div class="search-card-author">${v.author}</div>
+            <div class="search-card-desc">${v.desc}</div>
+            <div class="search-card-meta">♥ ${v.likes} · 💬 ${(v.comments || []).length} · ▷ ${v.views || v.likes}</div>
+          </div>
+          <div style="font-size:18px; color:#aaa;">›</div>
+        </div>
+      `).join('');
+    }
+
     function switchTab(tab) {
       document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
       document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
@@ -998,10 +1076,18 @@
       const navbar = document.getElementById("navbar");
       if (tab === "profile") {
         navbar.classList.add("light");
+        applyBannerVisual();
         renderProfileGrid();
         document.querySelectorAll("video").forEach(v => v.pause());
       } else {
         navbar.classList.remove("light");
+      }
+      if (tab === "search") {
+        renderSearchResults();
+        setTimeout(() => {
+          const sInp = document.getElementById("searchInput");
+          if (sInp) sInp.focus();
+        }, 60);
       }
     }
 
