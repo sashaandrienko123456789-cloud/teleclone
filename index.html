@@ -734,6 +734,125 @@
       outline: none;
     }
 
+        /* TikTok Vertical Snap Mode */
+    .mode-pill {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .mode-pill.active {
+      background: var(--text);
+      color: var(--bg);
+      border-color: var(--text);
+    }
+
+    .app-main.tiktok-mode {
+      padding: 0;
+      max-width: 600px;
+      height: calc(100dvh - 56px);
+      overflow-y: auto;
+      scroll-snap-type: y mandatory;
+      overscroll-behavior-y: contain;
+    }
+
+    .app-main.tiktok-mode .composer-card,
+    .app-main.tiktok-mode .search-panel,
+    .app-main.tiktok-mode .profile-card {
+      display: none !important;
+    }
+
+    .app-main.tiktok-mode #feedList {
+      height: 100%;
+    }
+
+    .app-main.tiktok-mode .post-card {
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+      height: 100%;
+      min-height: 100%;
+      margin-bottom: 0;
+      border-radius: 0;
+      border-left: none;
+      border-right: none;
+      border-top: none;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 14px 14px 78px;
+      background: #000000;
+      overflow: hidden;
+    }
+
+    .app-main.tiktok-mode .post-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.05) 45%, rgba(0,0,0,0.78) 100%);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .app-main.tiktok-mode .media-wrapper {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      max-height: none;
+      min-height: 0;
+      aspect-ratio: auto !important;
+      margin: 0;
+      border: none;
+      border-radius: 0;
+      background: #000000;
+      z-index: 1;
+    }
+
+    .app-main.tiktok-mode .media-wrapper video,
+    .app-main.tiktok-mode .media-wrapper img,
+    .app-main.tiktok-mode .video-poster-overlay {
+      width: 100%;
+      height: 100%;
+      max-height: none;
+      object-fit: contain;
+      background: #000000;
+    }
+
+    .app-main.tiktok-mode .video-controls-badge {
+      bottom: 84px;
+      z-index: 5;
+    }
+
+    .app-main.tiktok-mode .post-header,
+    .app-main.tiktok-mode .post-text,
+    .app-main.tiktok-mode .post-actions,
+    .app-main.tiktok-mode .comments-box {
+      position: relative;
+      z-index: 4;
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.85);
+    }
+
+    .app-main.tiktok-mode .post-actions {
+      border-top: none;
+      padding-top: 2px;
+    }
+
+    .app-main.tiktok-mode .comments-box {
+      background: rgba(16, 16, 20, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-radius: 12px;
+      padding: 10px;
+      max-height: 32vh;
+      overflow-y: auto;
+    }
+
     /* Floating/Docked Threads Bottom Navigation Bar */
     .bottom-nav-wrap {
       position: fixed;
@@ -875,6 +994,7 @@
       </div>
 
       <div class="header-right">
+        <button class="mode-pill hidden" id="tiktokModeBtn" type="button" title="Переключить режим ленты">TikTok</button>
         <button class="user-chip hidden" id="currentUserChip" type="button"></button>
         <button class="icon-btn hidden" id="logoutBtn" type="button">Выйти</button>
         <button class="icon-btn circle" id="topSearchBtn" title="Поиск" type="button">🔍</button>
@@ -1324,16 +1444,21 @@
       window.addEventListener(evt, unlockAudioAndPlay, { passive: true });
     });
 
+    let tiktokMode = false;
+    const appMainEl = document.querySelector('.app-main');
+    const tiktokModeBtnEl = document.getElementById('tiktokModeBtn');
+
     function updateActiveScrollVideo() {
       const videos = Array.from(document.querySelectorAll('video[data-video-key]'));
       if (!videos.length) return;
-      const viewportCenter = window.innerHeight / 2;
+      const containerRect = tiktokMode && appMainEl ? appMainEl.getBoundingClientRect() : { top: 0, bottom: window.innerHeight, height: window.innerHeight };
+      const viewportCenter = containerRect.top + containerRect.height / 2;
       let bestVideo = null;
       let minDistance = Infinity;
 
       videos.forEach((vid) => {
         const rect = vid.getBoundingClientRect();
-        const isVisible = rect.bottom > 80 && rect.top < window.innerHeight - 80;
+        const isVisible = rect.bottom > containerRect.top + 60 && rect.top < containerRect.bottom - 60;
         if (!isVisible) {
           if (!vid.paused) vid.pause();
           return;
@@ -1366,7 +1491,7 @@
     }
 
     let scrollTicking = false;
-    window.addEventListener('scroll', () => {
+    function onAnyScroll() {
       if (!scrollTicking) {
         requestAnimationFrame(() => {
           updateActiveScrollVideo();
@@ -1374,7 +1499,9 @@
         });
         scrollTicking = true;
       }
-    }, { passive: true });
+    }
+    window.addEventListener('scroll', onAnyScroll, { passive: true });
+    if (appMainEl) appMainEl.addEventListener('scroll', onAnyScroll, { passive: true });
 
     // App State: Auth, Users, Following, Tabs, Search, Posts
     const SESSION_KEY = 'threads_v12_session';
@@ -1765,6 +1892,7 @@
       if (!cur) {
         authScreenEl.classList.remove('hidden');
         mainAppEl.classList.add('hidden');
+        tiktokModeBtnEl.classList.add('hidden');
         currentUserChipEl.classList.add('hidden');
         logoutBtnEl.classList.add('hidden');
         return;
@@ -1772,6 +1900,10 @@
 
       authScreenEl.classList.add('hidden');
       mainAppEl.classList.remove('hidden');
+      tiktokModeBtnEl.classList.remove('hidden');
+      tiktokModeBtnEl.classList.toggle('active', tiktokMode);
+      tiktokModeBtnEl.textContent = tiktokMode ? 'Лента' : 'TikTok';
+      if (appMainEl) appMainEl.classList.toggle('tiktok-mode', tiktokMode);
       currentUserChipEl.classList.remove('hidden');
       logoutBtnEl.classList.remove('hidden');
       currentUserChipEl.textContent = `@${cur.username}`;
@@ -2224,7 +2356,18 @@
       if (!document.hidden) setTimeout(kickAllVideosNow, 50);
     });
 
+    tiktokModeBtnEl.addEventListener('click', () => {
+      tiktokMode = !tiktokMode;
+      try { localStorage.setItem('threads_tiktok_mode', tiktokMode ? '1' : '0'); } catch (_) {}
+      if (appMainEl) appMainEl.scrollTop = 0;
+      window.scrollTo({ top: 0 });
+      syncAppUi();
+      setTimeout(() => kickAllVideosNow(), 60);
+      showToast(tiktokMode ? 'Режим TikTok: свайпайте вверх/вниз' : 'Обычный режим ленты');
+    });
+
     (async function init() {
+      try { tiktokMode = localStorage.getItem('threads_tiktok_mode') === '1'; } catch (_) {}
       loadSession();
       await fetchPosts();
       syncAppUi();
