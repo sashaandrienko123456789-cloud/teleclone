@@ -1182,6 +1182,11 @@
       vid.addEventListener('loadeddata', () => {
         clearVideoBroken(vid);
         extractPosterFromVideo(vid, vid.dataset.videoKey);
+        updateActiveScrollVideo();
+      });
+      vid.addEventListener('canplay', () => {
+        clearVideoBroken(vid);
+        updateActiveScrollVideo();
       });
       vid.addEventListener('seeked', () => extractPosterFromVideo(vid, vid.dataset.videoKey));
       vid.addEventListener('playing', () => {
@@ -1993,12 +1998,12 @@
     }
 
     async function handleToggleLike(postId) {
-      const openIds = Array.from(document.querySelectorAll('.comments-box.open')).map(el => el.id.replace('comments-', ''));
       const likedSet = new Set(JSON.parse(localStorage.getItem('streamfeed_likes') || '[]'));
       const post = localPosts.find(p => String(p.id) === String(postId));
       if (!post) return;
 
-      if (likedSet.has(String(postId))) {
+      const isNowLiked = !likedSet.has(String(postId));
+      if (!isNowLiked) {
         likedSet.delete(String(postId));
         post.likes = Math.max(0, (post.likes || 1) - 1);
       } else {
@@ -2008,11 +2013,17 @@
 
       localStorage.setItem('streamfeed_likes', JSON.stringify([...likedSet]));
       localStorage.setItem('streamfeed_posts_cache', JSON.stringify(localPosts));
-      await renderFeed(localPosts);
-      openIds.forEach(id => {
-        const box = document.getElementById(`comments-${id}`);
-        if (box) box.classList.add('open');
-      });
+
+      // Update DOM in-place without destroying <video> elements!
+      const card = feedListEl.querySelector(`.post-card[data-post-id="${CSS.escape(String(postId))}"]`);
+      if (card) {
+        const likeBtn = card.querySelector('.js-like-btn');
+        if (likeBtn) {
+          likeBtn.classList.toggle('liked', isNowLiked);
+          const span = likeBtn.querySelector('span');
+          if (span) span.textContent = String(post.likes);
+        }
+      }
 
       try {
         await fetch(`${SUPABASE_URL}/rest/v1/posts?id=eq.${encodeURIComponent(postId)}`, {
@@ -2036,11 +2047,22 @@
 
       if (!Array.isArray(post.comments)) post.comments = [];
       post.comments.push({ author, text });
+      input.value = '';
 
       localStorage.setItem('streamfeed_posts_cache', JSON.stringify(localPosts));
-      await renderFeed(localPosts);
-      const box = document.getElementById(`comments-${postId}`);
-      if (box) box.classList.add('open');
+
+      const card = feedListEl.querySelector(`.post-card[data-post-id="${CSS.escape(String(postId))}"]`);
+      if (card) {
+        const listEl = card.querySelector('.comments-list');
+        if (listEl) {
+          const item = document.createElement('div');
+          item.className = 'comment-item';
+          item.innerHTML = `<span class="comment-author">@${escapeHtml(author)}:</span><span>${escapeHtml(text)}</span>`;
+          listEl.appendChild(item);
+        }
+        const commentBtn = card.querySelector('.js-comment-toggle span');
+        if (commentBtn) commentBtn.textContent = String(post.comments.length);
+      }
 
       try {
         await fetch(`${SUPABASE_URL}/rest/v1/posts?id=eq.${encodeURIComponent(postId)}`, {
