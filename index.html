@@ -74,6 +74,23 @@
     .stat-item.clickable { cursor: pointer; }
     .stat-item.clickable:hover .stat-label { color: #fe2c55; }
 
+    .friend-profile-modal { position: absolute; inset: 0; background: #fff; color: #161823; z-index: 36; display: none; flex-direction: column; overflow-y: auto; }
+    .friend-profile-modal.open { display: flex; }
+    .fp-banner { height: 145px; background: linear-gradient(135deg, #1f2438 0%, #3b2d54 55%, #fe2c55 100%); position: relative; padding: 14px 16px; display: flex; justify-content: space-between; align-items: flex-start; }
+    .fp-back-btn { width: 34px; height: 34px; border-radius: 50%; background: rgba(0,0,0,0.45); color: #fff; border: none; font-size: 18px; font-weight: 700; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .fp-header { padding: 0 16px 14px; }
+    .fp-top-row { display: flex; justify-content: space-between; align-items: flex-start; margin-top: 10px; gap: 12px; }
+    .fp-name { font-size: 22px; font-weight: 800; color: #161823; }
+    .fp-handle { font-size: 13px; color: #555; margin-top: 2px; }
+    .fp-avatar { width: 84px; height: 84px; border-radius: 50%; border: 3px solid #fff; background: linear-gradient(135deg, #fe2c55, #25f4ee); color: #fff; font-size: 28px; font-weight: 800; display: flex; align-items: center; justify-content: center; margin-top: -40px; flex-shrink: 0; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+    .fp-stats { display: flex; gap: 22px; margin: 12px 0; }
+    .fp-bio { font-size: 13px; color: #222; margin-bottom: 12px; line-height: 1.4; }
+    .fp-actions { display: flex; gap: 8px; margin-bottom: 14px; }
+    .fp-msg-btn { flex: 1; background: #f1f1f2; color: #161823; border: none; border-radius: 8px; padding: 9px 12px; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .fp-sub-btn { flex: 1; background: #fe2c55; color: #fff; border: none; border-radius: 8px; padding: 9px 12px; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .fp-sub-btn.following { background: #f1f1f2; color: #161823; }
+    .fp-grid-title { padding: 10px 16px; font-size: 13px; font-weight: 700; color: #161823; border-top: 1px solid #eee; border-bottom: 1px solid #eee; }
+
     /* Views */
     .view { display: none; flex: 1; min-height: 0; width: 100%; position: relative; }
     .view.active { display: block; }
@@ -405,6 +422,34 @@
         <span class="close-btn" onclick="closeModal('socialModal')">✕</span>
       </div>
       <div class="people-list" id="socialModalList" style="flex:1; padding:10px 0;"></div>
+    </div>
+
+    <!-- Friend Profile Screen (TikTok Style) -->
+    <div class="friend-profile-modal" id="friendProfileModal">
+      <div class="fp-banner">
+        <button class="fp-back-btn" onclick="closeFriendProfile()" title="Назад">‹</button>
+      </div>
+      <div class="fp-header">
+        <div class="fp-top-row">
+          <div>
+            <div class="fp-name" id="fpName">User</div>
+            <div class="fp-handle" id="fpHandle">@user</div>
+          </div>
+          <div class="fp-avatar" id="fpAvatar">US</div>
+        </div>
+        <div class="fp-stats">
+          <div class="stat-item"><span class="stat-num" id="fpFollowingNum">0</span><span class="stat-label" id="fpLblFollowing">Слідкування</span></div>
+          <div class="stat-item"><span class="stat-num" id="fpMutualNum">0</span><span class="stat-label" id="fpLblFollowers">Слідкувачі</span></div>
+          <div class="stat-item"><span class="stat-num" id="fpLikesNum">0</span><span class="stat-label" id="fpLblLikes">Уподобайки</span></div>
+        </div>
+        <div class="fp-bio" id="fpBio">Автор видео</div>
+        <div class="fp-actions">
+          <button class="fp-msg-btn" onclick="closeFriendProfile(); switchTab('inbox');" id="fpMsgBtn">Повідомлення</button>
+          <button class="fp-sub-btn" id="fpSubBtn" onclick="toggleFollowFromFriendProfile()">Підписатися</button>
+        </div>
+      </div>
+      <div class="fp-grid-title" id="fpGridTitle">Відео користувача</div>
+      <div class="video-grid" id="fpVideoGrid"></div>
     </div>
 
     <!-- Top-Right TikTok-Style Search Modal -->
@@ -879,12 +924,9 @@
 
     function getFeedVideos() {
       if (feedMode === 'following') {
-        const currentHandle = (document.getElementById('displayHandle')?.textContent || '').toLowerCase();
-        const followed = videos.filter(v => {
-          const auth = String(v.author || '').toLowerCase();
-          return followedHandles.has(v.author) || (currentHandle && auth === currentHandle);
-        });
-        return followed.length > 0 ? followed : videos;
+        const friendSet = new Set(getMutualHandles());
+        const friendsVideos = videos.filter(v => friendSet.has(v.author));
+        return friendsVideos.length > 0 ? friendsVideos : videos;
       }
       return videos;
     }
@@ -900,7 +942,7 @@
           }
           <div class="pause-badge" id="pause-${v.id}">▶</div>
           <div class="overlay">
-            <div class="author">${v.author}</div>
+            <div class="author" style="pointer-events:auto; cursor:pointer; display:inline-block;" onclick="openFriendProfile('${v.author}')">${v.author}</div>
             <div class="desc">${v.desc}</div>
           </div>
           <div class="sidebar">
@@ -1320,24 +1362,23 @@
       const filterEl = document.getElementById("peopleFilterInput");
       const q = (filterEl ? filterEl.value : "").trim().toLowerCase();
 
-      const people = getPeopleDirectory().filter(p =>
+      const mutualSet = new Set(getMutualHandles());
+      const allPeople = getPeopleDirectory().filter(p =>
         !q ||
         p.name.toLowerCase().includes(q) ||
         p.handle.toLowerCase().includes(q) ||
         p.role.toLowerCase().includes(q)
       );
 
-      if (people.length === 0) {
-        container.innerHTML = `<div style="text-align:center; color:#888; padding:32px 12px; font-size:13px;">Люди не найдены</div>`;
-        return;
-      }
+      const friendsOnly = allPeople.filter(p => mutualSet.has(p.handle));
+      const others = allPeople.filter(p => !mutualSet.has(p.handle));
 
-      container.innerHTML = people.map(p => {
+      const renderCard = (p) => {
         const isSub = followedHandles.has(p.handle);
         const isMutual = followedHandles.has(p.handle) && followsMeHandles.has(p.handle);
         return `
           <div class="person-card">
-            <div class="person-main" onclick="filterVideosByAuthor('${p.handle}')">
+            <div class="person-main" style="cursor:pointer;" onclick="openFriendProfile('${p.handle}')">
               <div class="person-ava">${p.initials}</div>
               <div style="min-width:0;">
                 <div class="person-name">${p.name}${isMutual ? `<span class="mutual-tag">${t('mutual')}</span>` : ''}</div>
@@ -1350,7 +1391,82 @@
             </button>
           </div>
         `;
-      }).join("");
+      };
+
+      const friendsHtml = friendsOnly.length > 0
+        ? friendsOnly.map(renderCard).join("")
+        : `<div style="text-align:center; color:#888; padding:18px 12px; font-size:13px;">${currentLang === 'uk' ? 'У папці Друзі поки немає взаємних друзів.' : 'В разделе Друзья пока нет взаимных друзей.'}</div>`;
+
+      const othersHtml = others.length > 0
+        ? `<div style="font-size:12px; font-weight:700; color:#8c8c9e; margin:12px 2px 4px;">${currentLang === 'uk' ? 'Інші користувачі' : 'Другие пользователи'}</div>` + others.map(renderCard).join("")
+        : "";
+
+      container.innerHTML = `
+        <div style="font-size:12px; font-weight:700; color:#25f4ee; margin:2px 2px 4px;">${currentLang === 'uk' ? 'Друзі (взаємні)' : 'Друзья (взаимные)'}</div>
+        ${friendsHtml}
+        ${othersHtml}
+      `;
+    }
+
+    let currentOpenedFriendHandle = null;
+
+    function openFriendProfile(handle) {
+      if (!handle) return;
+      currentOpenedFriendHandle = handle;
+      const person = getPeopleDirectory().find(p => p.handle.toLowerCase() === handle.toLowerCase()) || {
+        handle,
+        name: handle.replace(/^@/, ""),
+        role: "Автор видео",
+        initials: handle.replace(/^@/, "").slice(0, 2).toUpperCase() || "US"
+      };
+
+      const userVideos = videos.filter(v => String(v.author || '').toLowerCase() === person.handle.toLowerCase());
+      const userLikes = userVideos.reduce((sum, v) => sum + (v.likes || 0), 0);
+      const isSub = followedHandles.has(person.handle);
+
+      document.getElementById('fpName').textContent = person.name;
+      document.getElementById('fpHandle').textContent = person.handle;
+      document.getElementById('fpAvatar').textContent = person.initials;
+      document.getElementById('fpFollowingNum').textContent = isSub ? '1' : '0';
+      document.getElementById('fpMutualNum').textContent = followsMeHandles.has(person.handle) ? '1' : '0';
+      document.getElementById('fpLikesNum').textContent = String(userLikes);
+      document.getElementById('fpBio').textContent = person.role;
+      document.getElementById('fpLblFollowing').textContent = t('following');
+      document.getElementById('fpLblFollowers').textContent = t('followers');
+      document.getElementById('fpLblLikes').textContent = t('likes');
+      document.getElementById('fpGridTitle').textContent = (currentLang === 'uk' ? 'Відео ' : 'Видео ') + person.name;
+
+      const subBtn = document.getElementById('fpSubBtn');
+      subBtn.textContent = isSub ? t('subscribed') : t('subscribe');
+      subBtn.classList.toggle('following', isSub);
+
+      const gridEl = document.getElementById('fpVideoGrid');
+      if (userVideos.length === 0) {
+        gridEl.innerHTML = `<div class="empty-grid">${currentLang === 'uk' ? 'У користувача ще немає відео' : 'У пользователя пока нет видео'}</div>`;
+      } else {
+        gridEl.innerHTML = userVideos.map(v => `
+          <div class="grid-item" onclick="closeFriendProfile(); openVideoFromProfile('${v.id}')">
+            ${v.videoUrl
+              ? `<video src="${v.videoUrl}#t=0.5" muted preload="metadata"></video>`
+              : `<div class="grid-thumb" style="background: linear-gradient(135deg, ${v.colors[0]}, ${v.colors[1]}, ${v.colors[2]}); display:flex; align-items:center; justify-content:center; padding:8px; text-align:center; font-size:11px; color:#fff; font-weight:600;">${v.desc.slice(0, 35)}</div>`
+            }
+            <div class="views-badge">▷ ${v.views || v.likes}</div>
+          </div>
+        `).join("");
+      }
+
+      document.getElementById('friendProfileModal').classList.add('open');
+    }
+
+    function closeFriendProfile() {
+      const el = document.getElementById('friendProfileModal');
+      if (el) el.classList.remove('open');
+    }
+
+    function toggleFollowFromFriendProfile() {
+      if (!currentOpenedFriendHandle) return;
+      toggleFollowUser(currentOpenedFriendHandle);
+      openFriendProfile(currentOpenedFriendHandle);
     }
 
     function filterVideosByAuthor(handle) {
@@ -1416,7 +1532,7 @@
         const isSub = followedHandles.has(p.handle);
         return `
           <div class="person-card">
-            <div class="person-main" onclick="closeSearchModal(); switchTab('friends');">
+            <div class="person-main" onclick="closeSearchModal(); openFriendProfile('${p.handle}');">
               <div class="person-ava">${p.initials}</div>
               <div>
                 <div class="person-name">${p.name}</div>
