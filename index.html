@@ -1229,16 +1229,36 @@ create policy "Auth manage own follows" on public.follows for all using (auth.ui
     function attachVideoErrorHandler(videoEl, postEl) {
       if (!videoEl || videoEl.dataset.errBound) return;
       videoEl.dataset.errBound = '1';
+      videoEl.addEventListener('loadeddata', () => {
+        postEl.classList.remove('has-video-error');
+      });
+      videoEl.addEventListener('canplay', () => {
+        postEl.classList.remove('has-video-error');
+      });
+      videoEl.addEventListener('playing', () => {
+        postEl.classList.remove('has-video-error');
+      });
       videoEl.addEventListener('error', () => {
         const src = videoEl.currentSrc || videoEl.getAttribute('src') || '';
-        let msg = 'Видео не загрузилось. Проверьте ссылку / доступ к файлу.';
-        if (src.startsWith('blob:')) msg = 'Это видео было только в памяти браузера (blob:) и недоступно после перезагрузки.';
-        else if (src.includes('/storage/v1/object/public/videos/')) msg = 'Нет доступа к файлу в Supabase Storage. Проверьте публичный доступ к бакету videos.';
-        else if (/\.(mov|m4v)$/i.test(src.split('#')[0])) msg = 'Формат .mov/.m4v не поддерживается браузером. Используйте MP4 (H.264).';
+        // Retry once without #t=0.1 fragment if not already retried
+        if (!videoEl.dataset.retriedClean && src.includes('#t=')) {
+          videoEl.dataset.retriedClean = '1';
+          videoEl.src = src.split('#')[0];
+          try { videoEl.load(); } catch (e) {}
+          return;
+        }
+        const errCode = videoEl.error ? videoEl.error.code : 0;
+        let msg = 'Видео не воспроизводится в браузере.';
+        if (src.startsWith('blob:')) {
+          msg = 'Видео было сохранено только в памяти браузера (blob:) и недоступно после перезагрузки.';
+        } else if (errCode === 4 || /\.(mov|m4v)$/i.test(src.split('#')[0])) {
+          msg = 'Формат или кодек видео не поддерживается браузером (нужен MP4 H.264 + AAC).';
+        } else if (errCode === 2) {
+          msg = 'Ошибка сети при загрузке видео из Supabase Storage.';
+        } else if (src.includes('/storage/v1/object/public/videos/')) {
+          msg = 'Не удалось открыть файл из бакета videos (проверьте Public bucket и кодек MP4).';
+        }
         showVideoError(postEl, msg);
-      });
-      videoEl.addEventListener('stalled', () => {
-        if (videoEl.readyState < 2 && !videoEl.paused) showVideoError(postEl, 'Видео не грузится (сеть / доступ к файлу).');
       });
     }
 
@@ -1965,6 +1985,7 @@ create policy "Auth manage own follows" on public.follows for all using (auth.ui
         wrap.innerHTML = `<video id="pvVideoEl" src="${escapeAttr(buildFastVideoSrc(item.videoUrl))}" loop playsinline autoplay ${isMuted ? 'muted' : ''} preload="auto"></video>`;
         const vEl = document.getElementById('pvVideoEl');
         if (vEl) {
+          attachVideoErrorHandler(vEl, modal);
           vEl.addEventListener('click', () => {
             if (vEl.paused) vEl.play().catch(() => {});
             else vEl.pause();
