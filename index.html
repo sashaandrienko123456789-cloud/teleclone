@@ -746,9 +746,9 @@
     let isEnteringApp = false;
     let lastEnteredUserId = null;
 
-    function withTimeout(promise, ms = 6000) {
+    function withTimeout(promise, ms = 12000) {
       return Promise.race([
-        promise,
+        Promise.resolve(promise),
         new Promise((_, reject) => setTimeout(() => reject(new Error('Таймаут запроса к Supabase')), ms))
       ]);
     }
@@ -766,9 +766,16 @@
       if (!appInitialized) {
         appInitialized = true;
         applyLanguageTexts();
-        const feedEl = document.getElementById("feed");
-        if (feedEl) {
-          feedEl.innerHTML = `<div class="friends-empty-box"><div style="font-size:32px;">⏳</div><div style="font-size:14px; font-weight:700; color:#fff;">Загрузка ленты видео...</div></div>`;
+        // Instantly show cached/local videos without waiting on network
+        videos = mergeAllVideos([]);
+        if (videos.length > 0) {
+          renderFeed();
+          renderProfileGrid();
+        } else {
+          const feedEl = document.getElementById("feed");
+          if (feedEl) {
+            feedEl.innerHTML = `<div class="friends-empty-box"><div style="font-size:32px;">⏳</div><div style="font-size:14px; font-weight:700; color:#fff;">Загрузка ленты видео...</div></div>`;
+          }
         }
         requestAnimationFrame(animateAll);
       }
@@ -780,10 +787,11 @@
       lastEnteredUserId = user.id;
 
       try {
+        // First sync user profile & likes so like states are ready before rendering remote videos
+        await withTimeout(syncUserDatabaseState(), 12000).catch(() => {});
         await Promise.allSettled([
-          withTimeout(fetchSupabaseVideos(), 6000),
-          withTimeout(syncUserDatabaseState(), 6000),
-          withTimeout(loadRealSocialData(), 6000)
+          withTimeout(fetchSupabaseVideos(), 12000),
+          withTimeout(loadRealSocialData(), 12000)
         ]);
       } finally {
         isEnteringApp = false;
@@ -978,6 +986,24 @@
     }
 
     const LOCAL_VIDEOS_KEY = 'tt_local_videos_v1';
+    const LOCAL_LIKE_COUNTS_KEY = 'tt_like_counts_v1';
+
+    function loadLocalLikeCounts() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(LOCAL_LIKE_COUNTS_KEY) || '{}');
+        return (raw && typeof raw === 'object') ? raw : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveLocalLikeCount(id, count) {
+      try {
+        const map = loadLocalLikeCounts();
+        map[String(id)] = Math.max(0, Number(count) || 0);
+        localStorage.setItem(LOCAL_LIKE_COUNTS_KEY, JSON.stringify(map));
+      } catch (e) {}
+    }
 
     function loadLocalSavedVideos() {
       try {
@@ -1006,7 +1032,6 @@
           userId: currentUser ? currentUser.id : null,
           comments: item.comments || []
         };
-        // Only store durable URLs (http/https or small data URLs), not temporary blob: URLs
         if (compactItem.videoUrl && (compactItem.videoUrl.startsWith('http') || compactItem.videoUrl.startsWith('data:video/'))) {
           existing.unshift(compactItem);
           localStorage.setItem(LOCAL_VIDEOS_KEY, JSON.stringify(existing.slice(0, 30)));
@@ -1018,27 +1043,35 @@
       const myId = currentUser ? currentUser.id : null;
       const myHandleNorm = normalizeHandle(document.getElementById('displayHandle')?.textContent || '');
       const myEmailPrefixNorm = currentUser && currentUser.email ? normalizeHandle('@' + currentUser.email.split('@')[0]) : '';
+      const localCounts = loadLocalLikeCounts();
 
       const remoteMapped = (Array.isArray(remoteRows) ? remoteRows : []).map((row, idx) => {
         const rawUrl = row.video_url || row.videoUrl || row.url || row.src || "";
         const rawAuthor = row.author || row.username || row.handle || "@user";
         const authorNorm = normalizeHandle(rawAuthor);
+        const vidId = row.id ?? ('remote_' + idx);
+        const isLiked = savedLikedIds.has(String(vidId));
+        const dbLikes = Number(row.likes) || 0;
+        const cachedLikes = localCounts[String(vidId)] !== undefined ? Number(localCounts[String(vidId)]) : dbLikes;
+        let resolvedLikes = Math.max(dbLikes, cachedLikes);
+        if (isLiked && resolvedLikes < 1) resolvedLikes = 1;
+
         const isMine = Boolean(
           (myId && row.user_id && String(row.user_id) === String(myId)) ||
           (myHandleNorm && authorNorm === myHandleNorm) ||
           (myEmailPrefixNorm && authorNorm === myEmailPrefixNorm)
         );
         return {
-          id: row.id ?? ('remote_' + idx),
+          id: vidId,
           author: rawAuthor,
           desc: row.description || row.desc || row.caption || "",
           videoUrl: rawUrl,
           colors: ["#111", "#fe2c55", "#25f4ee"],
-          likes: row.likes || 0,
+          likes: resolvedLikes,
           views: row.views || 1,
           pinned: Boolean(row.pinned),
-          liked: savedLikedIds.has(String(row.id)),
-          isRemote: true,
+          liked: isLiked,
+          isRemote: row.isStorageFallback ? false : true,
           isUserUploaded: isMine,
           userId: row.user_id || null,
           comments: Array.isArray(row.comments) ? row.comments : []
@@ -1048,7 +1081,6 @@
       const remoteUrls = new Set(remoteMapped.map(v => String(v.videoUrl || '').trim()).filter(Boolean));
       const remoteIds = new Set(remoteMapped.map(v => String(v.id)));
 
-      // Keep in-memory user-uploaded posts (even blob: URLs in current session) + durable local posts
       const inMemoryUserPosts = videos.filter(v =>
         !v.isRemote &&
         v.isUserUploaded &&
@@ -1058,11 +1090,16 @@
 
       const persistedLocalPosts = loadLocalSavedVideos()
         .filter(v => !remoteIds.has(String(v.id)) && (!v.videoUrl || !remoteUrls.has(String(v.videoUrl).trim())))
-        .map(v => ({
-          ...v,
-          liked: savedLikedIds.has(String(v.id)),
-          isUserUploaded: true
-        }));
+        .map(v => {
+          const isLiked = savedLikedIds.has(String(v.id));
+          const cachedLikes = localCounts[String(v.id)] !== undefined ? Number(localCounts[String(v.id)]) : (Number(v.likes) || 0);
+          return {
+            ...v,
+            likes: isLiked ? Math.max(1, cachedLikes) : cachedLikes,
+            liked: isLiked,
+            isUserUploaded: true
+          };
+        });
 
       const seenIds = new Set();
       const combined = [...inMemoryUserPosts, ...persistedLocalPosts, ...remoteMapped].filter(v => {
@@ -1077,6 +1114,37 @@
 
     let lastSupabaseVideosError = '';
     let lastSupabaseRemoteCount = 0;
+
+    async function fetchStorageBucketVideosFallback() {
+      if (!supabaseClient) return [];
+      try {
+        const { data: files, error } = await withTimeout(
+          supabaseClient.storage.from('videos').list('', {
+            limit: 100,
+            sortBy: { column: 'created_at', order: 'desc' }
+          }),
+          8000
+        );
+        if (error || !Array.isArray(files)) return [];
+        const videoFiles = files.filter(f => f && f.name && !f.name.startsWith('.') && /\.(mp4|webm|mov|m4v|ogg)$/i.test(f.name));
+        return videoFiles.map(f => {
+          const { data: pub } = supabaseClient.storage.from('videos').getPublicUrl(f.name);
+          const url = pub && pub.publicUrl ? pub.publicUrl : '';
+          const cleanLabel = f.name.replace(/^\d+_/, '').replace(/\.[^.]+$/, '').replace(/_/g, ' ');
+          return {
+            id: 'storage_' + f.name,
+            author: '@user',
+            description: cleanLabel || 'Видео пользователя #fyp',
+            video_url: url,
+            likes: 0,
+            views: 1,
+            isStorageFallback: true
+          };
+        }).filter(r => Boolean(r.video_url));
+      } catch (e) {
+        return [];
+      }
+    }
 
     async function fetchSupabaseVideos() {
       lastSupabaseVideosError = '';
@@ -1097,30 +1165,39 @@
             .select('*')
             .order('created_at', { ascending: false })
             .limit(200),
-          5500
+          10000
         );
 
-        // Fallback if table has no created_at column
         if (error) {
           const fallbackRes = await withTimeout(
             supabaseClient
               .from('videos')
               .select('*')
               .limit(200),
-            5500
+            10000
           );
           data = fallbackRes.data;
           error = fallbackRes.error;
         }
 
-        if (!error && Array.isArray(data)) {
-          lastSupabaseRemoteCount = data.length;
-          videos = mergeAllVideos(data);
-        } else {
-          lastSupabaseVideosError = error ? (error.message || 'Ошибка чтения public.videos') : 'Нет ответа от базы';
+        let rows = (!error && Array.isArray(data)) ? data : [];
+        if (error) {
+          lastSupabaseVideosError = error.message || 'Ошибка чтения public.videos';
           console.warn("Videos select warning:", error);
-          videos = mergeAllVideos([]);
         }
+
+        // Fallback: if public.videos returned 0 rows or only 1 user's rows (e.g. RLS blocking SELECT on public.videos),
+        // also pull public video files directly from Supabase Storage bucket 'videos'
+        const storageRows = await fetchStorageBucketVideosFallback();
+        const existingUrls = new Set(rows.map(r => String(r.video_url || r.videoUrl || r.url || '').trim()));
+        storageRows.forEach(sr => {
+          if (!existingUrls.has(String(sr.video_url).trim())) {
+            rows.push(sr);
+          }
+        });
+
+        lastSupabaseRemoteCount = rows.length;
+        videos = mergeAllVideos(rows);
 
         renderFeed();
         renderProfileGrid();
@@ -1131,7 +1208,8 @@
       } catch (err) {
         lastSupabaseVideosError = err && err.message ? err.message : 'Сбой сети при загрузке видео';
         console.log("Videos fetch error:", err);
-        videos = mergeAllVideos([]);
+        const storageRows = await fetchStorageBucketVideosFallback();
+        videos = mergeAllVideos(storageRows);
         renderFeed();
         renderProfileGrid();
       }
@@ -1317,12 +1395,12 @@
       }
 
       feed.innerHTML = listToShow.map(v => `
-        <div class="post is-loading" data-id="${v.id}">
+        <div class="post" data-id="${v.id}">
           ${v.videoUrl
-            ? `<video src="${buildFastVideoSrc(v.videoUrl)}" loop playsinline ${isMuted ? 'muted' : ''} preload="metadata"></video>`
+            ? `<video src="${buildFastVideoSrc(v.videoUrl)}" loop playsinline ${isMuted ? 'muted' : ''} preload="auto"></video>`
             : `<canvas id="canvas-${v.id}" width="430" height="800"></canvas>`
           }
-          <div class="loading-badge" id="loading-${v.id}">Загрузка...</div>
+          <div class="loading-badge" id="loading-${v.id}">Буферизация...</div>
           <div class="pause-badge" id="pause-${v.id}">▶</div>
           <div class="overlay">
             <div class="author" style="pointer-events:auto; cursor:pointer; display:inline-block;" onclick="openFriendProfile('${v.author}')">${v.author}</div>
@@ -1361,19 +1439,18 @@
 
         if (videoEl) {
           const hideLoader = () => post.classList.remove("is-loading");
-          const showLoader = () => {
-            if (videoEl.readyState < 2 && !videoEl.paused) post.classList.add("is-loading");
-          };
           videoEl.addEventListener("loadedmetadata", hideLoader);
           videoEl.addEventListener("loadeddata", hideLoader);
           videoEl.addEventListener("canplay", hideLoader);
           videoEl.addEventListener("playing", hideLoader);
           videoEl.addEventListener("error", hideLoader);
-          videoEl.addEventListener("waiting", showLoader);
-          setTimeout(hideLoader, 2500);
-          if (videoEl.readyState >= 1) hideLoader();
-        } else {
-          post.classList.remove("is-loading");
+          videoEl.addEventListener("stalled", hideLoader);
+          videoEl.addEventListener("waiting", () => {
+            if (!videoEl.paused) {
+              post.classList.add("is-loading");
+              setTimeout(hideLoader, 1800);
+            }
+          });
         }
 
         if (!mediaEl) return;
@@ -2120,7 +2197,7 @@
       const item = videos.find(v => String(v.id) === String(id));
       if (!item) return;
       item.liked = !item.liked;
-      item.likes = Math.max(0, item.likes + (item.liked ? 1 : -1));
+      item.likes = Math.max(0, (Number(item.likes) || 0) + (item.liked ? 1 : -1));
 
       if (item.liked) {
         savedLikedIds.add(String(id));
@@ -2128,11 +2205,14 @@
         savedLikedIds.delete(String(id));
       }
       saveLikedIds();
+      saveLocalLikeCount(id, item.likes);
+      if (!item.isRemote) {
+        saveLocalVideoItem(item);
+      }
 
-      const icon = document.getElementById(`like-icon-${id}`);
-      const count = document.getElementById(`like-count-${id}`);
-      if (icon) icon.classList.toggle("liked", item.liked);
-      if (count) count.textContent = item.likes;
+      document.querySelectorAll(`[id="like-icon-${id}"]`).forEach(el => el.classList.toggle("liked", item.liked));
+      document.querySelectorAll(`[id="like-count-${id}"]`).forEach(el => { el.textContent = item.likes; });
+      renderProfileGrid();
 
       if (supabaseClient && item.isRemote) {
         try {
@@ -2285,7 +2365,7 @@
             const { data: pubUrl } = supabaseClient.storage.from('videos').getPublicUrl(fileName);
             if (pubUrl && pubUrl.publicUrl) {
               finalVideoUrl = pubUrl.publicUrl;
-              const { data: insertedRows, error: dbErr } = await supabaseClient
+              let { data: insertedRows, error: dbErr } = await supabaseClient
                 .from('videos')
                 .insert([{
                   user_id: currentUser ? currentUser.id : null,
@@ -2296,6 +2376,21 @@
                   views: 1
                 }])
                 .select();
+
+              if (dbErr) {
+                const retryRes = await supabaseClient
+                  .from('videos')
+                  .insert([{
+                    author,
+                    description: desc,
+                    video_url: finalVideoUrl
+                  }])
+                  .select();
+                if (!retryRes.error) {
+                  insertedRows = retryRes.data;
+                  dbErr = null;
+                }
+              }
 
               if (!dbErr && insertedRows && insertedRows[0]) {
                 insertedId = insertedRows[0].id;
@@ -2416,15 +2511,21 @@
           });
         }
 
-        const { data: likeRows } = await supabaseClient
+        const { data: likeRows, error: likeErr } = await supabaseClient
           .from('video_likes')
           .select('video_id')
           .eq('user_id', currentUser.id);
 
-        if (Array.isArray(likeRows)) {
-          savedLikedIds.clear();
+        if (!likeErr && Array.isArray(likeRows) && likeRows.length > 0) {
           likeRows.forEach(r => savedLikedIds.add(String(r.video_id)));
           saveLikedIds();
+          videos.forEach(v => {
+            if (savedLikedIds.has(String(v.id))) {
+              v.liked = true;
+              if ((Number(v.likes) || 0) < 1) v.likes = 1;
+            }
+          });
+          renderProfileGrid();
         }
       } catch (err) {
         console.warn('Database sync notice:', err);
