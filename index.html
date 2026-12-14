@@ -1670,33 +1670,14 @@
         box.classList.remove("media-broken", "media-loading");
       }
 
-      let userInteractedWithPage = false;
-      function unlockAudioOnFirstGesture() {
-        userInteractedWithPage = true;
-        const videos = Array.from(document.querySelectorAll(".post-video video[data-short-vid]"));
-        for (const v of videos) {
-          if (!v.paused && !v.dataset.userPaused) {
-            v.muted = false;
-            v.removeAttribute("muted");
-            break;
-          }
-        }
-      }
-      window.addEventListener("pointerdown", unlockAudioOnFirstGesture, { once: true, passive: true });
-      window.addEventListener("touchstart", unlockAudioOnFirstGesture, { once: true, passive: true });
-
       function bindVideoElement(vid) {
         if (!vid || vid.dataset.videoBound === "1") return;
         vid.dataset.videoBound = "1";
         const box = vid.closest(".post-video");
 
-        vid.muted = !userInteractedWithPage;
-        vid.defaultMuted = false;
-        if (userInteractedWithPage) {
-          vid.removeAttribute("muted");
-        } else {
-          vid.setAttribute("muted", "muted");
-        }
+        vid.muted = true;
+        vid.defaultMuted = true;
+        vid.setAttribute("muted", "muted");
         vid.setAttribute("playsinline", "");
         vid.setAttribute("webkit-playsinline", "");
 
@@ -1801,7 +1782,16 @@
           bindVideoElement(vid);
           const currentSrc = vid.getAttribute("src");
           const key = vid.getAttribute("data-video-key");
-          if (!currentSrc || (currentSrc.startsWith("blob:") && key && missingVideoKeys.has(key))) {
+          if (key && restoredBlobUrls.has(key) && (!currentSrc || currentSrc.startsWith("blob:"))) {
+            const bUrl = restoredBlobUrls.get(key);
+            if (currentSrc !== bUrl) {
+              vid.src = bUrl;
+              vid.load();
+            }
+            clearVideoBroken(vid);
+            return;
+          }
+          if (!currentSrc && key && missingVideoKeys.has(key)) {
             markVideoBroken(vid, "Видео недоступно: файл не найден в облаке и локальном кэше");
           } else if (vid.error) {
             markVideoBroken(vid, "Ошибка воспроизведения видеофайла");
@@ -1919,10 +1909,15 @@
                 if (!mergedPost.remoteVideoUrl && prev.remoteVideoUrl) mergedPost.remoteVideoUrl = prev.remoteVideoUrl;
                 if (!mergedPost.videoKey && prev.videoKey) mergedPost.videoKey = prev.videoKey;
                 if (!mergedPost.videoName && prev.videoName) mergedPost.videoName = prev.videoName;
-                if (!mergedPost.videoUrl && prev.videoUrl) mergedPost.videoUrl = prev.videoUrl;
+                if ((!mergedPost.videoUrl || mergedPost.videoUrl.startsWith("blob:")) && prev.videoUrl && !prev.videoUrl.startsWith("blob:")) {
+                  mergedPost.videoUrl = prev.videoUrl;
+                }
                 if ((prev.replies || []).length > (mergedPost.replies || []).length) {
                   mergedPost.replies = prev.replies;
                 }
+              }
+              if (!mergedPost.remoteVideoUrl && mergedPost.videoUrl && !mergedPost.videoUrl.startsWith("blob:")) {
+                mergedPost.remoteVideoUrl = mergedPost.videoUrl;
               }
               if (!mergedPost.videoUrl && mergedPost.remoteVideoUrl) {
                 mergedPost.videoUrl = mergedPost.remoteVideoUrl;
@@ -2004,7 +1999,7 @@
             let trimmed = false;
             const reducedPosts = snapshot.posts.map((p, idx) => {
               const copy = { ...p };
-              if (copy.remoteVideoUrl && copy.remoteVideoUrl.startsWith("data:video/")) {
+              if (copy.remoteVideoUrl && copy.remoteVideoUrl.startsWith("data:video/") && copy.remoteVideoUrl.length > 500000) {
                 copy.remoteVideoUrl = null;
                 copy.videoUrl = null;
               }
@@ -2099,7 +2094,7 @@
         );
       }
 
-      const MAX_INLINE_VIDEO_BYTES = 25 * 1024 * 1024; // 25 MB fallback stored directly in DB snapshot if Storage bucket is unavailable
+      const MAX_INLINE_VIDEO_BYTES = 7 * 1024 * 1024; // 7 MB fallback stored directly in DB snapshot if Storage bucket is unavailable
 
       function readFileAsDataUrl(file) {
         return new Promise((resolve) => {
@@ -2184,11 +2179,14 @@
               users: snap.users || [],
               currentUser: snap.currentUser || null,
               posts: (snap.posts || [])
-                .map((p) =>
-                  p && p.videoUrl && p.videoUrl.startsWith("blob:")
-                    ? Object.assign({}, p, { videoUrl: p.remoteVideoUrl || null })
-                    : p
-                ),
+                .map((p) => {
+                  if (!p) return p;
+                  const cleanUrl = (p.videoUrl && !p.videoUrl.startsWith("blob:")) ? p.videoUrl : (p.remoteVideoUrl || null);
+                  return Object.assign({}, p, {
+                    videoUrl: cleanUrl,
+                    remoteVideoUrl: p.remoteVideoUrl || cleanUrl || null
+                  });
+                }),
               tab: snap.tab || "home",
               followingUsers: snap.followingUsers || [],
               userActivity: snap.userActivity || {},
@@ -3147,10 +3145,10 @@
                     remoteVideoUrl = inlineDataUrl;
                     showToast("Видео сохранено в базу данных");
                   } else {
-                    showToast(`Локально сохранено (облако: ${uploadRes.error || "недоступно"})`);
+                    showToast("Видео сохранено в локальном хранилище");
                   }
                 } else {
-                  showToast(`Бакет Storage закрыт (${uploadRes.error || "ошибка"}), файл > 7 МБ сохранён только в браузере`);
+                  showToast("Видео сохранено локально (облако ограничено размером)");
                 }
               }
             }
@@ -3234,20 +3232,14 @@
         const shortVid = e.target.closest("[data-short-vid]");
         if (shortVid) {
           e.stopPropagation();
-          userInteractedWithPage = true;
           if (shortVid.paused) {
             delete shortVid.dataset.userPaused;
-            shortVid.muted = false;
-            shortVid.removeAttribute("muted");
             document.querySelectorAll(".post-video video[data-short-vid]").forEach((other) => {
               if (other !== shortVid && !other.paused) other.pause();
             });
             shortVid.play()
-              .then(() => showToast("Воспроизведение со звуком"))
-              .catch(() => {
-                shortVid.muted = true;
-                shortVid.play().catch(() => showToast("Нажмите ещё раз для запуска"));
-              });
+              .then(() => showToast("Воспроизведение"))
+              .catch(() => showToast("Нажмите ещё раз для запуска"));
           } else {
             shortVid.dataset.userPaused = "1";
             shortVid.pause();
@@ -3692,23 +3684,13 @@
 
         for (const vid of videos) {
           if (vid === bestVideo) {
-            if (userInteractedWithPage) {
-              vid.muted = false;
-              vid.removeAttribute("muted");
-            }
             if (vid.paused && !vid.dataset.userPaused) {
-              vid.play().catch(() => {
-                vid.muted = true;
-                vid.setAttribute("muted", "muted");
-                vid.play().catch(() => {});
-              });
+              vid.play().catch(() => {});
             }
           } else {
             if (!vid.paused) {
               vid.pause();
             }
-            vid.muted = true;
-            vid.setAttribute("muted", "muted");
             // Clear manual pause flag when scrolled out of view so it auto-plays cleanly when scrolled back
             delete vid.dataset.userPaused;
           }
