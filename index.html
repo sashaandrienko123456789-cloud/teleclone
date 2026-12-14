@@ -139,6 +139,8 @@
 
     .heart-anim { position: absolute; font-size: 84px; color: #fe2c55; pointer-events: none; animation: pop 0.7s ease-out forwards; z-index: 10; }
     @keyframes pop { 0% { transform: scale(0.4); opacity: 1; } 50% { transform: scale(1.2); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+    .loading-badge { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.65); color: #fff; padding: 8px 14px; border-radius: 999px; font-size: 12px; font-weight: 700; pointer-events: none; z-index: 4; display: none; border: 1px solid rgba(255,255,255,0.15); }
+    .post.is-loading .loading-badge { display: block; }
     .pause-badge { position: absolute; font-size: 64px; color: rgba(255,255,255,0.75); pointer-events: none; display: none; z-index: 4; }
 
     /* Profile View */
@@ -920,6 +922,29 @@
       localStorage.setItem('tt_liked_ids', JSON.stringify([...savedLikedIds]));
     }
 
+    function buildFastVideoSrc(url) {
+      if (!url) return '';
+      if (url.startsWith('blob:') || url.startsWith('data:')) return url;
+      if (url.includes('#')) return url;
+      return url + '#t=0.1';
+    }
+
+    function warmUpUpcomingVideos(currentIndex) {
+      const allPosts = [...document.querySelectorAll('#feed .post')];
+      allPosts.forEach((post, idx) => {
+        const vid = post.querySelector('video');
+        if (!vid) return;
+        if (Math.abs(idx - currentIndex) <= 2) {
+          vid.preload = 'auto';
+          if (vid.readyState === 0) {
+            try { vid.load(); } catch (e) {}
+          }
+        } else {
+          vid.preload = 'metadata';
+        }
+      });
+    }
+
     function toggleGlobalSound() {
       isMuted = !isMuted;
       document.getElementById('globalSoundBtn').textContent = isMuted ? '🔇' : '🔊';
@@ -1236,11 +1261,12 @@
       }
 
       feed.innerHTML = listToShow.map(v => `
-        <div class="post" data-id="${v.id}">
+        <div class="post is-loading" data-id="${v.id}">
           ${v.videoUrl
-            ? `<video src="${v.videoUrl}" loop playsinline ${isMuted ? 'muted' : ''} preload="metadata"></video>`
+            ? `<video src="${buildFastVideoSrc(v.videoUrl)}" loop playsinline ${isMuted ? 'muted' : ''} preload="auto"></video>`
             : `<canvas id="canvas-${v.id}" width="430" height="800"></canvas>`
           }
+          <div class="loading-badge" id="loading-${v.id}">Загрузка...</div>
           <div class="pause-badge" id="pause-${v.id}">▶</div>
           <div class="overlay">
             <div class="author" style="pointer-events:auto; cursor:pointer; display:inline-block;" onclick="openFriendProfile('${v.author}')">${v.author}</div>
@@ -1277,6 +1303,20 @@
         let lastTap = 0;
         let singleTapTimer = null;
 
+        if (videoEl) {
+          const hideLoader = () => post.classList.remove("is-loading");
+          const showLoader = () => {
+            if (videoEl.readyState < 3) post.classList.add("is-loading");
+          };
+          videoEl.addEventListener("loadeddata", hideLoader);
+          videoEl.addEventListener("canplay", hideLoader);
+          videoEl.addEventListener("playing", hideLoader);
+          videoEl.addEventListener("waiting", showLoader);
+          if (videoEl.readyState >= 2) hideLoader();
+        } else {
+          post.classList.remove("is-loading");
+        }
+
         if (!mediaEl) return;
         mediaEl.addEventListener("click", (e) => {
           const now = Date.now();
@@ -1306,21 +1346,32 @@
         });
       });
 
+      const allPostEls = [...document.querySelectorAll(".post")];
+      warmUpUpcomingVideos(0);
+
       const observer = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
           const id = entry.target.dataset.id;
+          const postIdx = allPostEls.indexOf(entry.target);
           const videoEl = entry.target.querySelector("video");
           const pauseBadge = document.getElementById(`pause-${id}`);
           if (entry.isIntersecting) {
             registerView(id);
+            if (postIdx >= 0) warmUpUpcomingVideos(postIdx);
             if (videoEl) {
+              videoEl.preload = "auto";
               videoEl.muted = isMuted;
-              videoEl.play().catch(() => {
-                isMuted = true;
-                videoEl.muted = true;
-                document.getElementById('globalSoundBtn').textContent = '🔇';
-                videoEl.play().catch(() => {});
-              });
+              const playPromise = videoEl.play();
+              if (playPromise && typeof playPromise.then === "function") {
+                playPromise.then(() => {
+                  entry.target.classList.remove("is-loading");
+                }).catch(() => {
+                  isMuted = true;
+                  videoEl.muted = true;
+                  document.getElementById('globalSoundBtn').textContent = '🔇';
+                  videoEl.play().then(() => entry.target.classList.remove("is-loading")).catch(() => {});
+                });
+              }
             } else if (animStates[id]) {
               animStates[id].playing = true;
             }
