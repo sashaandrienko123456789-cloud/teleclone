@@ -506,6 +506,38 @@
       border-radius: 8px;
     }
 
+        .avatar-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .avatar-plus-btn {
+      position: absolute;
+      right: -4px;
+      bottom: -4px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      border: 2px solid var(--surface);
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .avatar-plus-btn.following {
+      background: var(--success);
+      color: #000;
+    }
+
     /* Post Card */
     .post-card {
       background: var(--surface);
@@ -752,13 +784,16 @@
       border-color: var(--text);
     }
 
+    html, body {
+      scroll-behavior: auto !important;
+    }
+
     .app-main.tiktok-mode {
-      padding: 0;
+      padding: 0 0 calc(var(--safe-bottom) + 94px);
       max-width: 600px;
-      height: calc(100dvh - 56px);
-      overflow-y: auto;
-      scroll-snap-type: y mandatory;
-      overscroll-behavior-y: contain;
+      height: auto;
+      overflow: visible;
+      scroll-snap-type: none;
     }
 
     .app-main.tiktok-mode .composer-card,
@@ -768,15 +803,13 @@
     }
 
     .app-main.tiktok-mode #feedList {
-      height: 100%;
+      height: auto;
     }
 
     .app-main.tiktok-mode .post-card {
-      scroll-snap-align: start;
-      scroll-snap-stop: always;
-      height: 100%;
-      min-height: 100%;
-      margin-bottom: 0;
+      scroll-snap-align: none;
+      min-height: 78vh;
+      margin-bottom: 8px;
       border-radius: 0;
       border-left: none;
       border-right: none;
@@ -785,7 +818,7 @@
       display: flex;
       flex-direction: column;
       justify-content: flex-end;
-      padding: 14px 14px 78px;
+      padding: 14px 14px 24px;
       background: #000000;
       overflow: hidden;
     }
@@ -1451,7 +1484,7 @@
     function updateActiveScrollVideo() {
       const videos = Array.from(document.querySelectorAll('video[data-video-key]'));
       if (!videos.length) return;
-      const containerRect = tiktokMode && appMainEl ? appMainEl.getBoundingClientRect() : { top: 0, bottom: window.innerHeight, height: window.innerHeight };
+      const containerRect = { top: 0, bottom: window.innerHeight, height: window.innerHeight };
       const viewportCenter = containerRect.top + containerRect.height / 2;
       let bestVideo = null;
       let minDistance = Infinity;
@@ -1702,13 +1735,13 @@
     document.getElementById('navComposeBtn').addEventListener('click', () => {
       if (!appSession.currentUser) return;
       switchTab('home');
-      postContentEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      postContentEl.scrollIntoView({ behavior: 'auto', block: 'center' });
       mediaFileInputEl.click();
     });
 
     document.getElementById('brandTopBtn').addEventListener('click', async () => {
       if (window.scrollY > 10) {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo({ top: 0, behavior: 'auto' });
       } else if (appSession.currentUser) {
         const posts = await fetchPosts();
         await renderFeed(posts);
@@ -1777,7 +1810,7 @@
       appSession.tab = 'profile';
       document.querySelectorAll('#bottomNav .nav-btn[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === 'profile'));
       syncAppUi();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: 'auto' });
     }
 
     currentUserChipEl.addEventListener('click', () => openProfile(appSession.currentUser));
@@ -1814,7 +1847,10 @@
         return `
           <div class="person-card">
             <div class="person-info js-open-person" data-handle="${escapeHtml(person.username)}">
-              <div class="avatar">${renderAvatarHtml(person.username, person.displayName)}</div>
+              <div class="avatar-wrap">
+                <div class="avatar">${renderAvatarHtml(person.username, person.displayName)}</div>
+                ${!isSelf ? `<button type="button" class="avatar-plus-btn ${isSub ? 'following' : ''} js-follow-btn" data-handle="${escapeHtml(person.username)}" title="${isSub ? 'Вы подписаны' : 'Подписаться'}">${isSub ? '✓' : '+'}</button>` : ''}
+              </div>
               <div class="person-names">
                 <div class="person-title">${escapeHtml(person.displayName)} <span style="color:var(--text-muted);font-weight:400;">@${escapeHtml(person.username)}</span></div>
                 <div class="person-sub">${escapeHtml(person.bio || 'Пользователь')}</div>
@@ -2075,7 +2111,10 @@
           <article class="post-card" data-post-id="${escapeHtml(post.id)}">
             <div class="post-header">
               <div class="post-user">
-                <div class="avatar js-open-author" data-handle="${escapeHtml(post.author)}" style="cursor:pointer;">${renderAvatarHtml(post.author, post.author)}</div>
+                <div class="avatar-wrap">
+                  <div class="avatar js-open-author" data-handle="${escapeHtml(post.author)}" style="cursor:pointer;">${renderAvatarHtml(post.author, post.author)}</div>
+                  ${(post.author && post.author !== appSession.currentUser) ? `<button type="button" class="avatar-plus-btn ${appSession.following.includes(post.author) ? 'following' : ''} js-quick-follow" data-handle="${escapeHtml(post.author)}" title="${appSession.following.includes(post.author) ? 'Вы подписаны' : 'Подписаться'}">${appSession.following.includes(post.author) ? '✓' : '+'}</button>` : ''}
+                </div>
                 <div class="user-meta">
                   <span class="username js-open-author" data-handle="${escapeHtml(post.author)}">@${escapeHtml(post.author || 'anon')}</span>
                   <span class="timestamp">${formatTimeAgo(post.created_at)}</span>
@@ -2316,6 +2355,12 @@
     });
 
     feedListEl.addEventListener('click', (e) => {
+      const quickFollowBtn = e.target.closest('.js-quick-follow');
+      if (quickFollowBtn) {
+        e.stopPropagation();
+        toggleFollow(quickFollowBtn.getAttribute('data-handle'));
+        return;
+      }
       const authorEl = e.target.closest('.js-open-author');
       if (authorEl) {
         openProfile(authorEl.getAttribute('data-handle'));
