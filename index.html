@@ -1119,7 +1119,7 @@
       container.innerHTML = list.map((v, idx) => {
         const cleanName = String(v.author || '@user').replace(/^@/, '');
         const initials = cleanName.slice(0, 2).toUpperCase() || 'FR';
-        const timeAgo = v.timeLabel || (idx === 0 ? '1 д. тому' : '2 д. тому');
+        const timeAgo = v.timeLabel || (currentLang === 'uk' ? (idx === 0 ? '1 д. тому' : '2 д. тому') : (idx === 0 ? '1 д. назад' : '2 д. назад'));
         return `
           <div class="friends-post" data-fid="${v.id}">
             ${v.videoUrl
@@ -1390,7 +1390,7 @@
         grid.innerHTML = displayVideos.map(v => `
           <div class="grid-item" onclick="openVideoFromProfile('${v.id}')">
             ${v.videoUrl
-              ? `<video src="${v.videoUrl}#t=0.5" muted preload="metadata"></video>`
+              ? `<video src="${v.videoUrl}#t=0.5" muted playsinline preload="metadata"></video>`
               : `<div class="grid-thumb" style="background: linear-gradient(135deg, ${v.colors[0]}, ${v.colors[1]}, ${v.colors[2]}); display:flex; align-items:center; justify-content:center; padding:8px; text-align:center; font-size:11px; color:#fff; font-weight:600;">${v.desc.slice(0, 35)}</div>`
             }
             ${v.pinned && activeProfileTab === 'my' ? `<div class="pin-badge">Закріплено</div>` : ""}
@@ -1880,7 +1880,7 @@
         gridEl.innerHTML = userVideos.map(v => `
           <div class="grid-item" onclick="closeFriendProfile(); openVideoFromProfile('${v.id}')">
             ${v.videoUrl
-              ? `<video src="${v.videoUrl}#t=0.5" muted preload="metadata"></video>`
+              ? `<video src="${v.videoUrl}#t=0.5" muted playsinline preload="metadata"></video>`
               : `<div class="grid-thumb" style="background: linear-gradient(135deg, ${v.colors[0]}, ${v.colors[1]}, ${v.colors[2]}); display:flex; align-items:center; justify-content:center; padding:8px; text-align:center; font-size:11px; color:#fff; font-weight:600;">${v.desc.slice(0, 35)}</div>`
             }
             <div class="views-badge">▷ ${v.views || v.likes}</div>
@@ -2029,7 +2029,10 @@
           await supabaseClient.from('videos').update({ likes: item.likes }).eq('id', item.id);
           if (currentUser) {
             if (item.liked) {
-              await supabaseClient.from('video_likes').upsert({ user_id: currentUser.id, video_id: item.id });
+              const { error: likeInsErr } = await supabaseClient.from('video_likes').insert([{ user_id: currentUser.id, video_id: item.id }]);
+              if (likeInsErr && String(likeInsErr.code) !== '23505') {
+                await supabaseClient.from('video_likes').upsert({ user_id: currentUser.id, video_id: item.id });
+              }
             } else {
               await supabaseClient.from('video_likes').delete().eq('user_id', currentUser.id).eq('video_id', item.id);
             }
@@ -2198,9 +2201,11 @@
             const errMsg = uploadError.message || "доступ запрещён";
             statusEl.style.color = "#fe2c55";
             if (errMsg.toLowerCase().includes("bucket not found")) {
-              statusEl.textContent = "Ошибка Storage: не создан бакет 'videos' в Supabase";
+              statusEl.textContent = "Нет бакета 'videos' в Supabase (добавлено локально)";
+            } else if (errMsg.toLowerCase().includes("row-level security") || errMsg.toLowerCase().includes("violates row-level security")) {
+              statusEl.textContent = "Нет прав RLS на Storage 'videos' (добавлено локально)";
             } else {
-              statusEl.textContent = "Ошибка Storage: " + errMsg;
+              statusEl.textContent = "Storage: " + errMsg + " (добавлено локально)";
             }
           }
         } catch (err) {
