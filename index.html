@@ -201,6 +201,16 @@
     .navbar.light .plus-btn { background: #161823; color: #fff; }
     .plus-btn:active { transform: scale(0.92); }
 
+    
+    /* Profile Video Viewer Modal */
+    .profile-video-modal { position: absolute; inset: 0; background: #000; color: #fff; z-index: 28; display: none; flex-direction: column; overflow: hidden; }
+    .profile-video-modal.open { display: flex; }
+    .pv-top-bar { position: absolute; top: 14px; left: 14px; right: 14px; display: flex; align-items: center; justify-content: space-between; z-index: 6; pointer-events: none; }
+    .pv-top-bar > * { pointer-events: auto; }
+    .pv-back-btn { height: 36px; padding: 0 12px; border-radius: 999px; background: rgba(0,0,0,0.55); color: #fff; border: 1px solid rgba(255,255,255,0.2); font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; backdrop-filter: blur(4px); }
+    .pv-media-wrap { flex: 1; width: 100%; height: 100%; position: relative; display: flex; align-items: center; justify-content: center; background: #000; }
+    .pv-media-wrap video, .pv-media-wrap canvas { width: 100%; height: 100%; object-fit: contain; display: block; cursor: pointer; }
+
     /* Modals */
     .modal { position: absolute; bottom: 0; left: 0; right: 0; background: #181818; color: #fff; border-radius: 18px 18px 0 0; padding: 18px; padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); display: none; flex-direction: column; z-index: 30; box-shadow: 0 -4px 20px rgba(0,0,0,0.6); }
     .modal.open { display: flex; }
@@ -512,6 +522,21 @@
         <button type="button" class="search-close-link" onclick="closeSearchModal()">Закрыть</button>
       </div>
       <div class="search-results-list" id="searchResultsList" style="overflow-y:auto; flex:1;"></div>
+    </div>
+
+    
+    <!-- Profile Video Viewer Modal (stays inside Profile without switching to Home) -->
+    <div class="profile-video-modal" id="profileVideoModal">
+      <div class="pv-top-bar">
+        <button type="button" class="pv-back-btn" onclick="closeProfileVideoModal()">‹ Профиль</button>
+        <button type="button" class="sound-btn" style="position:static; width:36px; height:36px;" id="pvSoundBtn" onclick="toggleProfileViewerSound()" title="Звук">🔇</button>
+      </div>
+      <div class="pv-media-wrap" id="pvMediaWrap"></div>
+      <div class="overlay" style="bottom:24px; left:16px; right:80px; z-index:5;">
+        <div class="author" id="pvAuthor">@user</div>
+        <div class="desc" id="pvDesc"></div>
+      </div>
+      <div class="sidebar" style="bottom:24px; right:12px; z-index:5;" id="pvSidebar"></div>
     </div>
 
     <!-- Upload Video Modal -->
@@ -1891,12 +1916,92 @@ create policy "Auth manage own follows" on public.follows for all using (auth.ui
       document.getElementById("totalLikes").textContent = totalLikes;
     }
 
+    let activeProfileViewerId = null;
+
+    function toggleProfileViewerSound() {
+      isMuted = !isMuted;
+      const gBtn = document.getElementById('globalSoundBtn');
+      const pvBtn = document.getElementById('pvSoundBtn');
+      if (gBtn) gBtn.textContent = isMuted ? '🔇' : '🔊';
+      if (pvBtn) pvBtn.textContent = isMuted ? '🔇' : '🔊';
+      const pvVid = document.querySelector('#pvMediaWrap video');
+      if (pvVid) pvVid.muted = isMuted;
+    }
+
+    function renderProfileViewerSidebar(item) {
+      const sb = document.getElementById('pvSidebar');
+      if (!sb || !item) return;
+      sb.innerHTML = `
+        <div class="action" onclick="toggleLike('${escapeJsSingle(item.id)}'); renderProfileViewerSidebar(videos.find(v => String(v.id) === String('${escapeJsSingle(item.id)}')) || item);">
+          <div class="icon ${item.liked ? 'liked' : ''}">♥</div>
+          <span>${Number(item.likes) || 0}</span>
+        </div>
+        <div class="action" onclick="openComments('${escapeJsSingle(item.id)}')">
+          <div class="icon">💬</div>
+          <span id="pv-comm-count-${escapeAttr(item.id)}">${(item.comments || []).length}</span>
+        </div>
+        <div class="action" onclick="sharePost('${escapeJsSingle(item.id)}')">
+          <div class="icon">↗</div>
+          <span>${currentLang === 'uk' ? 'Поділ.' : 'Подел.'}</span>
+        </div>
+      `;
+    }
+
     function openVideoFromProfile(id) {
-      switchTab('home');
-      setTimeout(() => {
-        const target = document.querySelector(`.post[data-id="${CSS.escape(String(id))}"]`);
-        if (target) target.scrollIntoView({ behavior: 'smooth' });
-      }, 50);
+      const item = videos.find(v => String(v.id) === String(id));
+      const modal = document.getElementById('profileVideoModal');
+      const wrap = document.getElementById('pvMediaWrap');
+      if (!item || !modal || !wrap) return;
+
+      activeProfileViewerId = item.id;
+      document.querySelectorAll('video').forEach(v => v.pause());
+
+      document.getElementById('pvAuthor').textContent = item.author || '@user';
+      document.getElementById('pvDesc').textContent = item.desc || '';
+      const pvBtn = document.getElementById('pvSoundBtn');
+      if (pvBtn) pvBtn.textContent = isMuted ? '🔇' : '🔊';
+
+      if (item.videoUrl) {
+        wrap.innerHTML = `<video id="pvVideoEl" src="${escapeAttr(buildFastVideoSrc(item.videoUrl))}" loop playsinline autoplay ${isMuted ? 'muted' : ''} preload="auto"></video>`;
+        const vEl = document.getElementById('pvVideoEl');
+        if (vEl) {
+          vEl.addEventListener('click', () => {
+            if (vEl.paused) vEl.play().catch(() => {});
+            else vEl.pause();
+          });
+          vEl.play().catch(() => {
+            isMuted = true;
+            vEl.muted = true;
+            if (pvBtn) pvBtn.textContent = '🔇';
+            vEl.play().catch(() => {});
+          });
+        }
+      } else {
+        wrap.innerHTML = `<canvas id="pvCanvasEl" width="430" height="800"></canvas>`;
+        animStates['pv_' + item.id] = { playing: true, t: 0 };
+        const ctx = document.getElementById('pvCanvasEl').getContext('2d');
+        const grad = ctx.createLinearGradient(0, 0, 430, 800);
+        grad.addColorStop(0, item.colors[0] || '#111');
+        grad.addColorStop(0.5, item.colors[1] || '#fe2c55');
+        grad.addColorStop(1, item.colors[2] || '#25f4ee');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 430, 800);
+      }
+
+      renderProfileViewerSidebar(item);
+      modal.classList.add('open');
+    }
+
+    function closeProfileVideoModal() {
+      const modal = document.getElementById('profileVideoModal');
+      const wrap = document.getElementById('pvMediaWrap');
+      const vEl = wrap ? wrap.querySelector('video') : null;
+      if (vEl) {
+        try { vEl.pause(); } catch (e) {}
+      }
+      if (wrap) wrap.innerHTML = '';
+      activeProfileViewerId = null;
+      if (modal) modal.classList.remove('open');
     }
 
     function animateAll() {
@@ -2809,6 +2914,7 @@ create policy "Auth manage own follows" on public.follows for all using (auth.ui
         closeSearchModal();
         closeFriendsDirectoryModal();
         closeFriendProfile();
+        closeProfileVideoModal();
       }
     });
 
