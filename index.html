@@ -1,25 +1,6 @@
-<html lang="ru"><style>* { -webkit-text-size-adjust: 86.33333333333333% !important; }</style><head><style>
-@font-face {
-  font-family: "Optimistic";
-  font-style: normal;
-  font-weight: 400 600;
-  font-display: swap;
-  src: url("/fonts/OptimisticAI_VF_Optimized.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Optimistic Mono";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("/fonts/OptimisticMono_W_TextRegular.woff2") format("woff2");
-}
-:where(html) {
-  font-family: "Optimistic", system-ui, sans-serif;
-}
-:where(code, pre, kbd, samp) {
-  font-family: "Optimistic Mono", ui-monospace, monospace;
-}
-</style>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Threads</title>
@@ -102,30 +83,6 @@
     }
 
     .topbar {
-      gap: 4px;
-      padding: 8px 8px;
-    }
-
-    .brand-logo {
-      font-size: 14px;
-      gap: 4px;
-      padding: 3px 4px;
-    }
-
-    .user-chip {
-      max-width: 72px;
-      overflow: hidden !important;
-      text-overflow: ellipsis;
-      padding: 4px 7px;
-      font-size: 11px;
-    }
-
-    #logoutBtn {
-      padding: 5px 8px;
-      font-size: 11px;
-    }
-
-    .topbar {
       position: sticky;
       top: 0;
       z-index: 20;
@@ -134,9 +91,9 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 8px 10px;
+      padding: 8px 8px;
       border-bottom: 1px solid var(--border);
-      gap: 6px;
+      gap: 4px;
       min-width: 0;
     }
 
@@ -160,15 +117,15 @@
     .brand-logo {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
       font-weight: 700;
-      font-size: 15px;
+      font-size: 14px;
       white-space: nowrap;
       flex-shrink: 0;
       cursor: pointer;
       color: var(--text);
       background: transparent;
-      padding: 3px 6px;
+      padding: 3px 4px;
       border-radius: 8px;
       transition: color 0.18s ease, background-color 0.18s ease, transform 0.18s ease;
     }
@@ -264,18 +221,24 @@
       border: 1px solid var(--border);
       color: var(--text);
       border-radius: 999px;
-      padding: 4px 8px;
-      font-size: 12px;
+      padding: 4px 7px;
+      font-size: 11px;
       font-weight: 600;
       cursor: pointer;
-      max-width: 86px;
+      max-width: 72px;
       flex-shrink: 0;
       white-space: nowrap;
-      overflow: hidden;
+      overflow: hidden !important;
       text-overflow: ellipsis;
     }
 
-    #logoutBtn,
+    #logoutBtn {
+      padding: 5px 8px;
+      font-size: 11px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
     #profileLogoutBtn {
       white-space: nowrap;
       flex-shrink: 0;
@@ -491,36 +454,6 @@
       align-items: center;
     }
 
-    .alpha-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-    }
-
-    .alpha-btn {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      border-radius: 6px;
-      padding: 3px 6px;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-      min-width: 22px;
-      text-align: center;
-    }
-
-    .alpha-btn:hover {
-      background: var(--surface-2);
-      color: var(--text);
-    }
-
-    .alpha-btn.active {
-      background: var(--text);
-      color: var(--bg);
-      border-color: var(--text);
-    }
-
     .people-results {
       display: flex;
       flex-direction: column;
@@ -726,6 +659,7 @@
     }
 
     .post-image {
+      position: relative;
       border-radius: 10px;
       overflow: hidden;
       border: 1px solid var(--border);
@@ -737,6 +671,13 @@
       width: 100%;
       height: auto;
       display: block;
+      cursor: zoom-in;
+      transition: transform 0.22s ease, filter 0.22s ease;
+    }
+
+    .post-image img:hover {
+      transform: scale(1.02);
+      filter: brightness(1.05);
     }
 
     .actions-row {
@@ -885,6 +826,8 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
+      max-height: 92vh;
+      overflow-y: auto;
     }
 
     .modal-top {
@@ -910,6 +853,7 @@
     }
 
     .preview-box {
+      position: relative;
       border-radius: 10px;
       overflow: hidden;
       border: 1px solid var(--border);
@@ -920,6 +864,30 @@
       width: 100%;
       height: auto;
       display: block;
+    }
+
+    .preview-box video {
+      width: 100%;
+      max-height: 320px;
+      height: auto;
+      display: block;
+      background: #080808;
+      object-fit: contain;
+    }
+
+    .preview-remove-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: rgba(0, 0, 0, 0.78);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      z-index: 3;
     }
 
     .modal-footer {
@@ -939,6 +907,11 @@
       font-weight: 600;
       font-size: 12px;
       cursor: pointer;
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
     }
 
     .btn-secondary {
@@ -1103,7 +1076,7 @@
       z-index: 85;
     }
 
-    /* Video styling */
+    /* Unified Video Framing */
     .post-video {
       position: relative;
       border-radius: 10px;
@@ -1112,6 +1085,7 @@
       background: #080808;
       margin-bottom: 6px;
       aspect-ratio: 16 / 9;
+      width: 100%;
     }
 
     .post-video video {
@@ -1121,6 +1095,49 @@
       display: block;
       background: #080808;
       cursor: pointer;
+    }
+
+    .post-video.orient-landscape {
+      aspect-ratio: 16 / 10;
+      max-width: 100%;
+    }
+
+    .post-video.orient-portrait {
+      aspect-ratio: 3 / 4;
+      max-height: 430px;
+      max-width: 84%;
+      margin-left: 0;
+      margin-right: auto;
+    }
+
+    .post-video.orient-square {
+      aspect-ratio: 1 / 1;
+      max-width: 92%;
+      margin-left: 0;
+      margin-right: auto;
+    }
+
+    .post-image.orient-landscape img,
+    .post-image.orient-portrait img,
+    .post-image.orient-square img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .post-image.orient-landscape {
+      aspect-ratio: 16 / 10;
+    }
+
+    .post-image.orient-portrait {
+      aspect-ratio: 3 / 4;
+      max-height: 430px;
+      max-width: 84%;
+    }
+
+    .post-image.orient-square {
+      aspect-ratio: 1 / 1;
+      max-width: 92%;
     }
 
     .short-tag {
@@ -1136,6 +1153,7 @@
       font-weight: 700;
       letter-spacing: 0.4px;
       pointer-events: none;
+      z-index: 2;
     }
 
     .short-mute-btn {
@@ -1165,7 +1183,7 @@
       text-align: center;
       font-size: 12px;
       color: #d0d4da;
-      background: rgba(12, 12, 12, 0.9);
+      background: rgba(12, 12, 12, 0.92);
       z-index: 1;
     }
 
@@ -1174,68 +1192,9 @@
       display: flex;
     }
 
-    .preview-box video {
-      width: 100%;
-      height: auto;
-      display: block;
-      background: #080808;
-    }
-
-    .post-image img {
-      cursor: zoom-in;
-      transition: transform 0.22s ease, filter 0.22s ease;
-    }
-
-    .post-image img:hover {
-      transform: scale(1.02);
-      filter: brightness(1.05);
-    }
-
-
-    /* Automatic orientation framing for photo & video */
-    .post-image.orient-landscape,
-    .post-video.orient-landscape,
-    .preview-box.orient-landscape {
-      aspect-ratio: 16 / 10;
-    }
-    .post-image.orient-landscape img,
-    .post-video.orient-landscape video,
-    .preview-box.orient-landscape img,
-    .preview-box.orient-landscape video {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-
-    .post-image.orient-portrait,
-    .post-video.orient-portrait,
-    .preview-box.orient-portrait {
-      aspect-ratio: 3 / 4;
-      max-height: 430px;
-      margin-left: auto;
-      margin-right: auto;
-    }
-    .post-image.orient-portrait img,
-    .post-video.orient-portrait video,
-    .preview-box.orient-portrait img,
-    .preview-box.orient-portrait video {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-
-    .post-image.orient-square,
-    .post-video.orient-square,
-    .preview-box.orient-square {
-      aspect-ratio: 1 / 1;
-    }
-    .post-image.orient-square img,
-    .post-video.orient-square video,
-    .preview-box.orient-square img,
-    .preview-box.orient-square video {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
+    .post-video.media-loading .media-fallback-note {
+      display: flex;
+      color: var(--muted);
     }
 
     /* Animations */
@@ -1309,7 +1268,6 @@
       padding: 2px 8px;
       margin-bottom: 6px;
     }
-
   </style>
 </head>
 <body>
@@ -1358,7 +1316,7 @@
           <button class="auth-tab" data-auth-mode="register" type="button">Регистрация</button>
         </div>
 
-        <form id="authForm" novalidate="">
+        <form id="authForm" novalidate>
           <div class="field hidden" id="nameField">
             <label for="authName">Имя</label>
             <input type="text" id="authName" placeholder="Ваше имя" autocomplete="name">
@@ -1487,11 +1445,13 @@
       <input type="file" id="videoFileInput" accept="video/*" class="hidden">
 
       <div class="preview-box hidden" id="imagePreviewBox">
+        <button class="preview-remove-btn" id="removeImageBtn" type="button">✕ Убрать</button>
         <img id="imagePreviewImg" alt="Предпросмотр">
       </div>
 
       <div class="preview-box hidden" id="videoPreviewBox">
-        <video id="videoPreviewPlayer" controls="" playsinline=""></video>
+        <button class="preview-remove-btn" id="removeVideoBtn" type="button">✕ Убрать</button>
+        <video id="videoPreviewPlayer" controls playsinline webkit-playsinline muted></video>
       </div>
 
       <div class="modal-footer">
@@ -1631,6 +1591,7 @@
       const VIDEO_DB_NAME = "ThreadsVideosDB_v1";
       const VIDEO_STORE_NAME = "videos";
       const restoredBlobUrls = new Map();
+      const missingVideoKeys = new Set();
 
       function openVideoDb() {
         return new Promise((resolve, reject) => {
@@ -1648,7 +1609,7 @@
       }
 
       async function saveVideoBlobToIdb(key, blob) {
-        if (!key || !blob) return;
+        if (!key || !blob) return false;
         try {
           const db = await openVideoDb();
           await new Promise((resolve, reject) => {
@@ -1657,7 +1618,11 @@
             tx.oncomplete = () => resolve();
             tx.onerror = () => reject(tx.error);
           });
-        } catch (_) {}
+          missingVideoKeys.delete(key);
+          return true;
+        } catch (_) {
+          return false;
+        }
       }
 
       async function getVideoBlobFromIdb(key) {
@@ -1688,30 +1653,11 @@
         } catch (_) {}
       }
 
-      function forceIosAutoplay(vid, box) {
-        if (!vid) return;
-        vid.muted = true;
-        vid.defaultMuted = true;
-        vid.setAttribute("muted", "muted");
-        vid.setAttribute("playsinline", "");
-        vid.setAttribute("webkit-playsinline", "");
-        const tryPlay = () => {
-          vid.muted = true;
-          vid.defaultMuted = true;
-          if (box) applyAutoOrientation(box, vid);
-          vid.play().catch(() => {});
-        };
-        vid.addEventListener("loadedmetadata", tryPlay);
-        vid.addEventListener("canplay", tryPlay);
-        if (vid.readyState >= 1) {
-          tryPlay();
-        }
-      }
-
       function markVideoBroken(vid, reasonText) {
         if (!vid) return;
         const box = vid.closest(".post-video");
         if (!box) return;
+        box.classList.remove("media-loading");
         box.classList.add("media-broken");
         const note = box.querySelector(".media-fallback-note");
         if (note && reasonText) {
@@ -1723,7 +1669,60 @@
         if (!vid) return;
         const box = vid.closest(".post-video");
         if (!box) return;
-        box.classList.remove("media-broken");
+        box.classList.remove("media-broken", "media-loading");
+      }
+
+      function bindVideoElement(vid) {
+        if (!vid || vid.dataset.videoBound === "1") return;
+        vid.dataset.videoBound = "1";
+        const box = vid.closest(".post-video");
+
+        vid.muted = true;
+        vid.defaultMuted = true;
+        vid.setAttribute("muted", "muted");
+        vid.setAttribute("playsinline", "");
+        vid.setAttribute("webkit-playsinline", "");
+
+        const handleReady = () => {
+          clearVideoBroken(vid);
+          if (box) applyAutoOrientation(box, vid);
+          if (vid.paused && !vid.dataset.userPaused) {
+            vid.play().catch(() => {});
+          }
+        };
+
+        vid.addEventListener("loadedmetadata", handleReady);
+        vid.addEventListener("loadeddata", handleReady);
+        vid.addEventListener("canplay", handleReady);
+        vid.addEventListener("playing", () => {
+          clearVideoBroken(vid);
+        });
+        vid.addEventListener("error", async () => {
+          const key = vid.getAttribute("data-video-key");
+          const currentSrc = vid.getAttribute("src") || "";
+          // If remote URL failed, try local IndexedDB fallback before showing error
+          if (key && !currentSrc.startsWith("blob:")) {
+            const cachedUrl = restoredBlobUrls.get(key);
+            if (cachedUrl && cachedUrl !== currentSrc) {
+              vid.src = cachedUrl;
+              vid.load();
+              return;
+            }
+            const blob = await getVideoBlobFromIdb(key);
+            if (blob) {
+              const freshUrl = URL.createObjectURL(blob);
+              restoredBlobUrls.set(key, freshUrl);
+              vid.src = freshUrl;
+              vid.load();
+              return;
+            }
+          }
+          markVideoBroken(vid, "Не удалось загрузить видео (файл недоступен или повреждён)");
+        });
+
+        if (vid.readyState >= 1) {
+          handleReady();
+        }
       }
 
       function attachVideoUrlToDom(videoKey, url) {
@@ -1732,15 +1731,15 @@
         document.querySelectorAll("video[data-video-key]").forEach((vid) => {
           if (vid.getAttribute("data-video-key") === videoKey) {
             attached = true;
-            const box = vid.closest(".post-video");
+            bindVideoElement(vid);
             clearVideoBroken(vid);
             if (vid.getAttribute("src") !== url) {
               vid.src = url;
               vid.load();
             }
-            forceIosAutoplay(vid, box);
-            vid.muted = true;
-            vid.play().catch(() => {});
+            if (!vid.dataset.userPaused) {
+              vid.play().catch(() => {});
+            }
           }
         });
         return attached;
@@ -1750,34 +1749,47 @@
         let needsFullRender = false;
         for (const post of state.posts) {
           if (!post || !post.videoKey) continue;
+
+          if (post.remoteVideoUrl && !post.videoUrl) {
+            post.videoUrl = post.remoteVideoUrl;
+          }
+
           if (restoredBlobUrls.has(post.videoKey)) {
             const cachedUrl = restoredBlobUrls.get(post.videoKey);
-            post.videoUrl = cachedUrl;
-            const foundInDom = attachVideoUrlToDom(post.videoKey, cachedUrl);
+            if (!post.videoUrl || post.videoUrl.startsWith("blob:")) {
+              post.videoUrl = cachedUrl;
+            }
+            const foundInDom = attachVideoUrlToDom(post.videoKey, post.videoUrl);
             if (!foundInDom) needsFullRender = true;
             continue;
           }
+
           const blob = await getVideoBlobFromIdb(post.videoKey);
           if (blob) {
             const freshUrl = URL.createObjectURL(blob);
             restoredBlobUrls.set(post.videoKey, freshUrl);
-            post.videoUrl = freshUrl;
-            const foundInDom = attachVideoUrlToDom(post.videoKey, freshUrl);
+            if (!post.videoUrl || post.videoUrl.startsWith("blob:")) {
+              post.videoUrl = freshUrl;
+            }
+            const foundInDom = attachVideoUrlToDom(post.videoKey, post.videoUrl);
             if (!foundInDom) needsFullRender = true;
+          } else if (!post.remoteVideoUrl && (!post.videoUrl || post.videoUrl.startsWith("blob:"))) {
+            missingVideoKeys.add(post.videoKey);
           }
         }
+
         if (needsFullRender) {
           renderFeed();
-          for (const post of state.posts) {
-            if (post && post.videoKey && post.videoUrl) {
-              attachVideoUrlToDom(post.videoKey, post.videoUrl);
-            }
-          }
         }
+
         document.querySelectorAll(".post-video video[data-short-vid]").forEach((vid) => {
+          bindVideoElement(vid);
           const currentSrc = vid.getAttribute("src");
-          if (!currentSrc) {
-            markVideoBroken(vid, "Видео недоступно: файл не найден в кэше и хранилище");
+          const key = vid.getAttribute("data-video-key");
+          if (!currentSrc || (currentSrc.startsWith("blob:") && key && missingVideoKeys.has(key))) {
+            markVideoBroken(vid, "Видео недоступно: файл не найден в облаке и локальном кэше");
+          } else if (vid.error) {
+            markVideoBroken(vid, "Ошибка воспроизведения видеофайла");
           }
         });
       }
@@ -1786,10 +1798,11 @@
       let uploadedVideoFile = null;
       let uploadedVideoKey = null;
       let uploadedVideoDataUrl = null;
+      let isSubmittingPost = false;
 
       window.addEventListener("error", function (event) {
         try {
-          if (event && event.message) {
+          if (event && event.message && !String(event.message).includes("ResizeObserver")) {
             showToast("Ошибка: " + event.message);
           }
         } catch (_) {}
@@ -1954,7 +1967,7 @@
         const sanitizedData = {
           ...data,
           posts: Array.isArray(data.posts)
-            ? data.posts.map((p) => (p && p.videoUrl && p.videoUrl.startsWith("blob:") ? { ...p, videoUrl: null } : p))
+            ? data.posts.map((p) => (p && p.videoUrl && p.videoUrl.startsWith("blob:") ? { ...p, videoUrl: p.remoteVideoUrl || null } : p))
             : []
         };
         const snapshot = normalizeSnapshot(sanitizedData);
@@ -2061,7 +2074,7 @@
       }
 
       async function uploadVideoToSupabaseStorage(videoKey, file) {
-        if (!videoKey || !file) return null;
+        if (!videoKey || !file) return { url: null, error: "Нет файла" };
         try {
           const safeName = videoKey.replace(/[^a-zA-Z0-9._-]/g, "_");
           const ext = (file.name && file.name.includes(".")) ? "." + file.name.split(".").pop().toLowerCase() : ".mp4";
@@ -2077,10 +2090,22 @@
             },
             body: file
           });
-          if (!res.ok) return null;
-          return `${SUPABASE_URL}/storage/v1/object/public/${SUPABASE_VIDEOS_BUCKET}/${objectPath}`;
-        } catch (_) {
-          return null;
+          if (!res.ok) {
+            let errText = `HTTP ${res.status}`;
+            try {
+              const errJson = await res.json();
+              if (errJson && (errJson.message || errJson.error)) {
+                errText = errJson.message || errJson.error;
+              }
+            } catch (_) {}
+            return { url: null, error: errText };
+          }
+          return {
+            url: `${SUPABASE_URL}/storage/v1/object/public/${SUPABASE_VIDEOS_BUCKET}/${objectPath}`,
+            error: null
+          };
+        } catch (err) {
+          return { url: null, error: err && err.message ? err.message : "Ошибка сети" };
         }
       }
 
@@ -2160,10 +2185,10 @@
           state.userActivity = merged.userActivity;
           state.loggedOutExplicitly = merged.loggedOutExplicitly;
           for (const p of state.posts) {
-            if (p && p.videoKey && restoredBlobUrls.has(p.videoKey)) {
-              p.videoUrl = restoredBlobUrls.get(p.videoKey);
-            } else if (p && p.remoteVideoUrl && !p.videoUrl) {
+            if (p && p.remoteVideoUrl && !p.videoUrl) {
               p.videoUrl = p.remoteVideoUrl;
+            } else if (p && p.videoKey && restoredBlobUrls.has(p.videoKey)) {
+              p.videoUrl = restoredBlobUrls.get(p.videoKey);
             }
           }
           writeRaw({
@@ -2256,7 +2281,7 @@
         el.textContent = msg;
         el.classList.add("show");
         clearTimeout(showToast._timer);
-        showToast._timer = setTimeout(() => el.classList.remove("show"), 1900);
+        showToast._timer = setTimeout(() => el.classList.remove("show"), 2300);
       }
 
       function formatRelativeTime(ts, fallbackLabel) {
@@ -2287,11 +2312,6 @@
         document.querySelectorAll(".nav-btn[data-tab]").forEach((btn) => {
           btn.classList.toggle("active", btn.dataset.tab === tabName);
         });
-      }
-
-      function buildAlphaBar() {
-        const bar = document.getElementById("alphaBar");
-        if (bar) bar.remove();
       }
 
       function syncViews(options) {
@@ -2371,7 +2391,6 @@
           searchInput.value = state.query;
         }
 
-        buildAlphaBar();
         renderFeed({ keepSearchFocus });
       }
 
@@ -2503,7 +2522,6 @@
             .join("");
       }
 
-
       function applyAutoOrientation(containerEl, mediaEl) {
         if (!containerEl || !mediaEl) return;
         let w = 0;
@@ -2522,22 +2540,12 @@
         if (ratio > 1.12) {
           containerEl.classList.add("orient-landscape");
           containerEl.style.aspectRatio = String(Math.max(1.2, Math.min(1.85, ratio)));
-          containerEl.style.maxWidth = "100%";
         } else if (ratio < 0.88) {
           containerEl.classList.add("orient-portrait");
           containerEl.style.aspectRatio = String(Math.max(0.56, Math.min(0.82, ratio)));
-          containerEl.style.maxWidth = "82%";
         } else {
           containerEl.classList.add("orient-square");
           containerEl.style.aspectRatio = "1 / 1";
-          containerEl.style.maxWidth = "92%";
-        }
-
-        if (mediaEl.tagName === "VIDEO") {
-          mediaEl.style.width = "100%";
-          mediaEl.style.height = "100%";
-          mediaEl.style.objectFit = "contain";
-          mediaEl.play().catch(() => {});
         }
       }
 
@@ -2552,21 +2560,8 @@
             img.addEventListener("load", () => applyAutoOrientation(box, img), { once: true });
           }
         });
-        scope.querySelectorAll(".post-video video, .preview-box video").forEach((vid) => {
-          const box = vid.closest(".post-video, .preview-box");
-          if (!box) return;
-          const syncVid = () => {
-            applyAutoOrientation(box, vid);
-            if (vid.paused && vid.closest(".post-video")) {
-              vid.play().catch(() => {});
-            }
-          };
-          if (vid.readyState >= 1 && vid.videoWidth > 0) {
-            syncVid();
-          }
-          vid.addEventListener("loadedmetadata", syncVid, { once: true });
-          vid.addEventListener("loadeddata", syncVid, { once: true });
-          vid.addEventListener("canplay", syncVid, { once: true });
+        scope.querySelectorAll(".post-video video").forEach((vid) => {
+          bindVideoElement(vid);
         });
       }
 
@@ -2581,7 +2576,6 @@
         const isSearch = state.tab === "search";
         searchBox.classList.toggle("active", isSearch);
 
-        buildAlphaBar();
         renderPeopleResults();
 
         let posts = getFilteredPosts();
@@ -2637,22 +2631,31 @@
               ? `<div class="post-image"><img src="${resolvedImgSrc}" alt="Фото поста" data-zoom-img="1" onerror="this.closest('.post-image').classList.add('media-broken')" /></div>`
               : "";
 
+            const cachedBlob = post.videoKey ? restoredBlobUrls.get(post.videoKey) : null;
             const resolvedVideoSrc =
               post.remoteVideoUrl ||
-              post.videoUrl ||
-              (post.videoKey && restoredBlobUrls.get(post.videoKey)) ||
+              cachedBlob ||
+              (post.videoUrl && !post.videoUrl.startsWith("blob:") ? post.videoUrl : "") ||
               "";
-            const hasVideoPayload = Boolean(resolvedVideoSrc || post.videoKey || post.animated);
+            const hasVideoPayload = Boolean(resolvedVideoSrc || post.videoKey);
+            const isMissingConfirmed = Boolean(post.videoKey && !resolvedVideoSrc && missingVideoKeys.has(post.videoKey));
+            const boxStateClass = resolvedVideoSrc
+              ? ""
+              : (isMissingConfirmed ? " media-broken" : " media-loading");
+            const fallbackText = resolvedVideoSrc
+              ? "Не удалось загрузить видеопоток"
+              : (isMissingConfirmed ? "Видеофайл не найден (нет в облаке и кэше)" : "Загрузка видео...");
+
             const videoHtml = hasVideoPayload
-              ? `<div class="post-video${resolvedVideoSrc ? "" : " media-broken"}" data-video-key="${escapeHtml(post.videoKey || "")}">
+              ? `<div class="post-video${boxStateClass}" data-video-key="${escapeHtml(post.videoKey || "")}">
                    <span class="short-tag">✦ Короткое видео</span>
                    <button class="short-mute-btn" type="button" data-toggle-mute="1">🔇 Звук</button>
-                   <div class="media-fallback-note">${resolvedVideoSrc ? "Не удалось загрузить видеопоток" : "Видеофайл не найден (нет ссылки или локального кэша)"}</div>
-                   <video${resolvedVideoSrc ? ` src="${resolvedVideoSrc}"` : ""} autoplay loop muted="muted" playsinline webkit-playsinline preload="auto" data-short-vid="1" data-video-key="${escapeHtml(post.videoKey || "")}" onloadedmetadata="this.muted=true;this.closest('.post-video')?.classList.remove('media-broken');this.play().catch(function(){});" oncanplay="this.muted=true;this.closest('.post-video')?.classList.remove('media-broken');this.play().catch(function(){});" onerror="if(!this.getAttribute('src')){this.closest('.post-video')?.classList.add('media-broken');}"></video>
+                   <div class="media-fallback-note">${fallbackText}</div>
+                   <video${resolvedVideoSrc ? ` src="${resolvedVideoSrc}"` : ""} autoplay loop muted playsinline webkit-playsinline preload="metadata" data-short-vid="1" data-video-key="${escapeHtml(post.videoKey || "")}"></video>
                  </div>`
               : "";
 
-            const animBadgeHtml = post.animated
+            const animBadgeHtml = post.animated && !hasVideoPayload
               ? `<div class="anim-badge">✦ Анимация</div>`
               : "";
 
@@ -2736,15 +2739,6 @@
           .join("");
 
         refreshAllMediaOrientations(container);
-        for (const p of state.posts) {
-          if (p && p.videoKey) {
-            const cachedUrl = p.videoUrl || restoredBlobUrls.get(p.videoKey);
-            if (cachedUrl) {
-              p.videoUrl = cachedUrl;
-              attachVideoUrlToDom(p.videoKey, cachedUrl);
-            }
-          }
-        }
         hydratePersistedVideos();
 
         if (hadFocus && searchInput && isSearch) {
@@ -2860,6 +2854,32 @@
         e.target.value = "";
       });
 
+      function clearDraftImage() {
+        uploadedImageDataUrl = null;
+        document.getElementById("imageFileInput").value = "";
+        document.getElementById("imagePreviewImg").removeAttribute("src");
+        document.getElementById("imagePreviewBox").classList.add("hidden");
+      }
+
+      function clearDraftVideo(keepBlobIfPublished) {
+        if (!keepBlobIfPublished && uploadedVideoDataUrl && uploadedVideoDataUrl.startsWith("blob:")) {
+          try {
+            URL.revokeObjectURL(uploadedVideoDataUrl);
+          } catch (_) {}
+        }
+        uploadedVideoDataUrl = null;
+        uploadedVideoFile = null;
+        uploadedVideoKey = null;
+        document.getElementById("videoFileInput").value = "";
+        const videoPreviewPlayer = document.getElementById("videoPreviewPlayer");
+        if (videoPreviewPlayer) {
+          videoPreviewPlayer.pause();
+          videoPreviewPlayer.removeAttribute("src");
+          videoPreviewPlayer.load();
+        }
+        document.getElementById("videoPreviewBox").classList.add("hidden");
+      }
+
       function openModal(mode, postId) {
         if (!state.currentUser) {
           showToast("Сначала войдите в аккаунт");
@@ -2867,10 +2887,8 @@
         }
         modalMode = mode;
         activeReplyPostId = postId || null;
-        uploadedImageDataUrl = null;
-        uploadedVideoDataUrl = null;
-        uploadedVideoFile = null;
-        uploadedVideoKey = null;
+        clearDraftImage();
+        clearDraftVideo(false);
 
         const backdrop = document.getElementById("modalBackdrop");
         const title = document.getElementById("modalTitle");
@@ -2879,18 +2897,8 @@
         const pickVideoBtn = document.getElementById("pickVideoBtn");
         const submitBtn = document.getElementById("submitModalBtn");
         const profileEditFields = document.getElementById("profileEditFields");
-        const previewBox = document.getElementById("imagePreviewBox");
-        const videoPreviewBox = document.getElementById("videoPreviewBox");
-        const videoPreviewPlayer = document.getElementById("videoPreviewPlayer");
 
-        previewBox.classList.add("hidden");
-        videoPreviewBox.classList.add("hidden");
-        if (videoPreviewPlayer) {
-          videoPreviewPlayer.pause();
-          videoPreviewPlayer.removeAttribute("src");
-        }
-        document.getElementById("imageFileInput").value = "";
-        document.getElementById("videoFileInput").value = "";
+        submitBtn.disabled = false;
 
         if (mode === "editProfile") {
           const user = getCurrentUser();
@@ -2927,8 +2935,16 @@
       }
 
       function closeModal() {
+        clearDraftImage();
+        clearDraftVideo(false);
         document.getElementById("modalBackdrop").classList.remove("open");
       }
+
+      document.getElementById("removeImageBtn").addEventListener("click", clearDraftImage);
+      document.getElementById("removeVideoBtn").addEventListener("click", function () {
+        clearDraftVideo(false);
+        showToast("Видео удалено из черновика");
+      });
 
       document.getElementById("pickImageBtn").addEventListener("click", function () {
         document.getElementById("imageFileInput").click();
@@ -2961,6 +2977,7 @@
         const maxBytes = 80 * 1024 * 1024;
         if (file.size > maxBytes) {
           showToast("Видео больше 80 МБ — выберите ролик поменьше");
+          e.target.value = "";
           return;
         }
         try {
@@ -2974,11 +2991,13 @@
         uploadedVideoKey = "vid_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
         const vidEl = document.getElementById("videoPreviewPlayer");
         const vBox = document.getElementById("videoPreviewBox");
-        vidEl.onloadedmetadata = () => applyAutoOrientation(vBox, vidEl);
-        vidEl.onloadeddata = () => applyAutoOrientation(vBox, vidEl);
+        vidEl.onerror = () => {
+          showToast("Не удалось прочитать видеофайл");
+        };
         vidEl.src = uploadedVideoDataUrl;
+        vidEl.load();
         vBox.classList.remove("hidden");
-        showToast("Короткий ролик прикреплён");
+        showToast("Видео прикреплено");
       });
 
       const lightboxBackdrop = document.getElementById("lightboxBackdrop");
@@ -3008,6 +3027,7 @@
       });
 
       async function submitModalAction() {
+        if (isSubmittingPost) return;
         const user = getCurrentUser();
         if (!user) return;
 
@@ -3030,52 +3050,76 @@
         }
 
         if (modalMode === "post") {
-          if (state.tab === "activity" || state.tab === "search") {
-            state.tab = "home";
-          }
-          const newPostId = "post_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
-          const finalVideoKey = uploadedVideoFile ? (uploadedVideoKey || ("vid_" + newPostId)) : null;
-          const capturedVideoFile = uploadedVideoFile;
-          let remoteVideoUrl = null;
-          if (capturedVideoFile && finalVideoKey) {
-            restoredBlobUrls.set(finalVideoKey, uploadedVideoDataUrl);
-            showToast("Сохраняю видео...");
-            try { await saveVideoBlobToIdb(finalVideoKey, capturedVideoFile); } catch (_) {}
-            remoteVideoUrl = await uploadVideoToSupabaseStorage(finalVideoKey, capturedVideoFile);
-            if (!remoteVideoUrl) {
-              showToast("Видео сохранено локально (облако недоступно или нет бакета)");
+          isSubmittingPost = true;
+          const submitBtn = document.getElementById("submitModalBtn");
+          submitBtn.disabled = true;
+          submitBtn.textContent = uploadedVideoFile ? "Загрузка..." : "Публикация...";
+
+          try {
+            if (state.tab === "activity" || state.tab === "search") {
+              state.tab = "home";
             }
+            const newPostId = "post_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+            const finalVideoKey = uploadedVideoFile ? (uploadedVideoKey || ("vid_" + newPostId)) : null;
+            const capturedVideoFile = uploadedVideoFile;
+            const capturedBlobUrl = uploadedVideoDataUrl;
+            const capturedVideoName = capturedVideoFile ? capturedVideoFile.name : "";
+            let remoteVideoUrl = null;
+
+            if (capturedVideoFile && finalVideoKey) {
+              restoredBlobUrls.set(finalVideoKey, capturedBlobUrl);
+              showToast("Сохраняю видео...");
+              await saveVideoBlobToIdb(finalVideoKey, capturedVideoFile);
+              const uploadRes = await uploadVideoToSupabaseStorage(finalVideoKey, capturedVideoFile);
+              remoteVideoUrl = uploadRes.url;
+              if (!remoteVideoUrl) {
+                showToast(`Локально сохранено (облако: ${uploadRes.error || "недоступно"})`);
+              }
+            }
+
+            const createdAtTs = Date.now();
+            state.posts.unshift({
+              id: newPostId,
+              createdAt: createdAtTs,
+              author: user.username,
+              displayName: user.displayName || user.username,
+              avatarText: (user.displayName || user.username).slice(0, 2).toUpperCase(),
+              time: formatRelativeTime(createdAtTs),
+              text,
+              imageUrl: uploadedImageDataUrl,
+              videoUrl: remoteVideoUrl || capturedBlobUrl,
+              remoteVideoUrl: remoteVideoUrl || null,
+              videoKey: finalVideoKey,
+              videoName: capturedVideoName,
+              animated: Boolean(capturedVideoFile),
+              likes: 0,
+              liked: false,
+              replies: [],
+              reposts: 0,
+              reposted: false,
+              following: false
+            });
+
+            const hadOverflow = state.posts.length > MAX_FEED_POSTS;
+            state.posts = pruneOldPostsLimit(state.posts);
+            saveState();
+
+            // Preserve the active blobUrl in restoredBlobUrls while clearing modal draft state
+            clearDraftImage();
+            clearDraftVideo(true);
+            document.getElementById("modalBackdrop").classList.remove("open");
+
+            syncViews();
+            if (remoteVideoUrl) {
+              showToast(hadOverflow ? "Опубликовано (лимит 100)" : "Пост с видео опубликован");
+            } else if (!capturedVideoFile) {
+              showToast(hadOverflow ? "Пост опубликован (лимит 100: старые удалены)" : "Пост опубликован");
+            }
+          } finally {
+            isSubmittingPost = false;
+            submitBtn.disabled = false;
+            submitBtn.textContent = "Опубликовать";
           }
-          const createdAtTs = Date.now();
-          state.posts.unshift({
-            id: newPostId,
-            createdAt: createdAtTs,
-            author: user.username,
-            displayName: user.displayName || user.username,
-            avatarText: (user.displayName || user.username).slice(0, 2).toUpperCase(),
-            time: formatRelativeTime(createdAtTs),
-            text,
-            imageUrl: uploadedImageDataUrl,
-            videoUrl: remoteVideoUrl || uploadedVideoDataUrl,
-            remoteVideoUrl: remoteVideoUrl || null,
-            videoKey: finalVideoKey,
-            videoName: (document.getElementById("videoFileInput").files && document.getElementById("videoFileInput").files[0])
-              ? document.getElementById("videoFileInput").files[0].name
-              : "",
-            animated: Boolean(uploadedVideoDataUrl),
-            likes: 0,
-            liked: false,
-            replies: [],
-            reposts: 0,
-            reposted: false,
-            following: false
-          });
-          const hadOverflow = state.posts.length > MAX_FEED_POSTS;
-          state.posts = pruneOldPostsLimit(state.posts);
-          saveState();
-          closeModal();
-          syncViews();
-          showToast(hadOverflow ? "Пост опубликован (лимит 100: старые удалены)" : "Пост опубликован");
         } else if (modalMode === "reply" && activeReplyPostId) {
           const target = state.posts.find((p) => p.id === activeReplyPostId);
           if (target) {
@@ -3117,7 +3161,10 @@
           if (vid) {
             vid.muted = !vid.muted;
             muteBtn.textContent = vid.muted ? "🔇 Звук" : "🔊 Вкл";
-            if (!vid.muted) vid.play().catch(() => {});
+            if (!vid.muted) {
+              delete vid.dataset.userPaused;
+              vid.play().catch(() => {});
+            }
           }
           return;
         }
@@ -3126,9 +3173,12 @@
         if (shortVid) {
           e.stopPropagation();
           if (shortVid.paused) {
-            shortVid.play().catch(() => {});
-            showToast("Воспроизведение");
+            delete shortVid.dataset.userPaused;
+            shortVid.play()
+              .then(() => showToast("Воспроизведение"))
+              .catch(() => showToast("Нажмите ещё раз для запуска"));
           } else {
+            shortVid.dataset.userPaused = "1";
             shortVid.pause();
             showToast("Пауза");
           }
@@ -3219,7 +3269,14 @@
         } else if (action === "share") {
           showToast("Ссылка скопирована");
         } else if (action === "delete" && post.author === state.currentUser) {
-          if (post.videoKey) deleteVideoBlobFromIdb(post.videoKey);
+          if (post.videoKey) {
+            deleteVideoBlobFromIdb(post.videoKey);
+            const oldBlob = restoredBlobUrls.get(post.videoKey);
+            if (oldBlob) {
+              try { URL.revokeObjectURL(oldBlob); } catch (_) {}
+              restoredBlobUrls.delete(post.videoKey);
+            }
+          }
           state.posts.splice(postIdx, 1);
           saveState();
           renderFeed();
@@ -3313,7 +3370,7 @@
             loggedOutExplicitly: true
           };
           state.query = "";
-            loadState();
+          loadState();
           syncViews();
           showToast("Данные удалены");
         }
@@ -3429,7 +3486,9 @@
           }
           state.posts = pruneOldPostsLimit(state.posts);
           for (const p of state.posts) {
-            if (p && p.videoKey && restoredBlobUrls.has(p.videoKey)) {
+            if (p && p.remoteVideoUrl && !p.videoUrl) {
+              p.videoUrl = p.remoteVideoUrl;
+            } else if (p && p.videoKey && restoredBlobUrls.has(p.videoKey)) {
               p.videoUrl = restoredBlobUrls.get(p.videoKey);
             }
           }
@@ -3511,6 +3570,20 @@
         await hydratePersistedVideos();
       }
 
+      function nudgeFeedVideos() {
+        document.querySelectorAll(".post-video video[data-short-vid]").forEach((vid) => {
+          bindVideoElement(vid);
+          const key = vid.getAttribute("data-video-key");
+          if ((!vid.getAttribute("src") || vid.getAttribute("src") === "") && key && restoredBlobUrls.has(key)) {
+            vid.src = restoredBlobUrls.get(key);
+            vid.load();
+          }
+          if (vid.paused && !vid.dataset.userPaused && vid.getAttribute("src")) {
+            vid.play().catch(() => {});
+          }
+        });
+      }
+
       loadState();
       (async () => {
         await hydratePersistedVideos();
@@ -3518,21 +3591,6 @@
         await ensureAllVideosReady();
         await syncWithSupabase({ pushAfter: false });
       })();
-
-      function nudgeFeedVideos() {
-        document.querySelectorAll(".post-video video[data-short-vid]").forEach((vid) => {
-          const box = vid.closest(".post-video");
-          const key = vid.getAttribute("data-video-key");
-          if ((!vid.getAttribute("src") || vid.getAttribute("src") === "") && key && restoredBlobUrls.has(key)) {
-            vid.src = restoredBlobUrls.get(key);
-            vid.load();
-          }
-          forceIosAutoplay(vid, box);
-          if (vid.paused) {
-            vid.play().catch(() => {});
-          }
-        });
-      }
 
       window.addEventListener("DOMContentLoaded", nudgeFeedVideos, { once: true });
       window.addEventListener("load", nudgeFeedVideos, { once: true });
@@ -3545,4 +3603,5 @@
       document.addEventListener("touchstart", nudgeFeedVideos, { passive: true });
     })();
   </script>
-</body></html>
+</body>
+</html>
