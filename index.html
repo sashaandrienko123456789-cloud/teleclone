@@ -934,7 +934,8 @@
         const { data, error } = await supabaseClient
           .from('videos')
           .select('*')
-          .order('created_at', { ascending: false });
+          .order('created_at', { ascending: false })
+          .limit(200);
 
         if (!error && Array.isArray(data)) {
           videos = data.map(row => ({
@@ -1118,7 +1119,8 @@
     function getFeedVideos() {
       if (feedMode === 'following') {
         const subSet = new Set([...followedHandles].map(normalizeHandle));
-        return videos.filter(v => subSet.has(normalizeHandle(v.author)));
+        const filtered = videos.filter(v => subSet.has(normalizeHandle(v.author)));
+        return filtered.length > 0 ? filtered : videos;
       }
       return videos;
     }
