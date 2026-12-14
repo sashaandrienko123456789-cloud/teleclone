@@ -173,7 +173,7 @@
 
       <div class="auth-msg" id="authMsg"></div>
       <button class="auth-submit" id="authSubmitBtn" onclick="submitAuth()">Войти по Email</button>
-      <p class="auth-note">Без подтверждённого Email-аккаунта доступ к ленте, публикациям и профилю закрыт.</p>
+      <p class="auth-note">Вход в приложение разрешён только после подтверждения Email по ссылке из письма.</p>
     </div>
   </div>
 
@@ -315,7 +315,7 @@
 
   <script>
     const SUPABASE_URL = 'https://ikgysyopckdiluxolhty.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_ZCVgo-1WMJqtLQFFWDgWEA_IRP37BOu';
+    const SUPABASE_KEY = 'sb_publishable_ZCVgo-1wMJqtLQFFWDgWEA_lRP37B0u';
     let supabaseClient = null;
     try {
       if (window.supabase) {
@@ -391,7 +391,31 @@
       document.getElementById('uploadAuthor').value = handle;
     }
 
+    function isEmailVerified(user) {
+      return Boolean(user && user.email && user.email_confirmed_at);
+    }
+
+    async function blockUnverifiedSession(emailHint = '') {
+      currentUser = null;
+      if (supabaseClient) {
+        try {
+          await supabaseClient.auth.signOut();
+        } catch (e) {}
+      }
+      showAuthScreen('login');
+      const target = emailHint || document.getElementById('authEmail').value.trim();
+      setAuthMessage(
+        'Email ещё не подтверждён' + (target ? ' (' + target + ')' : '') + '. Перейдите по ссылке из письма, затем войдите.',
+        'error'
+      );
+    }
+
     function enterApp(user) {
+      if (!isEmailVerified(user)) {
+        blockUnverifiedSession(user && user.email ? user.email : '');
+        return;
+      }
+
       applyUserProfile(user);
       document.getElementById('authScreen').classList.add('hidden');
       document.getElementById('mainApp').style.visibility = 'visible';
@@ -441,10 +465,19 @@
         if (authMode === 'login') {
           const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
           if (error) {
-            setAuthMessage('Ошибка входа: ' + error.message, 'error');
+            const lowerErr = String(error.message || '').toLowerCase();
+            if (lowerErr.includes('email not confirmed')) {
+              setAuthMessage('Email не подтверждён. Проверьте входящие и «Спам», перейдите по ссылке и повторите вход.', 'error');
+            } else {
+              setAuthMessage('Ошибка входа: ' + error.message, 'error');
+            }
           } else if (data && data.user) {
-            setAuthMessage('Вход выполнен!', 'ok');
-            enterApp(data.user);
+            if (!isEmailVerified(data.user)) {
+              await blockUnverifiedSession(email);
+            } else {
+              setAuthMessage('Email подтверждён, вход выполнен!', 'ok');
+              enterApp(data.user);
+            }
           }
         } else if (authMode === 'register') {
           const { data, error } = await supabaseClient.auth.signUp({
@@ -458,11 +491,13 @@
 
           if (error) {
             setAuthMessage('Ошибка регистрации: ' + error.message, 'error');
-          } else if (data && data.session && data.user) {
-            setAuthMessage('Регистрация успешна!', 'ok');
-            enterApp(data.user);
           } else {
-            setAuthMessage('Письмо с подтверждением отправлено на ' + email + '. Подтвердите почту и войдите.', 'ok');
+            if (data && data.session) {
+              await supabaseClient.auth.signOut();
+            }
+            setAuthMode('login');
+            emailInput.value = email;
+            setAuthMessage('Письмо с подтверждением отправлено на ' + email + '. Войти можно только после перехода по ссылке из письма.', 'ok');
           }
         } else if (authMode === 'reset') {
           const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
@@ -499,7 +534,11 @@
 
       supabaseClient.auth.onAuthStateChange((event, session) => {
         if (session && session.user) {
-          enterApp(session.user);
+          if (!isEmailVerified(session.user)) {
+            blockUnverifiedSession(session.user.email || '');
+          } else {
+            enterApp(session.user);
+          }
         } else {
           currentUser = null;
           showAuthScreen('login');
@@ -509,7 +548,11 @@
       try {
         const { data } = await supabaseClient.auth.getSession();
         if (data && data.session && data.session.user) {
-          enterApp(data.session.user);
+          if (!isEmailVerified(data.session.user)) {
+            await blockUnverifiedSession(data.session.user.email || '');
+          } else {
+            enterApp(data.session.user);
+          }
         } else {
           showAuthScreen('login');
         }
