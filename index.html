@@ -2090,7 +2090,7 @@
         } else if (post.media_type === 'image' && post.media_url) {
           mediaHtml = `
             <div class="media-wrapper">
-              <img src="${escapeHtml(post.media_url)}" alt="Изображение поста" loading="lazy" />
+              <img src="${escapeHtml(post.media_url)}" alt="Изображение поста" />
             </div>
           `;
         }
@@ -2115,6 +2115,7 @@
                   <span class="timestamp">${formatTimeAgo(post.created_at)}</span>
                 </div>
               </div>
+              ${(post.author && post.author === appSession.currentUser) ? `<button type="button" class="icon-btn js-delete-post" data-post-id="${escapeHtml(post.id)}" title="Удалить пост">Удалить</button>` : ''}
             </div>
             ${post.content ? `<div class="post-text">${escapeHtml(post.content)}</div>` : ''}
             ${mediaHtml}
@@ -2161,6 +2162,26 @@
         }
       }
       setTimeout(() => kickAllVideosNow(), 40);
+    }
+
+    async function handleDeletePost(postId) {
+      if (!postId) return;
+      const idx = localPosts.findIndex(p => String(p.id) === String(postId));
+      if (idx === -1) return;
+      localPosts.splice(idx, 1);
+      localStorage.setItem('streamfeed_posts_cache', JSON.stringify(localPosts));
+      const card = feedListEl.querySelector(`.post-card[data-post-id="${CSS.escape(String(postId))}"]`);
+      if (card) card.remove();
+      if (!feedListEl.querySelector('.post-card')) {
+        feedListEl.innerHTML = `<div class="empty-state">Публикаций не найдено.</div>`;
+      }
+      showToast('Пост удалён');
+      try {
+        await fetch(`${SUPABASE_URL}/rest/v1/posts?id=eq.${encodeURIComponent(postId)}`, {
+          method: 'DELETE',
+          headers
+        });
+      } catch (_) {}
     }
 
     async function handleToggleLike(postId) {
@@ -2239,20 +2260,54 @@
       } catch (_) {}
     }
 
-    mediaFileInputEl.addEventListener('change', (e) => {
-      const file = e.target.files[0];
+    function detectMediaKind(file) {
+      const mime = (file.type || '').toLowerCase();
+      if (mime.startsWith('video/')) return 'video';
+      if (mime.startsWith('image/')) return 'image';
+      const name = (file.name || '').toLowerCase();
+      if (/\.(mp4|mov|webm|m4v|3gp|avi|mkv)$/.test(name)) return 'video';
+      return 'image';
+    }
+
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    mediaFileInputEl.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
       if (!file) return;
       selectedFile = file;
-      selectedFileType = file.type.startsWith('video/') ? 'video' : 'image';
+      selectedFileType = detectMediaKind(file);
       if (previewObjectUrl) {
         try { URL.revokeObjectURL(previewObjectUrl); } catch (_) {}
+        previewObjectUrl = null;
       }
-      const tempUrl = URL.createObjectURL(file);
-      previewObjectUrl = tempUrl;
+      let tempUrl = '';
+      try {
+        tempUrl = URL.createObjectURL(file);
+        previewObjectUrl = tempUrl;
+      } catch (_) {}
+      if (!tempUrl && selectedFileType === 'image') {
+        try { tempUrl = await readFileAsDataUrl(file); } catch (_) {}
+      }
       mediaPreviewBoxEl.classList.add('active');
       mediaPreviewContentEl.innerHTML = selectedFileType === 'video'
-        ? `<video src="${tempUrl}" muted playsinline autoplay loop></video>`
-        : `<img src="${tempUrl}" alt="Предпросмотр" />`;
+        ? `<video src="${escapeHtml(tempUrl)}" muted playsinline autoplay loop></video>`
+        : `<img src="${escapeHtml(tempUrl)}" alt="Предпросмотр" />`;
+      const previewImg = mediaPreviewContentEl.querySelector('img');
+      if (previewImg && file.size <= 3 * 1024 * 1024) {
+        previewImg.addEventListener('error', async () => {
+          try {
+            const dataUrl = await readFileAsDataUrl(file);
+            if (dataUrl) previewImg.src = dataUrl;
+          } catch (_) {}
+        }, { once: true });
+      }
     });
 
     removeMediaBtnEl.addEventListener('click', () => {
@@ -2290,7 +2345,16 @@
           try {
             mediaUrl = await uploadFileToSupabase(selectedFile);
           } catch (_) {
-            mediaUrl = URL.createObjectURL(selectedFile);
+            if (selectedFileType === 'image' && selectedFile.size <= 2.5 * 1024 * 1024) {
+              try {
+                mediaUrl = await readFileAsDataUrl(selectedFile);
+              } catch (_) {}
+            }
+            if (!mediaUrl) {
+              try {
+                mediaUrl = URL.createObjectURL(selectedFile);
+              } catch (_) {}
+            }
           }
         }
 
@@ -2364,6 +2428,11 @@
       const retryBtn = e.target.closest('.js-retry-video');
       if (retryBtn) {
         attachVideoUrlToDom(retryBtn.getAttribute('data-video-key'), retryBtn.getAttribute('data-video-url'));
+        return;
+      }
+      const deleteBtn = e.target.closest('.js-delete-post');
+      if (deleteBtn) {
+        handleDeletePost(deleteBtn.getAttribute('data-post-id'));
         return;
       }
       const likeBtn = e.target.closest('.js-like-btn');
