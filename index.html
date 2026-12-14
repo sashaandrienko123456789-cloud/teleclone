@@ -1750,6 +1750,7 @@
         vid.addEventListener("canplay", handleReady);
         vid.addEventListener("playing", () => {
           clearVideoBroken(vid);
+          capturePosterFromVideo(vid);
         });
         vid.addEventListener("error", async () => {
           const key = vid.getAttribute("data-video-key");
@@ -1779,37 +1780,88 @@
         }
       }
 
+      function capturePosterFromVideo(vid) {
+        if (!vid || vid.dataset.posterCaptured === "1") return;
+        const w = vid.videoWidth || 0;
+        const h = vid.videoHeight || 0;
+        if (!w || !h) return;
+        try {
+          const canvas = document.createElement("canvas");
+          const maxSide = 480;
+          let cw = w;
+          let ch = h;
+          if (cw > maxSide || ch > maxSide) {
+            if (cw >= ch) {
+              ch = Math.max(1, Math.round((h * maxSide) / w));
+              cw = maxSide;
+            } else {
+              cw = Math.max(1, Math.round((w * maxSide) / h));
+              ch = maxSide;
+            }
+          }
+          canvas.width = cw;
+          canvas.height = ch;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(vid, 0, 0, cw, ch);
+          const posterUrl = canvas.toDataURL("image/jpeg", 0.65);
+          if (posterUrl && posterUrl.startsWith("data:image/")) {
+            vid.setAttribute("poster", posterUrl);
+            vid.dataset.posterCaptured = "1";
+          }
+        } catch (_) {}
+      }
+
       function forceDecodeFrame(vid) {
         if (!vid) return;
 
-        // Очищаємо попередні слухачі, якщо функцію викликали повторно
         if (vid._kickController) {
           vid._kickController.abort();
         }
         const controller = new AbortController();
         vid._kickController = controller;
 
-        const kick = () => {
-          controller.abort(); // Гарантуємо виконання лише 1 раз
+        vid.muted = true;
+        vid.setAttribute("muted", "muted");
+        vid.playsInline = true;
+        vid.setAttribute("playsinline", "");
+        vid.setAttribute("webkit-playsinline", "");
 
+        if (vid.dataset.posterCaptured === "1" && vid.getAttribute("poster")) {
+          controller.abort();
+          return;
+        }
+
+        const seekFirstFrame = () => {
+          if (vid.dataset.posterCaptured === "1") {
+            controller.abort();
+            return;
+          }
           try {
-            if (vid.readyState >= 2 && vid.currentTime === 0) {
-              vid.currentTime = 0.05;
+            if (vid.readyState >= 2) {
+              if (vid.currentTime < 0.04) {
+                vid.currentTime = 0.05;
+              } else {
+                capturePosterFromVideo(vid);
+                controller.abort();
+              }
             }
           } catch (_) {}
-
-          if (vid.paused && !vid.dataset.userPaused) {
-            vid.muted = true;
-            vid.playsInline = true; // Обов'язково для iOS Safari
-            vid.play().catch(() => {});
-          }
         };
 
+        vid.addEventListener(
+          "seeked",
+          () => {
+            capturePosterFromVideo(vid);
+            controller.abort();
+          },
+          { signal: controller.signal }
+        );
+
         if (vid.readyState >= 2) {
-          kick();
+          seekFirstFrame();
         } else {
-          vid.addEventListener("loadeddata", kick, { signal: controller.signal });
-          vid.addEventListener("canplay", kick, { signal: controller.signal });
+          vid.addEventListener("loadeddata", seekFirstFrame, { signal: controller.signal });
+          vid.addEventListener("canplay", seekFirstFrame, { signal: controller.signal });
         }
       }
 
