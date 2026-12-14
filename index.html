@@ -1713,7 +1713,7 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
         grid.innerHTML = displayVideos.map(v => `
           <div class="grid-item" onclick="openVideoFromProfile('${v.id}')">
             ${v.videoUrl
-              ? `<video src="${v.videoUrl}" muted playsinline preload="metadata"></video>`
+              ? `<video src="${v.videoUrl}#t=0.1" muted playsinline preload="metadata" onloadeddata="try{if(this.currentTime<0.05)this.currentTime=0.1;}catch(e){}"></video>`
               : `<div class="grid-thumb" style="background: linear-gradient(135deg, ${v.colors[0]}, ${v.colors[1]}, ${v.colors[2]}); display:flex; align-items:center; justify-content:center; padding:8px; text-align:center; font-size:11px; color:#fff; font-weight:600;">${v.desc.slice(0, 35)}</div>`
             }
             ${v.pinned && activeProfileTab === 'my' ? `<div class="pin-badge">Закріплено</div>` : ""}
@@ -2203,7 +2203,7 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
         gridEl.innerHTML = userVideos.map(v => `
           <div class="grid-item" onclick="closeFriendProfile(); openVideoFromProfile('${v.id}')">
             ${v.videoUrl
-              ? `<video src="${v.videoUrl}" muted playsinline preload="metadata"></video>`
+              ? `<video src="${v.videoUrl}#t=0.1" muted playsinline preload="metadata" onloadeddata="try{if(this.currentTime<0.05)this.currentTime=0.1;}catch(e){}"></video>`
               : `<div class="grid-thumb" style="background: linear-gradient(135deg, ${v.colors[0]}, ${v.colors[1]}, ${v.colors[2]}); display:flex; align-items:center; justify-content:center; padding:8px; text-align:center; font-size:11px; color:#fff; font-weight:600;">${v.desc.slice(0, 35)}</div>`
             }
             <div class="views-badge">▷ ${v.views || v.likes}</div>
