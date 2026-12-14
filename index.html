@@ -205,11 +205,11 @@
 
     <!-- 4. Profile View -->
     <div class="view profile-view" id="view-profile">
-      <div class="profile-banner">
-        <button class="banner-btn" onclick="editBio()" title="Изменить описание">✏️</button>
+      <div class="profile-banner" id="profileBanner">
+        <button class="banner-btn" onclick="openEditProfileModal('nick')" title="Изменить ник, статус и аватарку">✏️</button>
         <div class="banner-right">
+          <button class="banner-btn" onclick="openSettingsModal()" title="Настройки">⚙️</button>
           <button class="banner-btn" onclick="signOutEmail()" title="Выйти из аккаунта">🚪</button>
-          <button class="banner-btn" onclick="openUpload()" title="Загрузить">➕</button>
         </div>
       </div>
 
@@ -221,9 +221,9 @@
             <div class="profile-email" id="displayEmail"></div>
           </div>
           <div class="avatar-wrap">
-            <div class="thought-bubble">Попліткуємо</div>
-            <div class="avatar" id="displayAvatar">UA</div>
-            <div class="avatar-plus" onclick="openUpload()">+</div>
+            <div class="thought-bubble" id="statusBubble" onclick="openEditProfileModal('status')" style="cursor:pointer;" title="Изменить статус">Що в тебе на думці...</div>
+            <div class="avatar" id="displayAvatar" onclick="openEditProfileModal('avatar')" style="cursor:pointer;" title="Изменить аватарку">UA</div>
+            <div class="avatar-plus" onclick="openEditProfileModal('avatar')" title="Изменить аватарку">+</div>
           </div>
         </div>
 
@@ -236,8 +236,9 @@
         <div class="bio" id="profileBio">Целуй эКраН поКа oN-Line ✓</div>
 
         <div class="action-pills">
+          <button class="pill" onclick="openEditProfileModal('nick')">✏️ Ник / Статус / Аватар</button>
+          <button class="pill" onclick="openSettingsModal()">⚙️ Настройки</button>
           <button class="pill" onclick="signOutEmail()">🚪 Выйти</button>
-          <button class="pill" onclick="setAuthMode('reset'); showAuthScreen('reset');">🔑 Сбросить пароль</button>
         </div>
       </div>
 
@@ -281,6 +282,62 @@
       <div class="comment-input">
         <input type="text" id="commentText" placeholder="Добавить комментарий..." onkeydown="if(event.key==='Enter') addComment()" />
         <button onclick="addComment()">Отпр.</button>
+      </div>
+    </div>
+
+
+    <!-- Edit Nick / Status / Avatar Modal (Left Pen Action) -->
+    <div class="modal upload-modal" id="editProfileModal">
+      <div class="modal-header">
+        <span>Редактирование профиля</span>
+        <span class="close-btn" onclick="closeModal('editProfileModal')">✕</span>
+      </div>
+
+      <div class="field-group">
+        <label for="editNickInput">Никнейм (@handle)</label>
+        <input type="text" id="editNickInput" placeholder="@username" />
+      </div>
+
+      <div class="field-group">
+        <label for="editDisplayNameInput">Имя в профиле</label>
+        <input type="text" id="editDisplayNameInput" placeholder="Имя" />
+      </div>
+
+      <div class="field-group">
+        <label for="editStatusInput">Статус (облачко над аватаркой)</label>
+        <input type="text" id="editStatusInput" placeholder="Що в тебе на думці..." />
+      </div>
+
+      <div class="field-group">
+        <label for="editBioInput">Био / Описание</label>
+        <input type="text" id="editBioInput" placeholder="Описание профиля" />
+      </div>
+
+      <div class="field-group">
+        <label for="avatarFileInput">Аватарка (фото или текст/инициалы)</label>
+        <input type="file" id="avatarFileInput" accept="image/*" onchange="handleAvatarFileSelect(this)" />
+        <input type="text" id="editAvatarTextInput" placeholder="Инициалы (например UA или 😊)" maxlength="4" />
+      </div>
+
+      <div class="status-msg" id="editProfileStatus"></div>
+      <button class="submit-btn" onclick="saveProfileEdits()">Сохранить изменения</button>
+    </div>
+
+    <!-- Settings Modal (Right Settings Action) -->
+    <div class="modal upload-modal" id="settingsModal">
+      <div class="modal-header">
+        <span>Настройки</span>
+        <span class="close-btn" onclick="closeModal('settingsModal')">✕</span>
+      </div>
+
+      <div class="field-group">
+        <label>Аккаунт Email</label>
+        <div id="settingsEmailInfo" style="font-size:13px; color:#ccc; padding:6px 2px;">—</div>
+      </div>
+
+      <div class="action-pills" style="margin-bottom:4px;">
+        <button class="pill" onclick="closeModal('settingsModal'); setAuthMode('reset'); showAuthScreen('reset');">🔑 Сбросить пароль через Email</button>
+        <button class="pill" onclick="closeModal('settingsModal'); signOutEmail();">🚪 Выйти из аккаунта</button>
       </div>
     </div>
 
@@ -375,20 +432,122 @@
       document.querySelectorAll('video').forEach(v => v.pause());
     }
 
+    let pendingAvatarDataUrl = localStorage.getItem('tt_avatar_img') || '';
+
+    function setAvatarVisual(avatarText, imgDataUrl) {
+      const avatarEl = document.getElementById('displayAvatar');
+      if (imgDataUrl) {
+        avatarEl.innerHTML = `<img src="${imgDataUrl}" alt="Avatar" style="width:100%;height:100%;object-fit:cover;display:block;" />`;
+      } else {
+        avatarEl.textContent = (avatarText || 'UA').slice(0, 4);
+      }
+    }
+
     function applyUserProfile(user) {
       currentUser = user;
       const email = (user && user.email) ? user.email : '';
       const metaHandle = user && user.user_metadata && user.user_metadata.handle;
       const prefix = email ? '@' + email.split('@')[0].replace(/[^a-zA-Z0-9._]/g, '_') : '@user';
-      const handle = metaHandle || prefix;
-      const shortName = email ? email.split('@')[0] : 'User';
-      const initials = shortName.slice(0, 2).toUpperCase() || 'UA';
+      const savedHandle = localStorage.getItem('tt_custom_handle');
+      const savedName = localStorage.getItem('tt_custom_name');
+      const savedStatus = localStorage.getItem('tt_custom_status');
+      const savedAvatarText = localStorage.getItem('tt_custom_avatar_text');
+
+      const handle = savedHandle || metaHandle || prefix;
+      const shortName = savedName || (email ? email.split('@')[0] : 'User');
+      const statusText = savedStatus || 'Що в тебе на думці...';
+      const initials = savedAvatarText || shortName.slice(0, 2).toUpperCase() || 'UA';
 
       document.getElementById('displayName').textContent = shortName;
       document.getElementById('displayHandle').textContent = handle;
       document.getElementById('displayEmail').textContent = email;
-      document.getElementById('displayAvatar').textContent = initials;
+      document.getElementById('statusBubble').textContent = statusText;
+      setAvatarVisual(initials, pendingAvatarDataUrl);
       document.getElementById('uploadAuthor').value = handle;
+    }
+
+    function openEditProfileModal(focusField = 'nick') {
+      document.getElementById('editNickInput').value = document.getElementById('displayHandle').textContent;
+      document.getElementById('editDisplayNameInput').value = document.getElementById('displayName').textContent;
+      document.getElementById('editStatusInput').value = document.getElementById('statusBubble').textContent;
+      document.getElementById('editBioInput').value = document.getElementById('profileBio').textContent;
+      document.getElementById('editAvatarTextInput').value = localStorage.getItem('tt_custom_avatar_text') || document.getElementById('displayName').textContent.slice(0, 2).toUpperCase();
+      document.getElementById('editProfileStatus').textContent = '';
+      document.getElementById('editProfileModal').classList.add('open');
+
+      setTimeout(() => {
+        if (focusField === 'status') {
+          document.getElementById('editStatusInput').focus();
+        } else if (focusField === 'avatar') {
+          document.getElementById('editAvatarTextInput').focus();
+        } else {
+          document.getElementById('editNickInput').focus();
+        }
+      }, 60);
+    }
+
+    function handleAvatarFileSelect(input) {
+      if (!input.files || !input.files[0]) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        pendingAvatarDataUrl = ev.target.result || '';
+        document.getElementById('editProfileStatus').style.color = '#25f4ee';
+        document.getElementById('editProfileStatus').textContent = 'Фото аватарки выбрано';
+      };
+      reader.readAsDataURL(input.files[0]);
+    }
+
+    async function saveProfileEdits() {
+      let rawNick = document.getElementById('editNickInput').value.trim();
+      const rawName = document.getElementById('editDisplayNameInput').value.trim();
+      const rawStatus = document.getElementById('editStatusInput').value.trim();
+      const rawBio = document.getElementById('editBioInput').value.trim();
+      const rawAvatarText = document.getElementById('editAvatarTextInput').value.trim();
+
+      if (rawNick && !rawNick.startsWith('@')) {
+        rawNick = '@' + rawNick;
+      }
+
+      const finalNick = rawNick || document.getElementById('displayHandle').textContent || '@user';
+      const finalName = rawName || finalNick.replace(/^@/, '') || 'User';
+      const finalStatus = rawStatus || 'Що в тебе на думці...';
+      const finalBio = rawBio || 'Целуй эКраН поКа oN-Line ✓';
+      const finalAvatarText = (rawAvatarText || finalName.slice(0, 2).toUpperCase() || 'UA').slice(0, 4);
+
+      localStorage.setItem('tt_custom_handle', finalNick);
+      localStorage.setItem('tt_custom_name', finalName);
+      localStorage.setItem('tt_custom_status', finalStatus);
+      localStorage.setItem('tt_profile_bio', finalBio);
+      localStorage.setItem('tt_custom_avatar_text', finalAvatarText);
+      if (pendingAvatarDataUrl) {
+        try {
+          localStorage.setItem('tt_avatar_img', pendingAvatarDataUrl);
+        } catch (e) {}
+      }
+
+      document.getElementById('displayHandle').textContent = finalNick;
+      document.getElementById('displayName').textContent = finalName;
+      document.getElementById('statusBubble').textContent = finalStatus;
+      document.getElementById('profileBio').textContent = finalBio;
+      document.getElementById('uploadAuthor').value = finalNick;
+      setAvatarVisual(finalAvatarText, pendingAvatarDataUrl);
+
+      if (supabaseClient && currentUser) {
+        try {
+          await supabaseClient.auth.updateUser({
+            data: { handle: finalNick, status: finalStatus, display_name: finalName }
+          });
+        } catch (e) {}
+      }
+
+      renderProfileGrid();
+      closeModal('editProfileModal');
+    }
+
+    function openSettingsModal() {
+      const emailText = (currentUser && currentUser.email) ? currentUser.email : (document.getElementById('displayEmail').textContent || 'Не указан');
+      document.getElementById('settingsEmailInfo').textContent = emailText;
+      document.getElementById('settingsModal').classList.add('open');
     }
 
     function isEmailVerified(user) {
@@ -1058,6 +1217,8 @@
     }
 
     function editBio() {
+      openEditProfileModal('nick');
+      return;
       const current = document.getElementById("profileBio").textContent;
       const next = prompt("Изменить описание профиля:", current);
       if (next !== null) {
