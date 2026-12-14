@@ -422,6 +422,258 @@
       flex-wrap: wrap;
     }
 
+
+    /* TikTok Profile Layout */
+    .tt-profile-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 14px;
+      display: none;
+      flex-direction: column;
+    }
+    .tt-profile-card.active {
+      display: flex;
+    }
+    .tt-banner {
+      height: 124px;
+      background: linear-gradient(135deg, #1d1f2b 0%, #2a1829 50%, #131b26 100%);
+      position: relative;
+      background-size: cover;
+      background-position: center;
+      border-bottom: 1px solid var(--border);
+    }
+    .tt-banner-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tt-profile-body {
+      padding: 0 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .tt-profile-head-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      margin-top: -38px;
+      gap: 12px;
+    }
+    .tt-avatar-box {
+      position: relative;
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      border: 3px solid var(--surface);
+      background: var(--surface-elevated);
+      overflow: visible;
+      flex-shrink: 0;
+    }
+    .tt-avatar-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 24px;
+      background: linear-gradient(135deg, #252530, #16161d);
+    }
+    .tt-avatar-inner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .tt-avatar-badge {
+      position: absolute;
+      right: -2px;
+      bottom: -2px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      border: 2px solid var(--surface);
+      font-size: 14px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .tt-name-block {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .tt-display-name {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.2px;
+    }
+    .tt-handle {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .tt-stats-row {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      padding: 4px 0;
+    }
+    .tt-stat-item {
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+    }
+    .tt-stat-num {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .tt-stat-label {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .tt-bio-text {
+      font-size: 13.5px;
+      color: #e4e4e7;
+      white-space: pre-wrap;
+    }
+    .tt-actions-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .tt-btn-secondary {
+      flex: 1;
+      min-width: 110px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tt-btn-primary {
+      flex: 1;
+      min-width: 110px;
+      background: #fe2c55;
+      border: none;
+      color: #fff;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tt-subtabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .tt-subtab {
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--text-muted);
+      padding: 10px 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .tt-subtab.active {
+      color: var(--text);
+      border-bottom-color: var(--text);
+    }
+    .tt-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px;
+      background: var(--bg);
+      padding: 2px;
+    }
+    .tt-grid-cell {
+      position: relative;
+      aspect-ratio: 3 / 4;
+      background: #141418;
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .tt-grid-cell img,
+    .tt-grid-cell video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .tt-grid-text-note {
+      padding: 8px;
+      font-size: 11.5px;
+      color: #e4e4e7;
+      text-align: left;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 5;
+      -webkit-box-orient: vertical;
+    }
+    .tt-grid-stat {
+      position: absolute;
+      left: 6px;
+      bottom: 6px;
+      background: rgba(0, 0, 0, 0.58);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      pointer-events: none;
+    }
+    .tt-grid-del {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.72);
+      color: #ff6961;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 3;
+    }
+
     /* Composer Card */
     .composer-card {
       background: var(--surface);
@@ -789,16 +1041,16 @@
     }
 
     .app-main.tiktok-mode {
-      padding: 0 0 calc(var(--safe-bottom) + 94px);
+      padding: 0 0 calc(var(--safe-bottom) + 84px);
       max-width: 600px;
       height: auto;
       overflow: visible;
-      scroll-snap-type: none;
+      scroll-snap-type: y proximity;
     }
 
     .app-main.tiktok-mode .composer-card,
     .app-main.tiktok-mode .search-panel,
-    .app-main.tiktok-mode .profile-card {
+    .app-main.tiktok-mode .tt-profile-card {
       display: none !important;
     }
 
@@ -1095,25 +1347,56 @@
         <div class="people-list" id="peopleResults"></div>
       </section>
 
-      <!-- Profile Header -->
-      <section class="profile-card" id="profileCard">
-        <div class="profile-top">
-          <div style="display:flex; align-items:center; gap:10px; min-width:0;">
-            <div class="avatar" id="profileAvatar" style="width:46px; height:46px;">U</div>
-            <div style="min-width:0;">
-              <div id="profileDisplayName" style="font-weight:800; font-size:16px;">Пользователь</div>
-              <div id="profileHandle" style="color:var(--text-muted); font-size:13px;">@user</div>
+      <!-- TikTok Style Profile Cabinet -->
+      <section class="tt-profile-card" id="profileCard">
+        <div class="tt-banner" id="profileBanner">
+          <button type="button" class="tt-banner-btn" id="changeBannerBtn">Обложка</button>
+        </div>
+        <div class="tt-profile-body">
+          <div class="tt-profile-head-row">
+            <div class="tt-avatar-box">
+              <div class="tt-avatar-inner" id="profileAvatar">U</div>
+              <button type="button" class="tt-avatar-badge" id="changeAvatarBtn" title="Сменить фото профиля">+</button>
+            </div>
+            <div class="tt-actions-row" style="margin-top:42px;">
+              <button type="button" class="tt-btn-secondary" id="editProfileBtn">Редактировать профиль</button>
+              <button type="button" class="tt-btn-primary hidden" id="profileFollowBtn">+ Подписаться</button>
             </div>
           </div>
-          <div class="profile-actions">
-            <button type="button" class="icon-btn" id="changeAvatarBtn">Аватар</button>
-            <button type="button" class="icon-btn" id="editProfileBtn">Изменить</button>
-            <button type="button" class="icon-btn hidden" id="profileFollowBtn">+ Подписаться</button>
+
+          <div class="tt-name-block">
+            <div class="tt-display-name" id="profileDisplayName">Пользователь</div>
+            <div class="tt-handle" id="profileHandle">@user</div>
           </div>
+
+          <div class="tt-stats-row">
+            <div class="tt-stat-item" id="statFollowingBox">
+              <span class="tt-stat-num" id="statFollowingCount">0</span>
+              <span class="tt-stat-label">Подписки</span>
+            </div>
+            <div class="tt-stat-item" id="statFollowersBox">
+              <span class="tt-stat-num" id="statFollowersCount">1</span>
+              <span class="tt-stat-label">Подписчики</span>
+            </div>
+            <div class="tt-stat-item" id="statLikesBox">
+              <span class="tt-stat-num" id="statLikesCount">0</span>
+              <span class="tt-stat-label">Лайки</span>
+            </div>
+          </div>
+
+          <div class="tt-bio-text" id="profileBio">Добавьте описание профиля...</div>
         </div>
-        <div id="profileBio" style="font-size:13px; color:#d4d4d8;"></div>
+
+        <div class="tt-subtabs" id="profileSubtabs">
+          <button type="button" class="tt-subtab active" data-ptab="posts">▦ Видео и посты</button>
+          <button type="button" class="tt-subtab" data-ptab="likes">♡ Понравилось</button>
+          <button type="button" class="tt-subtab" data-ptab="notes">✎ Заметки</button>
+        </div>
+
+        <div class="tt-grid" id="profilePostsGrid"></div>
       </section>
       <input type="file" id="avatarFileInput" accept="image/*" hidden />
+      <input type="file" id="bannerFileInput" accept="image/*" hidden />
 
       <!-- Composer -->
       <section class="composer-card" id="composerCard">
@@ -1474,7 +1757,7 @@
       window.addEventListener(evt, unlockAudioAndPlay, { passive: true });
     });
 
-    let tiktokMode = false;
+    let tiktokMode = true;
     const appMainEl = document.querySelector('.app-main');
     const tiktokModeBtnEl = document.getElementById('tiktokModeBtn');
 
@@ -1903,6 +2186,38 @@
       document.getElementById('avatarFileInput').click();
     });
 
+    let activeProfileSubtab = 'posts';
+    const profilePostsGridEl = document.getElementById('profilePostsGrid');
+
+    document.getElementById('profileSubtabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('.tt-subtab[data-ptab]');
+      if (!btn) return;
+      activeProfileSubtab = btn.getAttribute('data-ptab');
+      document.querySelectorAll('#profileSubtabs .tt-subtab').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-ptab') === activeProfileSubtab);
+      });
+      renderProfileGrid();
+    });
+
+    document.getElementById('changeBannerBtn').addEventListener('click', () => {
+      document.getElementById('bannerFileInput').click();
+    });
+
+    document.getElementById('bannerFileInput').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      const cur = getCurrentUserObj();
+      if (!file || !cur) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        cur.bannerUrl = reader.result;
+        saveSession();
+        syncAppUi();
+        showToast('Обложка обновлена');
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    });
+
     document.getElementById('avatarFileInput').addEventListener('change', (e) => {
       const file = e.target.files && e.target.files[0];
       const cur = getCurrentUserObj();
@@ -1916,6 +2231,69 @@
       };
       reader.readAsDataURL(file);
       e.target.value = '';
+    });
+
+    function renderProfileGrid() {
+      if (!profilePostsGridEl) return;
+      const cur = getCurrentUserObj();
+      if (!cur) return;
+      const targetHandle = (appSession.viewingUser || cur.username).toLowerCase();
+      const likedSet = new Set(JSON.parse(localStorage.getItem('streamfeed_likes') || '[]'));
+
+      let items = localPosts.filter(p => (p.author || '').toLowerCase() === targetHandle);
+      if (activeProfileSubtab === 'likes') {
+        items = localPosts.filter(p => likedSet.has(String(p.id)));
+      } else if (activeProfileSubtab === 'notes') {
+        items = items.filter(p => !p.media_url && (p.content || '').trim().length > 0);
+      }
+
+      if (!items.length) {
+        profilePostsGridEl.innerHTML = `<div style="grid-column:1/-1; padding:24px 12px; text-align:center; color:var(--text-muted); font-size:13px;">Пока нет публикаций в этом разделе</div>`;
+        return;
+      }
+
+      profilePostsGridEl.innerHTML = items.map(post => {
+        const videoKey = `vid_${post.id}`;
+        const poster = localStorage.getItem(`poster_${videoKey}`) || '';
+        const isOwn = (post.author || '').toLowerCase() === cur.username.toLowerCase();
+        let thumbHtml = '';
+        if (post.media_type === 'video' && post.media_url) {
+          thumbHtml = poster
+            ? `<img src="${poster}" alt="" />`
+            : `<video src="${escapeHtml(post.media_url)}" muted playsinline preload="metadata"></video>`;
+        } else if (post.media_type === 'image' && post.media_url) {
+          thumbHtml = `<img src="${escapeHtml(post.media_url)}" alt="" />`;
+        } else {
+          thumbHtml = `<div class="tt-grid-text-note">${escapeHtml(post.content || 'Пост')}</div>`;
+        }
+        return `
+          <div class="tt-grid-cell js-grid-post" data-post-id="${escapeHtml(post.id)}">
+            ${thumbHtml}
+            <span class="tt-grid-stat">♥ ${post.likes || 0}</span>
+            ${isOwn ? `<button type="button" class="tt-grid-del js-grid-del" data-post-id="${escapeHtml(post.id)}" title="Удалить">✕</button>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    profilePostsGridEl.addEventListener('click', (e) => {
+      const delBtn = e.target.closest('.js-grid-del');
+      if (delBtn) {
+        e.stopPropagation();
+        handleDeletePost(delBtn.getAttribute('data-post-id'));
+        renderProfileGrid();
+        return;
+      }
+      const cell = e.target.closest('.js-grid-post');
+      if (cell) {
+        appSession.tab = 'home';
+        document.querySelectorAll('#bottomNav .nav-btn[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === 'home'));
+        syncAppUi();
+        setTimeout(() => {
+          const targetCard = feedListEl.querySelector(`.post-card[data-post-id="${CSS.escape(cell.getAttribute('data-post-id'))}"]`);
+          if (targetCard) targetCard.scrollIntoView({ behavior: 'auto', block: 'center' });
+        }, 50);
+      }
     });
 
     function syncAppUi(opts = {}) {
@@ -1953,16 +2331,31 @@
         const targetHandle = appSession.viewingUser || cur.username;
         const targetObj = getUserObj(targetHandle) || { username: targetHandle, displayName: targetHandle, bio: '' };
         const isOwn = targetHandle === cur.username;
+        const bannerEl = document.getElementById('profileBanner');
+        if (bannerEl) {
+          bannerEl.style.backgroundImage = targetObj.bannerUrl ? `url("${targetObj.bannerUrl}")` : '';
+        }
+        document.getElementById('changeBannerBtn').classList.toggle('hidden', !isOwn);
         document.getElementById('profileAvatar').innerHTML = renderAvatarHtml(targetHandle, targetObj.displayName);
         document.getElementById('profileDisplayName').textContent = targetObj.displayName || targetHandle;
         document.getElementById('profileHandle').textContent = `@${targetHandle}`;
-        document.getElementById('profileBio').textContent = targetObj.bio || '';
+        document.getElementById('profileBio').textContent = targetObj.bio || 'Добавьте описание профиля...';
         document.getElementById('changeAvatarBtn').classList.toggle('hidden', !isOwn);
         document.getElementById('editProfileBtn').classList.toggle('hidden', !isOwn);
         const fBtn = document.getElementById('profileFollowBtn');
         fBtn.classList.toggle('hidden', isOwn);
         const isSub = appSession.following.includes(targetHandle);
         fBtn.textContent = isSub ? 'Вы подписаны' : '+ Подписаться';
+
+        const followingCount = isOwn ? appSession.following.length : (appSession.following.includes(targetHandle) ? 1 : 0);
+        const followersCount = appSession.following.filter(h => h === targetHandle).length + 1;
+        const userPosts = localPosts.filter(p => (p.author || '').toLowerCase() === targetHandle.toLowerCase());
+        const totalLikes = userPosts.reduce((sum, p) => sum + (Number(p.likes) || 0), 0);
+
+        document.getElementById('statFollowingCount').textContent = String(followingCount);
+        document.getElementById('statFollowersCount').textContent = String(followersCount);
+        document.getElementById('statLikesCount').textContent = String(totalLikes);
+        renderProfileGrid();
       }
 
       renderPeopleDirectory();
@@ -2029,8 +2422,7 @@
       const likedSet = new Set(JSON.parse(localStorage.getItem('streamfeed_likes') || '[]'));
 
       if (appSession.tab === 'profile' && cur) {
-        const target = appSession.viewingUser || cur.username;
-        list = list.filter(p => (p.author || '').toLowerCase() === target.toLowerCase());
+        return [];
       } else if (appSession.tab === 'activity' && cur) {
         list = list.filter(p => {
           const liked = likedSet.has(String(p.id));
@@ -2476,7 +2868,7 @@
     });
 
     (async function init() {
-      try { tiktokMode = localStorage.getItem('threads_tiktok_mode') === '1'; } catch (_) {}
+      try { const savedMode = localStorage.getItem('threads_tiktok_mode'); tiktokMode = savedMode === null ? true : (savedMode === '1'); } catch (_) {}
       loadSession();
       await fetchPosts();
       syncAppUi();
