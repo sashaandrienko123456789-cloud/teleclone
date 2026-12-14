@@ -968,9 +968,9 @@
     }
 
     function getFriendsOnlyVideos() {
-      const friendSet = new Set(getMutualHandles());
+      const friendSet = new Set(getMutualHandles().map(normalizeHandle));
       if (friendSet.size === 0) return [];
-      return videos.filter(v => friendSet.has(v.author));
+      return videos.filter(v => friendSet.has(normalizeHandle(v.author)));
     }
 
     function renderFriendsStoriesRow() {
@@ -1103,9 +1103,16 @@
       if (m) m.classList.remove('open');
     }
 
+    function normalizeHandle(h) {
+      const s = String(h || '').trim().toLowerCase();
+      if (!s) return '';
+      return s.startsWith('@') ? s : '@' + s;
+    }
+
     function getFeedVideos() {
       if (feedMode === 'following') {
-        return videos.filter(v => followedHandles.has(v.author));
+        const subSet = new Set([...followedHandles].map(normalizeHandle));
+        return videos.filter(v => subSet.has(normalizeHandle(v.author)));
       }
       return videos;
     }
