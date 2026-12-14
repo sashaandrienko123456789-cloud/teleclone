@@ -183,6 +183,8 @@
     .video-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; background: #fff; padding-bottom: 20px; }
     .grid-item { aspect-ratio: 3/4; background: #181818; position: relative; overflow: hidden; cursor: pointer; }
     .grid-item video, .grid-item .grid-thumb { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .grid-del-btn { position: absolute; top: 5px; right: 5px; z-index: 4; width: 20px; height: 20px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.22); background: rgba(0,0,0,0.58); color: #fff; font-size: 10px; line-height: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; backdrop-filter: blur(2px); transition: transform 0.12s ease, background 0.15s ease; }
+    .grid-del-btn:active { transform: scale(0.88); background: rgba(254,44,85,0.88); }
     .pin-badge { position: absolute; top: 6px; left: 6px; background: #fe2c55; color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; }
     .views-badge { position: absolute; bottom: 6px; left: 6px; color: #fff; font-size: 12px; font-weight: 700; text-shadow: 0 1px 3px rgba(0,0,0,0.9); display: flex; align-items: center; gap: 3px; }
     .empty-grid { grid-column: 1 / -1; padding: 40px 20px; text-align: center; color: #888; font-size: 14px; }
@@ -967,6 +969,34 @@ create policy "Auth manage own follows" on public.follows for all using (auth.ui
       }
     }
 
+    function mapAuthErrorMessage(rawMessage, mode) {
+      const msg = String(rawMessage || '');
+      const low = msg.toLowerCase();
+      if (low.includes('email not confirmed')) {
+        return 'Email не подтверждён. Проверьте «Входящие» и «Спам», перейдите по ссылке из письма и повторите вход.';
+      }
+      if (low.includes('user already registered') || low.includes('already exists') || low.includes('already been registered')) {
+        return 'Этот Email уже зарегистрирован. Переключитесь на вкладку «Вход» или «Сброс пароля».';
+      }
+      if (low.includes('signup is disabled') || low.includes('signups not allowed')) {
+        return 'Регистрация новых пользователей отключена в настройках Supabase Auth (Authentication → Providers → Email).';
+      }
+      if (low.includes('invalid login credentials')) {
+        return 'Неверный Email или пароль.';
+      }
+      if (low.includes('rate limit') || low.includes('too many requests') || low.includes('over_email_send_rate_limit')) {
+        return 'Слишком много запросов на отправку письма. Подождите 1 минуту и попробуйте снова.';
+      }
+      if (low.includes('password should be at least')) {
+        return 'Пароль слишком слабый или короткий (минимум 6 символов).';
+      }
+      if (low.includes('unable to validate email address') || low.includes('invalid email')) {
+        return 'Сервер отклонил адрес Email. Проверьте правильность написания.';
+      }
+      const prefix = mode === 'register' ? 'Ошибка регистрации: ' : (mode === 'reset' ? 'Ошибка отправки письма: ' : 'Ошибка входа: ');
+      return prefix + (msg || 'неизвестная ошибка');
+    }
+
     async function submitAuth() {
       const emailInput = document.getElementById('authEmail');
       const pwInput = document.getElementById('authPassword');
@@ -979,78 +1009,102 @@ create policy "Auth manage own follows" on public.follows for all using (auth.ui
 
       if (!isValidEmail(email)) {
         setAuthMessage('Введите корректный адрес электронной почты (Email).', 'error');
+        emailInput.focus();
         return;
       }
 
       if (!supabaseClient) {
-        setAuthMessage('Не удалось подключиться к серверу авторизации.', 'error');
+        setAuthMessage('Не удалось подключиться к серверу авторизации. Проверьте интернет и блокировщики рекламы.', 'error');
         return;
       }
 
       if (authMode !== 'reset' && password.length < 6) {
         setAuthMessage('Пароль должен содержать минимум 6 символов.', 'error');
+        pwInput.focus();
         return;
       }
 
-      if (handle && !handle.startsWith('@')) {
-        handle = '@' + handle;
+      if (handle) {
+        if (!handle.startsWith('@')) handle = '@' + handle;
+        handle = handle.replace(/[^a-zA-Z0-9_@.-]/g, '_');
       }
 
       btn.disabled = true;
-      setAuthMessage('Проверяем данные...', 'ok');
+      setAuthMessage(authMode === 'register' ? 'Создаём аккаунт...' : (authMode === 'reset' ? 'Отправляем письмо...' : 'Проверяем данные...'), 'ok');
 
       try {
         if (authMode === 'login') {
           const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
           if (error) {
-            const lowerErr = String(error.message || '').toLowerCase();
-            if (lowerErr.includes('email not confirmed')) {
-              setAuthMessage('Email не подтверждён. Проверьте входящие и «Спам», перейдите по ссылке и повторите вход.', 'error');
-            } else {
-              setAuthMessage('Ошибка входа: ' + error.message, 'error');
-            }
+            setAuthMessage(mapAuthErrorMessage(error.message, 'login'), 'error');
           } else if (data && data.user) {
             if (!isEmailVerified(data.user)) {
               await blockUnverifiedSession(email);
             } else {
+              localStorage.setItem('tt_custom_handle', data.user.user_metadata?.handle || ('@' + email.split('@')[0]));
               setAuthMessage('Вход выполнен!', 'ok');
               await enterApp(data.user);
             }
           }
         } else if (authMode === 'register') {
-          const { data, error } = await supabaseClient.auth.signUp({
+          const resolvedHandle = handle || ('@' + email.split('@')[0].replace(/[^a-zA-Z0-9._]/g, '_'));
+          const redirectUrl = (window.location.origin && window.location.origin.startsWith('http'))
+            ? (window.location.origin + window.location.pathname)
+            : undefined;
+
+          const signUpPayload = {
             email,
             password,
             options: {
-              data: { handle: handle || ('@' + email.split('@')[0]) },
-              emailRedirectTo: window.location.origin + window.location.pathname
+              data: {
+                handle: resolvedHandle,
+                display_name: resolvedHandle.replace(/^@/, '')
+              }
             }
-          });
+          };
+          if (redirectUrl) {
+            signUpPayload.options.emailRedirectTo = redirectUrl;
+          }
+
+          const { data, error } = await supabaseClient.auth.signUp(signUpPayload);
 
           if (error) {
-            setAuthMessage('Ошибка регистрации: ' + error.message, 'error');
+            setAuthMessage(mapAuthErrorMessage(error.message, 'register'), 'error');
           } else {
-            if (data && data.session && data.user && isEmailVerified(data.user)) {
-              setAuthMessage('Регистрация успешна, вход выполнен!', 'ok');
-              await enterApp(data.user);
+            localStorage.setItem('tt_custom_handle', resolvedHandle);
+            localStorage.setItem('tt_custom_name', resolvedHandle.replace(/^@/, ''));
+
+            if (data && data.session && data.user) {
+              // If Supabase has "Confirm email" turned OFF in dashboard, session is returned immediately
+              setAuthMessage('Регистрация успешна! Входим в профиль...', 'ok');
+              await enterApp({
+                ...data.user,
+                email_confirmed_at: data.user.email_confirmed_at || new Date().toISOString()
+              });
+            } else if (data && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+              setAuthMessage('Этот Email уже зарегистрирован. Переключитесь на «Вход» или «Сброс пароля».', 'error');
             } else {
               setAuthMode('login');
               emailInput.value = email;
-              setAuthMessage('Письмо с подтверждением отправлено на ' + email + '. Подтвердите почту по ссылке из письма и нажмите «Войти по Email».', 'ok');
+              pwInput.value = '';
+              setAuthMessage('Письмо с подтверждением отправлено на ' + email + '. Перейдите по ссылке из письма (проверьте «Спам») и войдите.', 'ok');
             }
           }
         } else if (authMode === 'reset') {
-          const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
-            redirectTo: window.location.origin + window.location.pathname
-          });
+          const resetOpts = {};
+          if (window.location.origin && window.location.origin.startsWith('http')) {
+            resetOpts.redirectTo = window.location.origin + window.location.pathname;
+          }
+          const { error } = await supabaseClient.auth.resetPasswordForEmail(email, resetOpts);
           if (error) {
-            setAuthMessage('Ошибка отправки письма: ' + error.message, 'error');
+            setAuthMessage(mapAuthErrorMessage(error.message, 'reset'), 'error');
           } else {
             setAuthMessage('Ссылка для восстановления пароля отправлена на ' + email + '.', 'ok');
           }
         }
       } catch (err) {
-        setAuthMessage('Сбой соединения при запросе к Supabase.', 'error');
+        const detail = err && err.message ? (' (' + err.message + ')') : '';
+        setAuthMessage('Сбой соединения при запросе к Supabase' + detail + '.', 'error');
       } finally {
         btn.disabled = false;
       }
@@ -1087,7 +1141,7 @@ create policy "Auth manage own follows" on public.follows for all using (auth.ui
           } else {
             enterApp(session.user);
           }
-        } else {
+        } else if (event === 'SIGNED_OUT') {
           currentUser = null;
           showAuthScreen('login');
         }
@@ -1823,7 +1877,7 @@ create policy "Auth manage own follows" on public.follows for all using (auth.ui
               : `<div class="grid-thumb" style="background: linear-gradient(135deg, ${escapeAttr(v.colors[0])}, ${escapeAttr(v.colors[1])}, ${escapeAttr(v.colors[2])}); display:flex; align-items:center; justify-content:center; padding:8px; text-align:center; font-size:11px; color:#fff; font-weight:600;">${escapeHtml(String(v.desc || '').slice(0, 35))}</div>`
             }
             ${v.pinned && activeProfileTab === 'my' ? `<div class="pin-badge">Закріплено</div>` : ""}
-            <button type="button" title="Удалить видео" onclick="event.stopPropagation(); deleteVideo('${escapeJsSingle(v.id)}');" style="position:absolute; top:6px; right:6px; z-index:4; width:26px; height:26px; border-radius:50%; border:none; background:rgba(0,0,0,0.65); color:#fff; font-size:13px; display:flex; align-items:center; justify-content:center; cursor:pointer;">🗑</button>
+            <button type="button" class="grid-del-btn" title="Удалить видео" aria-label="Удалить видео" onclick="event.stopPropagation(); deleteVideo('${escapeJsSingle(v.id)}');">✕</button>
             <div class="views-badge">▷ ${Number(v.views || v.likes) || 0}</div>
           </div>
         `).join("");
