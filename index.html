@@ -1967,6 +1967,10 @@
                 if (!mergedPost.remoteVideoUrl && prev.remoteVideoUrl) mergedPost.remoteVideoUrl = prev.remoteVideoUrl;
                 if (!mergedPost.videoKey && prev.videoKey) mergedPost.videoKey = prev.videoKey;
                 if (!mergedPost.videoName && prev.videoName) mergedPost.videoName = prev.videoName;
+                if (!mergedPost.animated && prev.animated) mergedPost.animated = prev.animated;
+                if (!mergedPost.videoUrl && prev.videoUrl) {
+                  mergedPost.videoUrl = prev.videoUrl;
+                }
                 if ((!mergedPost.videoUrl || mergedPost.videoUrl.startsWith("blob:")) && prev.videoUrl && !prev.videoUrl.startsWith("blob:")) {
                   mergedPost.videoUrl = prev.videoUrl;
                 }
@@ -3672,6 +3676,7 @@
             }
           }
           state.posts = pruneOldPostsLimit(state.posts);
+          await ensureAllVideosReady();
           for (const p of state.posts) {
             if (!p) continue;
             if (p.remoteVideoUrl) {
@@ -3684,6 +3689,7 @@
           await ensureAllVideosReady();
           nudgeFeedVideos();
           await syncWithSupabase({ pushAfter: true });
+          await ensureAllVideosReady();
           ptrRefreshing = false;
           setPtrVisual(0, false, false);
           logoEl.classList.add("ptr-refreshing");
