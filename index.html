@@ -1576,10 +1576,7 @@
             users: (snap.users || []).map((u, idx) => (idx < 10 ? u : { ...u, avatarUrl: null })),
             posts: (snap.posts || []).map((p, idx) => {
               const base = idx < 8 ? { ...p } : { ...p, imageUrl: null };
-              if (base.remoteVideoUrl && base.remoteVideoUrl.startsWith("data:video/")) {
-                base.remoteVideoUrl = null;
-                base.videoUrl = null;
-              }
+              // Keep video reference intact
               return base;
             })
           };
@@ -1609,6 +1606,36 @@
       const VIDEO_STORE_NAME = "videos";
       const restoredBlobUrls = new Map();
       const missingVideoKeys = new Set();
+      const videoRuntimeState = new Map(); // postId -> { muted: boolean, touched: boolean, currentTime: number, playing: boolean }
+
+      function captureDomVideoStates() {
+        document.querySelectorAll(".post[data-id] video[data-short-vid]").forEach((vid) => {
+          const postEl = vid.closest(".post[data-id]");
+          if (!postEl) return;
+          const pid = postEl.getAttribute("data-id");
+          const prev = videoRuntimeState.get(pid) || { muted: true, touched: false, currentTime: 0, playing: false };
+          videoRuntimeState.set(pid, {
+            muted: vid.dataset.soundTouched === "1" ? Boolean(vid.muted) : prev.muted,
+            touched: vid.dataset.soundTouched === "1" || prev.touched,
+            currentTime: vid.currentTime > 0 ? vid.currentTime : prev.currentTime,
+            playing: !vid.paused
+          });
+        });
+      }
+
+      function syncSoundButtonUi(vid) {
+        if (!vid) return;
+        const box = vid.closest(".post-video");
+        const btn = box ? box.querySelector("[data-toggle-sound]") : null;
+        if (!btn) return;
+        if (!vid.muted && vid.dataset.soundTouched === "1") {
+          btn.textContent = "🔊 Звук ВКЛ";
+          btn.style.background = "rgba(0, 149, 246, 0.88)";
+        } else {
+          btn.textContent = "🔇 Звук";
+          btn.style.background = "rgba(0, 0, 0, 0.82)";
+        }
+      }
 
       function openVideoDb() {
         return new Promise((resolve, reject) => {
@@ -1690,16 +1717,27 @@
       }
 
       function bindVideoElement(vid) {
-        if (!vid || vid.dataset.videoBound === "1") return;
+        if (!vid) return;
+        const postEl = vid.closest(".post[data-id]");
+        const pid = postEl ? postEl.getAttribute("data-id") : null;
+        const saved = pid ? videoRuntimeState.get(pid) : null;
+
+        if (saved && saved.touched) {
+          vid.dataset.soundTouched = "1";
+          vid.muted = Boolean(saved.muted);
+          if (!vid.muted) vid.removeAttribute("muted");
+        } else if (!vid.dataset.soundTouched) {
+          vid.muted = true;
+        }
+        syncSoundButtonUi(vid);
+
+        if (vid.dataset.videoBound === "1") return;
         vid.dataset.videoBound = "1";
         const box = vid.closest(".post-video");
 
-        if (!vid.dataset.soundTouched) {
-          vid.muted = false;
-          vid.removeAttribute("muted");
-        }
         vid.setAttribute("playsinline", "");
         vid.setAttribute("webkit-playsinline", "");
+        vid.addEventListener("volumechange", () => syncSoundButtonUi(vid));
 
         const handleReady = () => {
           clearVideoBroken(vid);
@@ -2657,6 +2695,7 @@
         const searchInput = document.getElementById("searchInput");
         const hadFocus = Boolean(keepSearchFocus || (activeEl && activeEl.id === "searchInput"));
 
+        captureDomVideoStates();
         const container = document.getElementById("feedContainer");
         const searchBox = document.getElementById("searchBox");
         const isSearch = state.tab === "search";
@@ -2737,7 +2776,7 @@
                    <span class="short-tag">✦ Короткое видео</span>
                    <button class="vid-sound-btn" type="button" data-toggle-sound="1">🔊 Звук</button>
                    <div class="media-fallback-note">${fallbackText}</div>
-                   <video${resolvedVideoSrc ? ` src="${resolvedVideoSrc}"` : ""} loop playsinline webkit-playsinline preload="metadata" data-short-vid="1" data-video-key="${escapeHtml(post.videoKey || "")}"></video>
+                   <video${resolvedVideoSrc ? ` src="${resolvedVideoSrc}"` : ""} loop muted playsinline webkit-playsinline preload="auto" data-short-vid="1" data-video-key="${escapeHtml(post.videoKey || "")}"></video>
                  </div>`
               : "";
 
@@ -2823,6 +2862,31 @@
             `;
           })
           .join("");
+
+        container.querySelectorAll(".post[data-id] video[data-short-vid]").forEach((vid) => {
+          const postEl = vid.closest(".post[data-id]");
+          const pid = postEl ? postEl.getAttribute("data-id") : null;
+          const saved = pid ? videoRuntimeState.get(pid) : null;
+          if (saved) {
+            if (saved.touched) {
+              vid.dataset.soundTouched = "1";
+              vid.muted = Boolean(saved.muted);
+              if (!vid.muted) vid.removeAttribute("muted");
+            }
+            if (saved.currentTime > 0) {
+              const applyTime = () => {
+                try {
+                  if (Math.abs(vid.currentTime - saved.currentTime) > 0.4) {
+                    vid.currentTime = saved.currentTime;
+                  }
+                } catch (_) {}
+              };
+              if (vid.readyState >= 1) applyTime();
+              else vid.addEventListener("loadedmetadata", applyTime, { once: true });
+            }
+          }
+          syncSoundButtonUi(vid);
+        });
 
         refreshAllMediaOrientations(container);
         hydratePersistedVideos();
@@ -3254,63 +3318,57 @@
         const shortVid = soundBtn ? soundBtn.closest(".post-video")?.querySelector("video[data-short-vid]") : e.target.closest("[data-short-vid]");
         if (shortVid) {
           e.stopPropagation();
-          const box = shortVid.closest(".post-video");
-          const btn = box ? box.querySelector("[data-toggle-sound]") : null;
+          const postEl = shortVid.closest(".post[data-id]");
+          const pid = postEl ? postEl.getAttribute("data-id") : null;
           shortVid.dataset.soundTouched = "1";
+          shortVid.volume = 1;
+
           document.querySelectorAll(".post-video").forEach((otherBox) => {
             const other = otherBox.querySelector("video[data-short-vid]");
-            const otherBtn = otherBox.querySelector("[data-toggle-sound]");
             if (other && other !== shortVid) {
               if (!other.paused) other.pause();
               other.muted = true;
-              if (otherBtn) otherBtn.textContent = "🔇 Без звука";
+              other.dataset.soundTouched = "1";
+              const otherPost = other.closest(".post[data-id]");
+              if (otherPost) {
+                videoRuntimeState.set(otherPost.getAttribute("data-id"), {
+                  muted: true,
+                  touched: true,
+                  currentTime: other.currentTime || 0,
+                  playing: false
+                });
+              }
+              syncSoundButtonUi(other);
             }
           });
 
-          if (soundBtn) {
-            shortVid.muted = !shortVid.muted;
-            if (!shortVid.muted) {
-              shortVid.removeAttribute("muted");
-              shortVid.volume = 1;
-              delete shortVid.dataset.userPaused;
-              shortVid.play().catch(() => {});
-              if (btn) btn.textContent = "🔊 Звук вкл";
-              showToast("Звук включён");
-            } else {
-              if (btn) btn.textContent = "🔇 Без звука";
-              showToast("Звук выключен");
-            }
-            return;
-          }
-
-          if (shortVid.paused) {
+          // Toggle mute state explicitly
+          const nextMuted = !shortVid.muted;
+          shortVid.muted = nextMuted;
+          if (!nextMuted) {
+            shortVid.removeAttribute("muted");
             delete shortVid.dataset.userPaused;
-            shortVid.muted = false;
-            shortVid.removeAttribute("muted");
-            shortVid.volume = 1;
-            shortVid.play()
-              .then(() => {
-                if (btn) btn.textContent = "🔊 Звук вкл";
-                showToast("Звук включён");
-              })
-              .catch(() => {
-                shortVid.muted = true;
-                if (btn) btn.textContent = "🔇 Без звука";
-                shortVid.play()
-                  .then(() => showToast("Воспроизведение (без звука)"))
-                  .catch(() => showToast("Нажмите ещё раз для запуска"));
-              });
-          } else if (shortVid.muted) {
-            shortVid.muted = false;
-            shortVid.removeAttribute("muted");
-            shortVid.volume = 1;
-            if (btn) btn.textContent = "🔊 Звук вкл";
+            if (shortVid.paused) {
+              shortVid.play().catch(() => {});
+            }
             showToast("Звук включён");
           } else {
-            shortVid.muted = true;
-            if (btn) btn.textContent = "🔇 Без звука";
+            shortVid.setAttribute("muted", "muted");
+            if (!soundBtn) {
+              // Tapping video body when unmuting->muting can either mute or pause; let's mute first so sound toggle is predictable
+            }
             showToast("Звук выключен");
           }
+
+          if (pid) {
+            videoRuntimeState.set(pid, {
+              muted: shortVid.muted,
+              touched: true,
+              currentTime: shortVid.currentTime || 0,
+              playing: !shortVid.paused
+            });
+          }
+          syncSoundButtonUi(shortVid);
           return;
         }
 
@@ -3751,12 +3809,11 @@
         for (const vid of videos) {
           if (vid === bestVideo) {
             if (vid.paused && !vid.dataset.userPaused) {
-              if (vid.dataset.soundTouched === "1") {
-                vid.muted = false;
-              }
               vid.play().catch(() => {
-                vid.muted = true;
-                vid.play().catch(() => {});
+                if (vid.dataset.soundTouched !== "1") {
+                  vid.muted = true;
+                  vid.play().catch(() => {});
+                }
               });
             }
           } else {
@@ -3765,6 +3822,7 @@
             }
             delete vid.dataset.userPaused;
           }
+          syncSoundButtonUi(vid);
         }
       }
 
