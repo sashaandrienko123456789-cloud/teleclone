@@ -2195,8 +2195,13 @@
               }
             }
           } else {
+            const errMsg = uploadError.message || "доступ запрещён";
             statusEl.style.color = "#fe2c55";
-            statusEl.textContent = "Ошибка Storage: " + (uploadError.message || "доступ запрещён");
+            if (errMsg.toLowerCase().includes("bucket not found")) {
+              statusEl.textContent = "Ошибка Storage: не создан бакет 'videos' в Supabase";
+            } else {
+              statusEl.textContent = "Ошибка Storage: " + errMsg;
+            }
           }
         } catch (err) {
           console.warn("Supabase upload fallback:", err);
