@@ -1162,11 +1162,11 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
         const vidId = row.id ?? ('remote_' + idx);
         const isLiked = isVideoLikedLocally(vidId, rawUrl);
         const dbLikes = Number(row.likes) || 0;
+        const hasSavedState = (vidId !== undefined && vidId !== null && savedLikedIds.has(String(vidId))) || (rawUrl && savedLikedUrls.has(String(rawUrl).trim()));
         const cachedById = localCounts[String(vidId)];
         const cachedByUrl = rawUrl ? localCounts[String(rawUrl).trim()] : undefined;
         const cachedLikes = cachedById !== undefined ? Number(cachedById) : (cachedByUrl !== undefined ? Number(cachedByUrl) : dbLikes);
-        let resolvedLikes = Math.max(dbLikes, cachedLikes);
-        if (isLiked && resolvedLikes < 1) resolvedLikes = 1;
+        let resolvedLikes = hasSavedState ? Math.max(dbLikes, cachedLikes, 1) : (cachedById !== undefined || cachedByUrl !== undefined ? cachedLikes : dbLikes);
 
         const isMine = Boolean(
           (myId && row.user_id && String(row.user_id) === String(myId)) ||
@@ -1713,10 +1713,11 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
         grid.innerHTML = displayVideos.map(v => `
           <div class="grid-item" onclick="openVideoFromProfile('${v.id}')">
             ${v.videoUrl
-              ? `<video src="${v.videoUrl}#t=0.1" muted playsinline preload="metadata" onloadeddata="try{if(this.currentTime<0.05)this.currentTime=0.1;}catch(e){}"></video>`
+              ? `<video src="${v.videoUrl}" muted playsinline preload="metadata"></video>`
               : `<div class="grid-thumb" style="background: linear-gradient(135deg, ${v.colors[0]}, ${v.colors[1]}, ${v.colors[2]}); display:flex; align-items:center; justify-content:center; padding:8px; text-align:center; font-size:11px; color:#fff; font-weight:600;">${v.desc.slice(0, 35)}</div>`
             }
             ${v.pinned && activeProfileTab === 'my' ? `<div class="pin-badge">Закріплено</div>` : ""}
+            <button type="button" title="Удалить видео" onclick="event.stopPropagation(); deleteVideo('${String(v.id).replace(/'/g, "\'")}');" style="position:absolute; top:6px; right:6px; z-index:4; width:26px; height:26px; border-radius:50%; border:none; background:rgba(0,0,0,0.65); color:#fff; font-size:13px; display:flex; align-items:center; justify-content:center; cursor:pointer;">🗑</button>
             <div class="views-badge">▷ ${v.views || v.likes}</div>
           </div>
         `).join("");
@@ -2381,27 +2382,35 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
     }
 
     async function toggleLike(id) {
-      const item = videos.find(v => String(v.id) === String(id));
+      const targetId = String(id);
+      const item = videos.find(v => String(v.id) === targetId);
       if (!item) return;
       item.liked = !item.liked;
       item.likes = Math.max(0, (Number(item.likes) || 0) + (item.liked ? 1 : -1));
+      if (item.liked && item.likes < 1) item.likes = 1;
 
       if (item.liked) {
-        savedLikedIds.add(String(id));
+        savedLikedIds.add(targetId);
         if (item.videoUrl) savedLikedUrls.add(String(item.videoUrl).trim());
       } else {
-        savedLikedIds.delete(String(id));
+        savedLikedIds.delete(targetId);
         if (item.videoUrl) savedLikedUrls.delete(String(item.videoUrl).trim());
       }
       saveLikedIds();
       saveLikedUrls();
-      saveLocalLikeCount(id, item.likes, item.videoUrl);
+      saveLocalLikeCount(targetId, item.likes, item.videoUrl);
       if (!item.isRemote) {
         saveLocalVideoItem(item);
       }
 
-      document.querySelectorAll(`[id="like-icon-${id}"]`).forEach(el => el.classList.toggle("liked", item.liked));
-      document.querySelectorAll(`[id="like-count-${id}"]`).forEach(el => { el.textContent = item.likes; });
+      document.querySelectorAll('.post, .friends-post').forEach(postEl => {
+        if (String(postEl.dataset.id || postEl.dataset.fid || '') === targetId) {
+          const iconEl = postEl.querySelector('.sidebar .action .icon');
+          const countEl = postEl.querySelectorAll('.sidebar .action span')[0];
+          if (iconEl) iconEl.classList.toggle('liked', item.liked);
+          if (countEl) countEl.textContent = String(item.likes);
+        }
+      });
       renderProfileGrid();
 
       const isNumericDbId = typeof item.id === 'number' || /^\d+$/.test(String(item.id));
@@ -2411,9 +2420,12 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
           if (updErr) lastLikeSyncError = updErr.message || 'RLS на videos.update';
           if (currentUser) {
             if (item.liked) {
-              const { error: likeInsErr } = await supabaseClient.from('video_likes').upsert({ user_id: currentUser.id, video_id: Number(item.id) });
-              if (likeInsErr) lastLikeSyncError = likeInsErr.message || 'Ошибка video_likes';
+              const { error: likeInsErr } = await supabaseClient.from('video_likes').upsert({ user_id: currentUser.id, video_id: String(item.id) });
+              if (likeInsErr) {
+                await supabaseClient.from('video_likes').upsert({ user_id: currentUser.id, video_id: Number(item.id) });
+              }
             } else {
+              await supabaseClient.from('video_likes').delete().eq('user_id', currentUser.id).eq('video_id', String(item.id));
               await supabaseClient.from('video_likes').delete().eq('user_id', currentUser.id).eq('video_id', Number(item.id));
             }
           }
@@ -2421,6 +2433,53 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
           lastLikeSyncError = err && err.message ? err.message : 'Сбой сохранения лайка';
           console.warn("Like sync error:", err);
         }
+      }
+    }
+
+    async function deleteVideo(id) {
+      const targetId = String(id);
+      const item = videos.find(v => String(v.id) === targetId);
+      if (!item) return;
+      if (!confirm('Удалить это видео?')) return;
+
+      videos = videos.filter(v => String(v.id) !== targetId);
+
+      try {
+        const savedLocal = loadLocalSavedVideos().filter(v => String(v.id) !== targetId);
+        localStorage.setItem(LOCAL_VIDEOS_KEY, JSON.stringify(savedLocal));
+        savedLikedIds.delete(targetId);
+        if (item.videoUrl) savedLikedUrls.delete(String(item.videoUrl).trim());
+        saveLikedIds();
+        saveLikedUrls();
+        const countsMap = loadLocalLikeCounts();
+        delete countsMap[targetId];
+        if (item.videoUrl) delete countsMap[String(item.videoUrl).trim()];
+        localStorage.setItem(LOCAL_LIKE_COUNTS_KEY, JSON.stringify(countsMap));
+      } catch (e) {}
+
+      if (supabaseClient) {
+        try {
+          const isNumericDbId = typeof item.id === 'number' || /^\d+$/.test(String(item.id));
+          if (item.isRemote && isNumericDbId) {
+            await supabaseClient.from('videos').delete().eq('id', Number(item.id));
+          }
+          if (item.videoUrl && item.videoUrl.includes('/storage/v1/object/public/videos/')) {
+            const parts = item.videoUrl.split('/storage/v1/object/public/videos/');
+            if (parts[1]) {
+              const filePath = decodeURIComponent(parts[1].split('?')[0]);
+              await supabaseClient.storage.from('videos').remove([filePath]);
+            }
+          }
+        } catch (err) {
+          console.warn('Delete remote warning:', err);
+        }
+      }
+
+      renderFeed();
+      renderProfileGrid();
+      renderSearchResults();
+      if (document.getElementById('view-friends')?.classList.contains('active')) {
+        renderFriendsFeed();
       }
     }
 
