@@ -1775,6 +1775,8 @@
             if (!foundInDom) needsFullRender = true;
           } else if (!post.remoteVideoUrl && (!post.videoUrl || post.videoUrl.startsWith("blob:"))) {
             missingVideoKeys.add(post.videoKey);
+          } else if (post.remoteVideoUrl) {
+            missingVideoKeys.delete(post.videoKey);
           }
         }
 
@@ -1898,15 +1900,21 @@
           for (const p of c.posts) {
             if (p && p.id) {
               const prev = postsMap.get(p.id);
-              if (!prev || (!prev.imageUrl && p.imageUrl) || ((p.replies || []).length >= (prev.replies || []).length)) {
-                const mergedPost = { ...(prev || {}), ...p };
-                if (!mergedPost.remoteVideoUrl && prev && prev.remoteVideoUrl) mergedPost.remoteVideoUrl = prev.remoteVideoUrl;
-                if (!mergedPost.videoUrl && prev && prev.videoUrl) mergedPost.videoUrl = prev.videoUrl;
-                if (!mergedPost.videoUrl && mergedPost.remoteVideoUrl) mergedPost.videoUrl = mergedPost.remoteVideoUrl;
-                postsMap.set(p.id, mergedPost);
-              } else if (prev && p && p.remoteVideoUrl && !prev.remoteVideoUrl) {
-                postsMap.set(p.id, { ...prev, remoteVideoUrl: p.remoteVideoUrl, videoUrl: prev.videoUrl || p.remoteVideoUrl });
+              const mergedPost = { ...(prev || {}), ...p };
+              if (prev) {
+                if (!mergedPost.imageUrl && prev.imageUrl) mergedPost.imageUrl = prev.imageUrl;
+                if (!mergedPost.remoteVideoUrl && prev.remoteVideoUrl) mergedPost.remoteVideoUrl = prev.remoteVideoUrl;
+                if (!mergedPost.videoKey && prev.videoKey) mergedPost.videoKey = prev.videoKey;
+                if (!mergedPost.videoName && prev.videoName) mergedPost.videoName = prev.videoName;
+                if (!mergedPost.videoUrl && prev.videoUrl) mergedPost.videoUrl = prev.videoUrl;
+                if ((prev.replies || []).length > (mergedPost.replies || []).length) {
+                  mergedPost.replies = prev.replies;
+                }
               }
+              if (!mergedPost.videoUrl && mergedPost.remoteVideoUrl) {
+                mergedPost.videoUrl = mergedPost.remoteVideoUrl;
+              }
+              postsMap.set(p.id, mergedPost);
             }
           }
           for (const f of c.followingUsers) {
