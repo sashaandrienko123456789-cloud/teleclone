@@ -1358,7 +1358,7 @@
               <div class="tt-avatar-inner" id="profileAvatar">U</div>
               <button type="button" class="tt-avatar-badge" id="changeAvatarBtn" title="Сменить фото профиля">+</button>
             </div>
-            <div class="tt-actions-row" style="margin-top:42px;">
+            <div class="tt-actions-row" style="flex:1; justify-content:flex-end;">
               <button type="button" class="tt-btn-secondary" id="editProfileBtn">Редактировать профиль</button>
               <button type="button" class="tt-btn-primary hidden" id="profileFollowBtn">+ Подписаться</button>
             </div>
@@ -2325,7 +2325,8 @@
       const isProfile = appSession.tab === 'profile';
       searchPanelEl.classList.toggle('active', isSearch);
       profileCardEl.classList.toggle('active', isProfile);
-      composerCardEl.classList.toggle('hidden', isSearch);
+      composerCardEl.classList.toggle('hidden', isSearch || isProfile);
+      feedListEl.classList.toggle('hidden', isProfile);
 
       if (isProfile) {
         const targetHandle = appSession.viewingUser || cur.username;
