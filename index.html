@@ -67,6 +67,13 @@
     .feed-mode-btn.active::after { content: ""; position: absolute; bottom: -4px; left: 15%; right: 15%; height: 2.5px; border-radius: 2px; background: #fff; }
     .feed-search-btn { width: 36px; height: 36px; border-radius: 50%; background: transparent; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 21px; cursor: pointer; border: none; text-shadow: 0 1px 5px rgba(0,0,0,0.85); }
 
+    .mutual-tag { display: inline-block; margin-left: 6px; background: rgba(37, 244, 238, 0.14); color: #25f4ee; border: 1px solid rgba(37, 244, 238, 0.35); font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 999px; vertical-align: middle; }
+    .lang-row { display: flex; gap: 8px; margin-top: 4px; }
+    .lang-btn { flex: 1; background: #262632; color: #ddd; border: 1px solid #3a3a48; border-radius: 10px; padding: 10px 12px; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .lang-btn.active { background: #fe2c55; color: #fff; border-color: #fe2c55; }
+    .stat-item.clickable { cursor: pointer; }
+    .stat-item.clickable:hover .stat-label { color: #fe2c55; }
+
     /* Views */
     .view { display: none; flex: 1; min-height: 0; width: 100%; position: relative; }
     .view.active { display: block; }
@@ -111,7 +118,7 @@
     .avatar-wrap { position: relative; margin-top: -42px; flex-shrink: 0; }
     .avatar { width: 88px; height: 88px; border-radius: 50%; border: 3px solid #fff; background: linear-gradient(45deg, #fe2c55, #ff9a44); display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: bold; color: #fff; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
     .avatar-plus { position: absolute; bottom: 2px; right: 2px; width: 24px; height: 24px; border-radius: 50%; background: #20d5ec; color: #fff; border: 2px solid #fff; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 16px; cursor: pointer; }
-    .thought-bubble { position: absolute; top: -32px; left: -12px; background: #fff; color: #161823; font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); white-space: nowrap; }
+    .thought-bubble { position: absolute; top: -32px; right: 0; max-width: 190px; overflow: hidden; text-overflow: ellipsis; background: #fff; color: #161823; font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); white-space: nowrap; }
 
     .stats-row { display: flex; gap: 22px; margin: 14px 0; }
     .stat-item { display: flex; flex-direction: column; }
@@ -271,9 +278,9 @@
         </div>
 
         <div class="stats-row">
-          <div class="stat-item"><span class="stat-num">809</span><span class="stat-label">Слідкування</span></div>
-          <div class="stat-item"><span class="stat-num">588</span><span class="stat-label">Слідкувачі</span></div>
-          <div class="stat-item"><span class="stat-num" id="totalLikes">4454</span><span class="stat-label">Уподобайки</span></div>
+          <div class="stat-item clickable" onclick="openSocialListModal('following')"><span class="stat-num" id="followingCount">0</span><span class="stat-label" id="lblFollowing">Слідкування</span></div>
+          <div class="stat-item clickable" onclick="openSocialListModal('mutual')"><span class="stat-num" id="mutualCount">0</span><span class="stat-label" id="lblFollowers">Слідкувачі</span></div>
+          <div class="stat-item"><span class="stat-num" id="totalLikes">0</span><span class="stat-label" id="lblLikes">Уподобайки</span></div>
         </div>
 
         <div class="bio" id="profileBio">Целуй эКраН поКа oN-Line ✓</div>
@@ -368,8 +375,16 @@
     <!-- Settings Modal (Right Settings Action) -->
     <div class="modal upload-modal" id="settingsModal">
       <div class="modal-header">
-        <span>Настройки</span>
+        <span id="settingsTitle">Настройки</span>
         <span class="close-btn" onclick="closeModal('settingsModal')">✕</span>
+      </div>
+
+      <div class="field-group">
+        <label id="langLabel">Язык интерфейса / Мова інтерфейсу</label>
+        <div class="lang-row">
+          <button class="lang-btn" id="langBtnRu" onclick="setAppLanguage('ru')">Русский</button>
+          <button class="lang-btn" id="langBtnUk" onclick="setAppLanguage('uk')">Українська</button>
+        </div>
       </div>
 
       <div class="field-group">
@@ -378,9 +393,18 @@
       </div>
 
       <div class="action-pills" style="margin-bottom:4px;">
-        <button class="pill" onclick="closeModal('settingsModal'); setAuthMode('reset'); showAuthScreen('reset');">🔑 Сбросить пароль через Email</button>
-        <button class="pill" onclick="closeModal('settingsModal'); signOutEmail();">🚪 Выйти из аккаунта</button>
+        <button class="pill" id="resetPassBtn" onclick="closeModal('settingsModal'); setAuthMode('reset'); showAuthScreen('reset');">🔑 Сбросить пароль через Email</button>
+        <button class="pill" id="signOutBtn" onclick="closeModal('settingsModal'); signOutEmail();">🚪 Выйти из аккаунта</button>
       </div>
+    </div>
+
+    <!-- Social Connections Modal (Following & Mutual Followers) -->
+    <div class="modal comments-modal" id="socialModal">
+      <div class="modal-header">
+        <span id="socialModalTitle">Список</span>
+        <span class="close-btn" onclick="closeModal('socialModal')">✕</span>
+      </div>
+      <div class="people-list" id="socialModalList" style="flex:1; padding:10px 0;"></div>
     </div>
 
     <!-- Top-Right TikTok-Style Search Modal -->
@@ -632,9 +656,9 @@
 
       if (!appInitialized) {
         appInitialized = true;
+        applyLanguageTexts();
         renderFeed();
         renderProfileGrid();
-        renderPeopleList();
         requestAnimationFrame(animateAll);
         fetchSupabaseVideos();
       }
@@ -1078,6 +1102,168 @@
     }
 
 
+
+    const followsMeHandles = new Set(JSON.parse(localStorage.getItem('tt_follows_me_handles') || '["@neon_waves","@cyber_pulse"]'));
+    let currentLang = localStorage.getItem('tt_lang') || 'ru';
+
+    const I18N = {
+      ru: {
+        following: "Подписки",
+        followers: "Подписчики (взаимно)",
+        likes: "Лайки",
+        navHome: "Главная",
+        navFriends: "Люди",
+        navInbox: "Входящие",
+        navProfile: "Профиль",
+        modeFollowing: "Подписки",
+        modeForYou: "Для вас",
+        searchPlaceholder: "Поиск видео и людей...",
+        peopleFilterPlaceholder: "Найти людей или авторов (@ник, имя)...",
+        close: "Закрыть",
+        subscribe: "Подписаться",
+        subscribed: "Подписан",
+        mutual: "Взаимно",
+        settings: "Настройки",
+        resetPass: "🔑 Сбросить пароль через Email",
+        signOut: "🚪 Выйти из аккаунта",
+        editProfileBtn: "✏️ Ник / Статус / Аватар",
+        settingsBtn: "⚙️ Настройки",
+        followingModalTitle: "Подписки (на кого вы подписаны)",
+        mutualModalTitle: "Подписчики (взаимные подписки)",
+        emptyMutual: "Пока нет взаимных подписок. Подпишитесь на пользователя, который подписан на вас.",
+        emptyFollowing: "Вы пока ни на кого не подписаны."
+      },
+      uk: {
+        following: "Слідкування",
+        followers: "Слідкувачі (взаємно)",
+        likes: "Уподобайки",
+        navHome: "Головна",
+        navFriends: "Друзі",
+        navInbox: "Вхідні",
+        navProfile: "Профіль",
+        modeFollowing: "Слідкування",
+        modeForYou: "Для тебе",
+        searchPlaceholder: "Пошук відео та людей...",
+        peopleFilterPlaceholder: "Знайти людей або авторів (@нік, ім'я)...",
+        close: "Закрити",
+        subscribe: "Підписатися",
+        subscribed: "Підписаний",
+        mutual: "Взаємно",
+        settings: "Налаштування",
+        resetPass: "🔑 Скинути пароль через Email",
+        signOut: "🚪 Вийти з акаунта",
+        editProfileBtn: "✏️ Нік / Статус / Аватар",
+        settingsBtn: "⚙️ Налаштування",
+        followingModalTitle: "Слідкування (на кого ви підписані)",
+        mutualModalTitle: "Слідкувачі (взаємні підписки)",
+        emptyMutual: "Поки немає взаємних підписок. Підпишіться на користувача, який підписаний на вас.",
+        emptyFollowing: "Ви поки ні на кого не підписані."
+      }
+    };
+
+    function t(key) {
+      return (I18N[currentLang] && I18N[currentLang][key]) || I18N.ru[key] || key;
+    }
+
+    function applyLanguageTexts() {
+      document.documentElement.lang = currentLang;
+      const btnRu = document.getElementById('langBtnRu');
+      const btnUk = document.getElementById('langBtnUk');
+      if (btnRu) btnRu.classList.toggle('active', currentLang === 'ru');
+      if (btnUk) btnUk.classList.toggle('active', currentLang === 'uk');
+
+      const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      setText('lblFollowing', t('following'));
+      setText('lblFollowers', t('followers'));
+      setText('lblLikes', t('likes'));
+      setText('modeFollowingBtn', t('modeFollowing'));
+      setText('modeForYouBtn', t('modeForYou'));
+      setText('settingsTitle', t('settings'));
+      setText('resetPassBtn', t('resetPass'));
+      setText('signOutBtn', t('signOut'));
+
+      const navLabels = document.querySelectorAll('.navbar .nav-btn span');
+      if (navLabels.length >= 4) {
+        navLabels[0].textContent = t('navHome');
+        navLabels[1].textContent = t('navFriends');
+        navLabels[2].textContent = t('navInbox');
+        navLabels[3].textContent = t('navProfile');
+      }
+
+      const pills = document.querySelectorAll('.profile-header .action-pills .pill');
+      if (pills.length >= 2) {
+        pills[0].textContent = t('editProfileBtn');
+        pills[1].textContent = t('settingsBtn');
+      }
+
+      const closeLink = document.querySelector('.search-close-link');
+      if (closeLink) closeLink.textContent = t('close');
+
+      const sInp = document.getElementById('searchInput');
+      if (sInp) sInp.placeholder = t('searchPlaceholder');
+
+      const pInp = document.getElementById('peopleFilterInput');
+      if (pInp) pInp.placeholder = t('peopleFilterPlaceholder');
+
+      updateSocialStats();
+      renderPeopleList();
+      renderSearchResults();
+    }
+
+    function setAppLanguage(lang) {
+      currentLang = (lang === 'uk') ? 'uk' : 'ru';
+      localStorage.setItem('tt_lang', currentLang);
+      applyLanguageTexts();
+    }
+
+    function getMutualHandles() {
+      return [...followedHandles].filter(h => followsMeHandles.has(h));
+    }
+
+    function updateSocialStats() {
+      const fCountEl = document.getElementById('followingCount');
+      const mCountEl = document.getElementById('mutualCount');
+      if (fCountEl) fCountEl.textContent = String(followedHandles.size);
+      if (mCountEl) mCountEl.textContent = String(getMutualHandles().length);
+    }
+
+    function openSocialListModal(kind) {
+      const titleEl = document.getElementById('socialModalTitle');
+      const listEl = document.getElementById('socialModalList');
+      if (!titleEl || !listEl) return;
+
+      const allPeople = getPeopleDirectory();
+      const targetSet = (kind === 'mutual') ? new Set(getMutualHandles()) : followedHandles;
+      titleEl.textContent = (kind === 'mutual') ? t('mutualModalTitle') : t('followingModalTitle');
+
+      const items = allPeople.filter(p => targetSet.has(p.handle));
+      if (items.length === 0) {
+        listEl.innerHTML = `<div style="text-align:center; color:#888; padding:24px 12px; font-size:13px;">${kind === 'mutual' ? t('emptyMutual') : t('emptyFollowing')}</div>`;
+      } else {
+        listEl.innerHTML = items.map(p => {
+          const isSub = followedHandles.has(p.handle);
+          const isMutual = followedHandles.has(p.handle) && followsMeHandles.has(p.handle);
+          return `
+            <div class="person-card">
+              <div class="person-main" onclick="closeModal('socialModal'); filterVideosByAuthor('${p.handle}');">
+                <div class="person-ava">${p.initials}</div>
+                <div style="min-width:0;">
+                  <div class="person-name">${p.name}${isMutual ? `<span class="mutual-tag">${t('mutual')}</span>` : ''}</div>
+                  <div class="person-handle">${p.handle}</div>
+                  <div class="person-sub">${p.role}</div>
+                </div>
+              </div>
+              <button class="follow-btn ${isSub ? 'following' : ''}" onclick="toggleFollowUser('${p.handle}'); openSocialListModal('${kind}');">
+                ${isSub ? t('subscribed') : t('subscribe')}
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('socialModal').classList.add('open');
+    }
+
     const followedHandles = new Set(JSON.parse(localStorage.getItem('tt_followed_handles') || '["@neon_waves"]'));
 
     function saveFollowedHandles() {
@@ -1122,6 +1308,7 @@
         followedHandles.add(handle);
       }
       saveFollowedHandles();
+      updateSocialStats();
       renderPeopleList();
       renderSearchResults();
       if (feedMode === 'following') renderFeed();
@@ -1147,18 +1334,19 @@
 
       container.innerHTML = people.map(p => {
         const isSub = followedHandles.has(p.handle);
+        const isMutual = followedHandles.has(p.handle) && followsMeHandles.has(p.handle);
         return `
           <div class="person-card">
             <div class="person-main" onclick="filterVideosByAuthor('${p.handle}')">
               <div class="person-ava">${p.initials}</div>
               <div style="min-width:0;">
-                <div class="person-name">${p.name}</div>
+                <div class="person-name">${p.name}${isMutual ? `<span class="mutual-tag">${t('mutual')}</span>` : ''}</div>
                 <div class="person-handle">${p.handle}</div>
                 <div class="person-sub">${p.role}</div>
               </div>
             </div>
             <button class="follow-btn ${isSub ? 'following' : ''}" onclick="toggleFollowUser('${p.handle}')">
-              ${isSub ? 'Подписан' : 'Подписаться'}
+              ${isSub ? t('subscribed') : t('subscribe')}
             </button>
           </div>
         `;
@@ -1444,7 +1632,7 @@
               finalVideoUrl = pubUrl.publicUrl;
               const { data: insertedRows, error: dbErr } = await supabaseClient
                 .from('videos')
-                .insert([{ author, description: desc, video_url: finalVideoUrl, likes: 1, views: 1 }])
+                .insert([{ author, description: desc, video_url: finalVideoUrl, likes: 0, views: 1 }])
                 .select();
 
               if (!dbErr && insertedRows && insertedRows[0]) {
@@ -1462,7 +1650,7 @@
         }
       }
 
-      savedLikedIds.add(String(insertedId));
+      savedLikedIds.delete(String(insertedId));
       saveLikedIds();
 
       const newPost = {
@@ -1471,10 +1659,10 @@
         desc,
         videoUrl: finalVideoUrl,
         colors: ["#000", "#fe2c55", "#25f4ee"],
-        likes: 1,
+        likes: 0,
         views: 1,
         pinned: false,
-        liked: true,
+        liked: false,
         isRemote,
         isUserUploaded: true,
         comments: []
