@@ -1,14 +1,18 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>TikTok Clone — Email Auth Edition</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
     html, body { background: #000; color: #fff; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; width: 100%; height: 100dvh; overflow: hidden; display: flex; justify-content: center; }
     .app { width: 100%; max-width: 430px; height: 100dvh; position: relative; background: #000; border-left: 1px solid #222; border-right: 1px solid #222; overflow: hidden; display: flex; flex-direction: column; }
+
+    /* Toast Notification */
+    .toast-banner { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); background: rgba(24, 24, 32, 0.96); color: #fff; border: 1px solid #353546; padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; z-index: 200; box-shadow: 0 8px 24px rgba(0,0,0,0.6); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; max-width: 90%; text-align: center; }
+    .toast-banner.show { opacity: 1; }
 
     /* Email Auth Gate Screen */
     .auth-screen { position: fixed; inset: 0; background: #0a0a0c; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 20px; overflow-y: auto; }
@@ -32,10 +36,8 @@
     .auth-note { font-size: 11px; color: #767688; text-align: center; line-height: 1.35; }
 
     /* Search Bar & Results */
-    .search-bar-wrap { padding: 10px 12px; background: #0d0d10; border-bottom: 1px solid #222; display: flex; gap: 8px; align-items: center; position: sticky; top: 0; z-index: 8; }
     .search-input { flex: 1; background: #1c1c24; border: 1px solid #2e2e3a; border-radius: 999px; padding: 9px 14px; color: #fff; font-size: 13px; outline: none; user-select: text; }
     .search-input:focus { border-color: #fe2c55; }
-    .search-clear-btn { background: #262632; color: #ccc; border: none; border-radius: 999px; padding: 8px 12px; font-size: 12px; font-weight: 600; cursor: pointer; }
     .search-results-list { padding: 10px 12px 24px; display: flex; flex-direction: column; gap: 10px; }
     .search-card { background: #14141a; border: 1px solid #252530; border-radius: 12px; padding: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; cursor: pointer; }
     .search-card:hover { border-color: #fe2c55; }
@@ -110,7 +112,6 @@
     .friends-meta-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
     .friends-author-line { font-size: 15px; font-weight: 800; color: #fff; cursor: pointer; pointer-events: auto; }
     .friends-time-line { font-size: 13px; color: rgba(255,255,255,0.78); }
-    .friends-ai-badge { display: inline-block; background: rgba(255,255,255,0.22); color: #fff; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 6px; margin-top: 6px; backdrop-filter: blur(4px); }
     .friends-empty-box { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; gap: 12px; color: #bbb; }
     .friends-list-btn { background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.28); border-radius: 999px; padding: 6px 11px; font-size: 12px; font-weight: 700; cursor: pointer; }
 
@@ -142,6 +143,9 @@
     .loading-badge { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.65); color: #fff; padding: 8px 14px; border-radius: 999px; font-size: 12px; font-weight: 700; pointer-events: none; z-index: 4; display: none; border: 1px solid rgba(255,255,255,0.15); }
     .post.is-loading .loading-badge { display: block; }
     .pause-badge { position: absolute; font-size: 64px; color: rgba(255,255,255,0.75); pointer-events: none; display: none; z-index: 4; }
+    .video-error-badge { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); background: rgba(0,0,0,0.78); color: #fff; padding: 10px 14px; border-radius: 12px; font-size: 12px; font-weight: 700; text-align: center; line-height: 1.4; max-width: 82%; display: none; z-index: 6; pointer-events: none; border: 1px solid rgba(254,44,85,0.5); }
+    .post.has-video-error .video-error-badge { display: block; }
+    .post.has-video-error .loading-badge { display: none; }
 
     /* Profile View */
     .profile-view { background: #fff; color: #161823; overflow-y: auto; scrollbar-width: none; }
@@ -191,7 +195,6 @@
     .nav-btn.active { color: #fff; }
     .navbar.light .nav-btn.active { color: #161823; }
 
-    .badge-count { position: absolute; top: -2px; right: 12px; background: #fe2c55; color: #fff; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 10px; }
     .plus-btn { width: 48px; height: 32px; background: #fff; color: #000; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 22px; box-shadow: -3.5px 0 #25f4ee, 3.5px 0 #fe2c55; cursor: pointer; transition: transform 0.1s; }
     .navbar.light .plus-btn { background: #161823; color: #fff; }
     .plus-btn:active { transform: scale(0.92); }
@@ -212,7 +215,7 @@
     .comment-input button { background: #fe2c55; border: none; color: #fff; padding: 0 18px; border-radius: 22px; font-weight: 700; cursor: pointer; }
 
     /* Upload Modal */
-    .upload-modal { height: auto; max-height: 85%; gap: 14px; }
+    .upload-modal { height: auto; max-height: 85%; gap: 14px; overflow-y: auto; }
     .upload-box { border: 2px dashed #444; border-radius: 12px; padding: 24px 16px; text-align: center; cursor: pointer; background: #222; transition: border-color 0.2s; }
     .upload-box:hover { border-color: #fe2c55; }
     .field-group { display: flex; flex-direction: column; gap: 6px; }
@@ -226,14 +229,16 @@
   </style>
 </head>
 <body>
+  <div class="toast-banner" id="toastBanner"></div>
+
   <!-- Strict Email-Only Auth Gate -->
   <div class="auth-screen" id="authScreen">
     <div class="auth-card">
       <div class="auth-logo">
         <span>TikTok Clone</span>
-        <span class="auth-badge">ONLY EMAIL</span>
+        <span class="auth-badge">EMAIL AUTH</span>
       </div>
-      <p class="auth-sub">Вход и регистрация доступны строго по электронной почте и паролю.</p>
+      <p class="auth-sub">Вход и регистрация по электронной почте и паролю.</p>
 
       <div class="auth-tabs">
         <button class="auth-tab active" id="tabLogin" onclick="setAuthMode('login')">Вход</button>
@@ -243,22 +248,22 @@
 
       <div class="auth-field">
         <label for="authEmail">Электронная почта (Email)</label>
-        <input type="email" id="authEmail" placeholder="name@example.com" autocomplete="email" required />
+        <input type="email" id="authEmail" placeholder="name@example.com" autocomplete="email" required>
       </div>
 
-      <div class="auth-field" id="passwordGroup">
+      <div class="auth-field" id="passwordGroup" style="display: flex;">
         <label for="authPassword">Пароль (минимум 6 символов)</label>
-        <input type="password" id="authPassword" placeholder="••••••••" autocomplete="current-password" />
+        <input type="password" id="authPassword" placeholder="••••••••" autocomplete="current-password">
       </div>
 
       <div class="auth-field" id="handleGroup" style="display:none;">
         <label for="authHandle">Никнейм (необязательно)</label>
-        <input type="text" id="authHandle" placeholder="@username" autocomplete="username" />
+        <input type="text" id="authHandle" placeholder="@username" autocomplete="username">
       </div>
 
       <div class="auth-msg" id="authMsg"></div>
       <button class="auth-submit" id="authSubmitBtn" onclick="submitAuth()">Войти по Email</button>
-      <p class="auth-note">Вход в приложение разрешён только после подтверждения Email по ссылке из письма.</p>
+      <p class="auth-note">Вход выполняется только после подтверждения электронной почты по ссылке из письма.</p>
     </div>
   </div>
 
@@ -267,10 +272,10 @@
     <!-- 1. Home Feed View -->
     <div class="view active" id="view-home">
       <div class="feed-top-bar">
-        <button class="live-pill" onclick="switchTab('friends')" title="Люди и эфиры">LIVE</button>
+        <button class="live-pill" onclick="switchTab('friends')" title="Друзья">LIVE</button>
         <div class="feed-modes">
-          <button class="feed-mode-btn" id="modeFollowingBtn" onclick="setFeedMode('following')">Слідкування</button>
-          <button class="feed-mode-btn active" id="modeForYouBtn" onclick="setFeedMode('foryou')">Для тебе</button>
+          <button class="feed-mode-btn" id="modeFollowingBtn" onclick="setFeedMode('following')">Подписки</button>
+          <button class="feed-mode-btn active" id="modeForYouBtn" onclick="setFeedMode('foryou')">Для вас</button>
         </div>
         <button class="feed-search-btn" onclick="openSearchModal()" title="Поиск">🔍</button>
       </div>
@@ -278,11 +283,11 @@
       <div class="feed" id="feed"></div>
     </div>
 
-    <!-- 2. Friends Full-Screen Video Feed (TikTok Style) -->
+    <!-- 2. Friends Full-Screen Video Feed -->
     <div class="view friends-feed-view" id="view-friends">
       <div class="friends-top-bar">
         <div class="friends-stories-row" id="friendsStoriesRow"></div>
-        <div class="friends-title-center" id="friendsTopTitle">Друзі</div>
+        <div class="friends-title-center" id="friendsTopTitle">Друзья</div>
         <div class="friends-top-actions">
           <button class="friends-list-btn" id="friendsListToggleBtn" onclick="openFriendsDirectoryModal()">Список</button>
           <button class="feed-search-btn" onclick="openSearchModal()" title="Поиск">🔍</button>
@@ -295,15 +300,15 @@
     <div class="view" id="view-inbox">
       <div class="placeholder-view">
         <div style="font-size:48px;">💬</div>
-        <h3 style="color:#fff;">Входящие</h3>
-        <p>Здесь появятся уведомления о новых подписках и реакциях.</p>
+        <h3 style="color:#fff;" id="inboxTitle">Входящие</h3>
+        <p id="inboxDesc">Здесь появятся уведомления о новых подписках и реакциях.</p>
       </div>
     </div>
 
     <!-- 4. Profile View -->
     <div class="view profile-view" id="view-profile">
       <div class="profile-banner" id="profileBanner">
-        <button class="banner-btn" onclick="openEditProfileModal('nick')" title="Изменить ник, статус и аватарку">✏️</button>
+        <button class="banner-btn" onclick="openEditProfileModal('nick')" title="Редактировать профиль">✏️</button>
         <div class="banner-right">
           <button class="top-search-btn" onclick="openSearchModal()" title="Поиск">🔍</button>
           <button class="banner-btn" onclick="openSettingsModal()" title="Настройки">⚙️</button>
@@ -318,16 +323,16 @@
             <div class="profile-email" id="displayEmail"></div>
           </div>
           <div class="avatar-wrap">
-            <div class="thought-bubble" id="statusBubble" onclick="openEditProfileModal('status')" style="cursor:pointer;" title="Изменить статус">Що в тебе на думці...</div>
-            <div class="avatar" id="displayAvatar" onclick="openEditProfileModal('avatar')" style="cursor:pointer;" title="Изменить аватарку">US</div>
-            <div class="avatar-plus" onclick="openEditProfileModal('avatar')" title="Изменить аватарку">+</div>
+            <div class="thought-bubble" id="statusBubble" onclick="openEditProfileModal('status')" style="cursor:pointer;">Що в тебе на думці...</div>
+            <div class="avatar" id="displayAvatar" onclick="openEditProfileModal('avatar')" style="cursor:pointer;">US</div>
+            <div class="avatar-plus" onclick="openEditProfileModal('avatar')">+</div>
           </div>
         </div>
 
         <div class="stats-row">
-          <div class="stat-item clickable" onclick="openSocialListModal('following')"><span class="stat-num" id="followingCount">0</span><span class="stat-label" id="lblFollowing">Слідкування</span></div>
-          <div class="stat-item clickable" onclick="openSocialListModal('mutual')"><span class="stat-num" id="mutualCount">0</span><span class="stat-label" id="lblFollowers">Слідкувачі</span></div>
-          <div class="stat-item"><span class="stat-num" id="totalLikes">0</span><span class="stat-label" id="lblLikes">Уподобайки</span></div>
+          <div class="stat-item clickable" onclick="openSocialListModal('following')"><span class="stat-num" id="followingCount">0</span><span class="stat-label" id="lblFollowing">Подписки</span></div>
+          <div class="stat-item clickable" onclick="openSocialListModal('mutual')"><span class="stat-num" id="mutualCount">0</span><span class="stat-label" id="lblFollowers">Подписчики (взаимно)</span></div>
+          <div class="stat-item"><span class="stat-num" id="totalLikes">0</span><span class="stat-label" id="lblLikes">Лайки</span></div>
         </div>
 
         <div class="bio" id="profileBio">Целуй эКраН поКа oN-Line ✓</div>
@@ -349,72 +354,72 @@
     <!-- Bottom Navigation -->
     <div class="navbar" id="navbar">
       <div class="nav-btn active" data-tab="home" onclick="switchTab('home')">
-        <svg viewBox="0 0 24 24"><path d="M12 3L4 9v12h5v-7h6v7h5V9l-8-6z"/></svg>
-        <span>Головна</span>
+        <svg viewBox="0 0 24 24"><path d="M12 3L4 9v12h5v-7h6v7h5V9l-8-6z"></path></svg>
+        <span>Главная</span>
       </div>
       <div class="nav-btn" data-tab="friends" onclick="switchTab('friends')">
-        <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
-        <span>Друзі</span>
+        <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"></path></svg>
+        <span>Друзья</span>
       </div>
       <div class="plus-btn" onclick="openUpload()">+</div>
       <div class="nav-btn" data-tab="inbox" onclick="switchTab('inbox')">
-        <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
-        <span>Вхідні</span>
+        <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"></path></svg>
+        <span>Входящие</span>
       </div>
       <div class="nav-btn" data-tab="profile" onclick="switchTab('profile')">
-        <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
-        <span>Профіль</span>
+        <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"></path></svg>
+        <span>Профиль</span>
       </div>
     </div>
 
     <!-- Comments Modal -->
     <div class="modal comments-modal" id="commentsModal">
       <div class="modal-header">
-        <span>Комментарии</span>
+        <span id="commentsModalTitle">Комментарии</span>
         <span class="close-btn" onclick="closeModal('commentsModal')">✕</span>
       </div>
       <div class="comments-list" id="commentsList"></div>
       <div class="comment-input">
-        <input type="text" id="commentText" placeholder="Добавить комментарий..." onkeydown="if(event.key==='Enter') addComment()" />
-        <button onclick="addComment()">Отпр.</button>
+        <input type="text" id="commentText" placeholder="Добавить комментарий..." onkeydown="if(event.key==='Enter') addComment()">
+        <button id="commentSendBtn" onclick="addComment()">Отпр.</button>
       </div>
     </div>
 
-    <!-- Edit Nick / Status / Avatar Modal -->
+    <!-- Edit Profile Modal -->
     <div class="modal upload-modal" id="editProfileModal">
       <div class="modal-header">
-        <span>Редактирование профиля</span>
+        <span id="editProfileTitle">Редактирование профиля</span>
         <span class="close-btn" onclick="closeModal('editProfileModal')">✕</span>
       </div>
 
       <div class="field-group">
         <label for="editNickInput">Никнейм (@handle)</label>
-        <input type="text" id="editNickInput" placeholder="@username" />
+        <input type="text" id="editNickInput" placeholder="@username">
       </div>
 
       <div class="field-group">
         <label for="editDisplayNameInput">Имя в профиле</label>
-        <input type="text" id="editDisplayNameInput" placeholder="Имя" />
+        <input type="text" id="editDisplayNameInput" placeholder="Имя">
       </div>
 
       <div class="field-group">
         <label for="editStatusInput">Статус (облачко над аватаркой)</label>
-        <input type="text" id="editStatusInput" placeholder="Що в тебе на думці..." />
+        <input type="text" id="editStatusInput" placeholder="Що в тебе на думці...">
       </div>
 
       <div class="field-group">
         <label for="editBioInput">Био / Описание</label>
-        <input type="text" id="editBioInput" placeholder="Описание профиля" />
+        <input type="text" id="editBioInput" placeholder="Описание профиля">
       </div>
 
       <div class="field-group">
         <label for="avatarFileInput">Аватарка (фото или текст/инициалы)</label>
-        <input type="file" id="avatarFileInput" accept="image/*" onchange="handleAvatarFileSelect(this)" />
-        <input type="text" id="editAvatarTextInput" placeholder="Инициалы (например US или 😊)" maxlength="4" />
+        <input type="file" id="avatarFileInput" accept="image/*" onchange="handleAvatarFileSelect(this)">
+        <input type="text" id="editAvatarTextInput" placeholder="Инициалы (например US или 😊)" maxlength="4">
       </div>
 
       <div class="status-msg" id="editProfileStatus"></div>
-      <button class="submit-btn" onclick="saveProfileEdits()">Сохранить изменения</button>
+      <button class="submit-btn" id="saveProfileBtn" onclick="saveProfileEdits()">Сохранить изменения</button>
     </div>
 
     <!-- Settings Modal -->
@@ -441,14 +446,14 @@
         <label style="color:#25f4ee;">Диагностика базы Supabase</label>
         <div id="supabaseDiagText" style="font-size:12px; color:#ccc; line-height:1.45;">Проверка...</div>
         <div style="display:flex; gap:8px; margin-top:6px; flex-wrap:wrap;">
-          <button class="pill" style="font-size:12px; padding:6px 10px;" onclick="refreshDiagnostics()">🔄 Проверить базу</button>
-          <button class="pill" style="font-size:12px; padding:6px 10px; background:#fe2c55; color:#fff;" onclick="copySupabaseFixSql()">📋 Скопировать SQL для Supabase</button>
+          <button type="button" class="pill" style="font-size:12px; padding:6px 10px;" onclick="refreshDiagnostics()">🔄 Проверить базу</button>
+          <button type="button" class="pill" style="font-size:12px; padding:6px 10px; background:#fe2c55; color:#fff;" onclick="copySupabaseFixSql()">📋 Скопировать SQL для Supabase</button>
         </div>
       </div>
 
       <div class="action-pills" style="margin-bottom:4px;">
-        <button class="pill" id="resetPassBtn" onclick="closeModal('settingsModal'); setAuthMode('reset'); showAuthScreen('reset');">🔑 Сбросить пароль через Email</button>
-        <button class="pill" id="signOutBtn" onclick="closeModal('settingsModal'); signOutEmail();">🚪 Выйти из аккаунта</button>
+        <button type="button" class="pill" id="resetPassBtn" onclick="closeModal('settingsModal'); setAuthMode('reset'); showAuthScreen('reset');">🔑 Сбросить пароль через Email</button>
+        <button type="button" class="pill" id="signOutBtn" onclick="closeModal('settingsModal'); signOutEmail();">🚪 Выйти из аккаунта</button>
       </div>
     </div>
 
@@ -464,7 +469,7 @@
     <!-- Friend Profile Screen -->
     <div class="friend-profile-modal" id="friendProfileModal">
       <div class="fp-banner">
-        <button class="fp-back-btn" onclick="closeFriendProfile()" title="Назад">‹</button>
+        <button type="button" class="fp-back-btn" onclick="closeFriendProfile()" title="Назад">‹</button>
       </div>
       <div class="fp-header">
         <div class="fp-top-row">
@@ -475,34 +480,34 @@
           <div class="fp-avatar" id="fpAvatar">US</div>
         </div>
         <div class="fp-stats">
-          <div class="stat-item"><span class="stat-num" id="fpFollowingNum">0</span><span class="stat-label" id="fpLblFollowing">Слідкування</span></div>
-          <div class="stat-item"><span class="stat-num" id="fpMutualNum">0</span><span class="stat-label" id="fpLblFollowers">Слідкувачі</span></div>
-          <div class="stat-item"><span class="stat-num" id="fpLikesNum">0</span><span class="stat-label" id="fpLblLikes">Уподобайки</span></div>
+          <div class="stat-item"><span class="stat-num" id="fpFollowingNum">0</span><span class="stat-label" id="fpLblFollowing">Подписки</span></div>
+          <div class="stat-item"><span class="stat-num" id="fpMutualNum">0</span><span class="stat-label" id="fpLblFollowers">Подписчики (взаимно)</span></div>
+          <div class="stat-item"><span class="stat-num" id="fpLikesNum">0</span><span class="stat-label" id="fpLblLikes">Лайки</span></div>
         </div>
         <div class="fp-bio" id="fpBio">Автор видео</div>
         <div class="fp-actions">
-          <button class="fp-msg-btn" onclick="closeFriendProfile(); switchTab('inbox');" id="fpMsgBtn">Повідомлення</button>
-          <button class="fp-sub-btn" id="fpSubBtn" onclick="toggleFollowFromFriendProfile()">Підписатися</button>
+          <button type="button" class="fp-msg-btn" onclick="closeFriendProfile(); switchTab('inbox');" id="fpMsgBtn">Сообщения</button>
+          <button type="button" class="fp-sub-btn" id="fpSubBtn" onclick="toggleFollowFromFriendProfile()">Подписаться</button>
         </div>
       </div>
-      <div class="fp-grid-title" id="fpGridTitle">Відео користувача</div>
+      <div class="fp-grid-title" id="fpGridTitle">Видео пользователя</div>
       <div class="video-grid" id="fpVideoGrid"></div>
     </div>
 
-    <!-- Friends Directory & Search Modal -->
+    <!-- Friends Directory Modal -->
     <div class="search-modal" id="friendsDirectoryModal">
       <div class="search-modal-head">
-        <input type="search" class="search-input" id="peopleFilterInput" placeholder="Найти людей или друзей (@ник, имя)..." oninput="renderPeopleList()" />
-        <button class="search-close-link" onclick="closeFriendsDirectoryModal()">Закрыть</button>
+        <input type="search" class="search-input" id="peopleFilterInput" placeholder="Найти людей или авторов (@ник, имя)..." oninput="renderPeopleList()">
+        <button type="button" class="search-close-link" onclick="closeFriendsDirectoryModal()">Закрыть</button>
       </div>
       <div class="people-list" id="peopleList"></div>
     </div>
 
-    <!-- Top-Right Search Modal -->
+    <!-- Search Modal -->
     <div class="search-modal" id="searchModal">
       <div class="search-modal-head">
-        <input type="search" class="search-input" id="searchInput" placeholder="Поиск видео и людей..." oninput="renderSearchResults()" />
-        <button class="search-close-link" onclick="closeSearchModal()">Закрыть</button>
+        <input type="search" class="search-input" id="searchInput" placeholder="Поиск видео и людей..." oninput="renderSearchResults()">
+        <button type="button" class="search-close-link" onclick="closeSearchModal()">Закрыть</button>
       </div>
       <div class="search-results-list" id="searchResultsList" style="overflow-y:auto; flex:1;"></div>
     </div>
@@ -510,7 +515,7 @@
     <!-- Upload Video Modal -->
     <div class="modal upload-modal" id="uploadModal">
       <div class="modal-header">
-        <span>Опубликовать видео</span>
+        <span id="uploadModalTitle">Опубликовать видео</span>
         <span class="close-btn" onclick="closeModal('uploadModal')">✕</span>
       </div>
 
@@ -518,21 +523,21 @@
         <div style="font-size:32px; margin-bottom:6px;">🎬</div>
         <div id="fileLabel" style="font-weight:600; font-size:14px;">Нажмите, чтобы выбрать видео (MP4/WebM)</div>
         <div style="font-size:11px; color:#888; margin-top:4px;">Загрузка в Supabase Storage</div>
-        <input type="file" id="videoFile" accept="video/*" style="display:none" onchange="handleFileSelect(this)" />
+        <input type="file" id="videoFile" accept="video/mp4,video/webm,video/ogg" style="display:none" onchange="handleFileSelect(this)">
       </div>
 
       <div class="field-group">
-        <label>Автор</label>
-        <input type="text" id="uploadAuthor" value="@user" />
+        <label id="uploadAuthorLabel">Автор</label>
+        <input type="text" id="uploadAuthor" value="@user">
       </div>
 
       <div class="field-group">
-        <label>Описание и хэштеги</label>
+        <label id="uploadDescLabel">Описание и хэштеги</label>
         <textarea id="uploadDesc" rows="2" placeholder="Напишите описание видео... #fyp"></textarea>
       </div>
 
       <div class="status-msg" id="uploadStatus"></div>
-      <button class="submit-btn" id="publishBtn" onclick="publishVideo()">Опубликовать</button>
+      <button type="button" class="submit-btn" id="publishBtn" onclick="publishVideo()">Опубликовать</button>
     </div>
   </div>
 
@@ -546,6 +551,40 @@
       }
     } catch (e) {
       console.warn("Supabase init warning:", e);
+    }
+
+    function escapeHtml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeAttr(val) {
+      return escapeHtml(val).replace(/`/g, '&#96;');
+    }
+
+    function escapeJsSingle(val) {
+      return String(val ?? '')
+        .replace(/\/g, '\\')
+        .replace(/'/g, "\'")
+        .replace(//g, '\r')
+        .replace(/
+/g, '\n');
+    }
+
+    let toastTimer = null;
+    function showToast(message) {
+      const el = document.getElementById('toastBanner');
+      if (!el) return;
+      el.textContent = message;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove('show');
+      }, 2400);
     }
 
     let authMode = 'login';
@@ -600,11 +639,12 @@
     }
 
     let pendingAvatarDataUrl = localStorage.getItem('tt_avatar_img') || '';
+    let pendingBannerDataUrl = localStorage.getItem('tt_banner_img') || '';
 
     function setAvatarVisual(avatarText, imgDataUrl) {
       const avatarEl = document.getElementById('displayAvatar');
-      if (imgDataUrl) {
-        avatarEl.innerHTML = `<img src="${imgDataUrl}" alt="Avatar" style="width:100%;height:100%;object-fit:cover;display:block;" />`;
+      if (imgDataUrl && /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(imgDataUrl)) {
+        avatarEl.innerHTML = `<img src="${escapeAttr(imgDataUrl)}" alt="Avatar" style="width:100%;height:100%;object-fit:cover;display:block;" />`;
       } else {
         avatarEl.textContent = (avatarText || 'US').slice(0, 4);
       }
@@ -655,13 +695,19 @@
 
     function handleAvatarFileSelect(input) {
       if (!input.files || !input.files[0]) return;
+      const file = input.files[0];
+      if (file.size > 1500000) {
+        document.getElementById('editProfileStatus').style.color = '#ff5c77';
+        document.getElementById('editProfileStatus').textContent = 'Файл слишком большой (макс. 1.5 МБ)';
+        return;
+      }
       const reader = new FileReader();
       reader.onload = function(ev) {
         pendingAvatarDataUrl = ev.target.result || '';
         document.getElementById('editProfileStatus').style.color = '#25f4ee';
         document.getElementById('editProfileStatus').textContent = 'Фото аватарки выбрано';
       };
-      reader.readAsDataURL(input.files[0]);
+      reader.readAsDataURL(file);
     }
 
     async function saveProfileEdits() {
@@ -725,21 +771,23 @@
       renderProfileGrid();
       await loadRealSocialData();
       closeModal('editProfileModal');
+      showToast(currentLang === 'uk' ? 'Профіль збережено' : 'Профиль сохранён');
     }
 
-    const SUPABASE_FIX_SQL = `-- 0. Создание таблицы videos (если её ещё нет)
-create table if not exists public.videos (
+    const SUPABASE_FIX_SQL = `create table if not exists public.videos (
   id bigint generated by default as identity primary key,
   user_id uuid references auth.users(id) on delete set null,
   author text not null default '@user',
   description text default '',
   video_url text not null,
+  storage_path text default '',
   likes integer not null default 0,
   views integer not null default 1,
   created_at timestamptz not null default now()
 );
 
--- Таблица комментариев
+alter table if exists public.videos add column if not exists storage_path text default '';
+
 create table if not exists public.comments (
   id bigint generated by default as identity primary key,
   video_id bigint not null,
@@ -754,7 +802,6 @@ create policy "Public read comments" on public.comments for select using (true);
 drop policy if exists "Auth insert comments" on public.comments;
 create policy "Auth insert comments" on public.comments for insert with check (auth.role() = 'authenticated');
 
--- 1. Открыть чтение всех видео для всех пользователей, разрешить публикацию и обновление лайков
 alter table if exists public.videos enable row level security;
 drop policy if exists "Public read videos" on public.videos;
 create policy "Public read videos" on public.videos for select using (true);
@@ -762,8 +809,9 @@ drop policy if exists "Auth insert videos" on public.videos;
 create policy "Auth insert videos" on public.videos for insert with check (auth.role() = 'authenticated');
 drop policy if exists "Public update video likes" on public.videos;
 create policy "Public update video likes" on public.videos for update using (true);
+drop policy if exists "Owner delete videos" on public.videos;
+create policy "Owner delete videos" on public.videos for delete using (auth.uid() = user_id);
 
--- 2. Таблица лайков пользователей
 create table if not exists public.video_likes (
   id bigint generated by default as identity primary key,
   user_id uuid references auth.users(id) on delete cascade,
@@ -777,12 +825,13 @@ create policy "Public read video_likes" on public.video_likes for select using (
 drop policy if exists "Auth manage own video_likes" on public.video_likes;
 create policy "Auth manage own video_likes" on public.video_likes for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
--- 3. Права на загрузку и чтение видеофайлов в Storage bucket 'videos'
 insert into storage.buckets (id, name, public) values ('videos', 'videos', true) on conflict (id) do update set public = true;
 drop policy if exists "Public read storage videos" on storage.objects;
 create policy "Public read storage videos" on storage.objects for select using (bucket_id = 'videos');
 drop policy if exists "Auth upload storage videos" on storage.objects;
-create policy "Auth upload storage videos" on storage.objects for insert with check (bucket_id = 'videos' and auth.role() = 'authenticated');`;
+create policy "Auth upload storage videos" on storage.objects for insert with check (bucket_id = 'videos' and auth.role() = 'authenticated');
+drop policy if exists "Auth delete storage videos" on storage.objects;
+create policy "Auth delete storage videos" on storage.objects for delete using (bucket_id = 'videos' and auth.role() = 'authenticated');`;
 
     async function refreshDiagnostics() {
       const el = document.getElementById('supabaseDiagText');
@@ -790,9 +839,9 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
       el.textContent = 'Проверяем таблицы и Storage...';
       await fetchSupabaseVideos();
       const lines = [
-        `• Таблица videos: ${lastSupabaseVideosError ? '❌ ' + lastSupabaseVideosError : '✅ доступно (' + lastSupabaseRemoteCount + ' записей)'}`,
-        `• Storage bucket 'videos': ${lastStorageError ? '❌ ' + lastStorageError : '✅ файлов: ' + lastStorageCount}`,
-        `• Лайки (БД): ${lastLikeSyncError ? '❌ ' + lastLikeSyncError : '✅ локально ' + savedLikedIds.size + ' шт.'}`
+        `• Таблица videos: ${lastSupabaseVideosError ? '❌ ' + escapeHtml(lastSupabaseVideosError) : '✅ доступно (' + lastSupabaseRemoteCount + ' записей)'}`,
+        `• Storage bucket 'videos': ${lastStorageError ? '❌ ' + escapeHtml(lastStorageError) : '✅ файлов: ' + lastStorageCount}`,
+        `• Лайки (БД): ${lastLikeSyncError ? '❌ ' + escapeHtml(lastLikeSyncError) : '✅ локально ' + savedLikedIds.size + ' шт.'}`
       ];
       el.innerHTML = lines.join('<br>');
     }
@@ -800,7 +849,7 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
     function copySupabaseFixSql() {
       if (navigator.clipboard) {
         navigator.clipboard.writeText(SUPABASE_FIX_SQL).then(() => {
-          alert('SQL скопирован! Вставьте его в Supabase → SQL Editor и нажмите Run.');
+          showToast('SQL скопирован в буфер обмена');
         }).catch(() => {
           prompt('Скопируйте SQL вручную:', SUPABASE_FIX_SQL);
         });
@@ -816,16 +865,18 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
       refreshDiagnostics();
     }
 
+    // Strict email verification check using Supabase email_confirmed_at
     function isEmailVerified(user) {
-      return Boolean(user && user.email);
+      return Boolean(user && user.email && user.email_confirmed_at);
     }
 
     async function blockUnverifiedSession(emailHint = '') {
       const target = emailHint || document.getElementById('authEmail').value.trim();
       setAuthMessage(
-        'Если вы перешли по ссылке из письма, попробуйте войти ещё раз' + (target ? ' (' + target + ')' : '') + '.',
+        'Email ещё не подтверждён. Перейдите по ссылке из письма' + (target ? ' (' + target + ')' : '') + ' и войдите снова.',
         'error'
       );
+      showAuthScreen(authMode);
     }
 
     let isEnteringApp = false;
@@ -840,7 +891,7 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
 
     async function enterApp(user) {
       if (!isEmailVerified(user)) {
-        blockUnverifiedSession(user && user.email ? user.email : '');
+        await blockUnverifiedSession(user && user.email ? user.email : '');
         return;
       }
 
@@ -928,8 +979,12 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
               setAuthMessage('Ошибка входа: ' + error.message, 'error');
             }
           } else if (data && data.user) {
-            setAuthMessage('Вход выполнен!', 'ok');
-            await enterApp(data.user);
+            if (!isEmailVerified(data.user)) {
+              await blockUnverifiedSession(email);
+            } else {
+              setAuthMessage('Вход выполнен!', 'ok');
+              await enterApp(data.user);
+            }
           }
         } else if (authMode === 'register') {
           const { data, error } = await supabaseClient.auth.signUp({
@@ -944,7 +999,7 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
           if (error) {
             setAuthMessage('Ошибка регистрации: ' + error.message, 'error');
           } else {
-            if (data && data.session && data.user) {
+            if (data && data.session && data.user && isEmailVerified(data.user)) {
               setAuthMessage('Регистрация успешна, вход выполнен!', 'ok');
               await enterApp(data.user);
             } else {
@@ -1043,7 +1098,34 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
 
     function buildFastVideoSrc(url) {
       if (!url) return '';
-      return String(url).trim();
+      const u = String(url).trim();
+      if (u.startsWith('blob:')) return u;
+      if ((u.startsWith('http://') || u.startsWith('https://')) && !u.includes('#t=')) return u + '#t=0.1';
+      return u;
+    }
+
+    function showVideoError(postEl, message) {
+      if (!postEl) return;
+      postEl.classList.add('has-video-error');
+      postEl.classList.remove('is-loading');
+      const badge = postEl.querySelector('.video-error-badge');
+      if (badge) badge.textContent = message || 'Видео не загрузилось';
+    }
+
+    function attachVideoErrorHandler(videoEl, postEl) {
+      if (!videoEl || videoEl.dataset.errBound) return;
+      videoEl.dataset.errBound = '1';
+      videoEl.addEventListener('error', () => {
+        const src = videoEl.currentSrc || videoEl.getAttribute('src') || '';
+        let msg = 'Видео не загрузилось. Проверьте ссылку / доступ к файлу.';
+        if (src.startsWith('blob:')) msg = 'Это видео было только в памяти браузера (blob:) и недоступно после перезагрузки.';
+        else if (src.includes('/storage/v1/object/public/videos/')) msg = 'Нет доступа к файлу в Supabase Storage. Проверьте публичный доступ к бакету videos.';
+        else if (/\.(mov|m4v)$/i.test(src.split('#')[0])) msg = 'Формат .mov/.m4v не поддерживается браузером. Используйте MP4 (H.264).';
+        showVideoError(postEl, msg);
+      });
+      videoEl.addEventListener('stalled', () => {
+        if (videoEl.readyState < 2 && !videoEl.paused) showVideoError(postEl, 'Видео не грузится (сеть / доступ к файлу).');
+      });
     }
 
     function warmUpUpcomingVideos(currentIndex) {
@@ -1057,7 +1139,7 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
             try { vid.load(); } catch (e) {}
           }
         } else {
-          vid.preload = 'none';
+          vid.preload = 'metadata';
         }
       });
     }
@@ -1120,11 +1202,13 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
     function saveLocalVideoItem(item) {
       try {
         const existing = loadLocalSavedVideos().filter(v => String(v.id) !== String(item.id));
+        const vUrl = String(item.videoUrl || '');
         const compactItem = {
           id: item.id,
           author: item.author,
           desc: item.desc,
-          videoUrl: item.videoUrl,
+          videoUrl: vUrl,
+          storagePath: item.storagePath || '',
           colors: item.colors || ["#111", "#fe2c55", "#25f4ee"],
           likes: item.likes || 0,
           views: item.views || 1,
@@ -1132,6 +1216,7 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
           liked: Boolean(item.liked),
           isRemote: false,
           isUserUploaded: true,
+          isBlob: !vUrl.startsWith('http'),
           userId: currentUser ? currentUser.id : null,
           comments: item.comments || []
         };
@@ -1166,7 +1251,7 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
         const cachedById = localCounts[String(vidId)];
         const cachedByUrl = rawUrl ? localCounts[String(rawUrl).trim()] : undefined;
         const cachedLikes = cachedById !== undefined ? Number(cachedById) : (cachedByUrl !== undefined ? Number(cachedByUrl) : dbLikes);
-        let resolvedLikes = hasSavedState ? Math.max(dbLikes, cachedLikes, 1) : (cachedById !== undefined || cachedByUrl !== undefined ? cachedLikes : dbLikes);
+        const resolvedLikes = hasSavedState ? Math.max(dbLikes, cachedLikes, 1) : (cachedById !== undefined || cachedByUrl !== undefined ? cachedLikes : dbLikes);
 
         const isMine = Boolean(
           (myId && row.user_id && String(row.user_id) === String(myId)) ||
@@ -1178,6 +1263,7 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
           author: rawAuthor,
           desc: row.description || row.desc || row.caption || "",
           videoUrl: rawUrl,
+          storagePath: row.storage_path || row.storagePath || '',
           colors: ["#111", "#fe2c55", "#25f4ee"],
           likes: resolvedLikes,
           views: row.views || 1,
@@ -1214,14 +1300,12 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
         });
 
       const seenIds = new Set();
-      const combined = [...inMemoryUserPosts, ...persistedLocalPosts, ...remoteMapped].filter(v => {
+      return [...inMemoryUserPosts, ...persistedLocalPosts, ...remoteMapped].filter(v => {
         const key = String(v.id);
         if (seenIds.has(key)) return false;
         seenIds.add(key);
         return true;
       });
-
-      return combined;
     }
 
     let lastSupabaseVideosError = '';
@@ -1258,6 +1342,7 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
             author: '@user',
             description: cleanLabel || 'Видео пользователя #fyp',
             video_url: url,
+            storage_path: f.name,
             likes: 0,
             views: 1,
             isStorageFallback: true
@@ -1269,21 +1354,9 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
       }
     }
 
-    
-    let schemaProvisionAttempted = false;
-    async function ensureSupabaseSchemaOnce() {
-      if (schemaProvisionAttempted || !supabaseClient) return;
-      schemaProvisionAttempted = true;
-      // Попытка проверить/инициализировать схему через RPC, если пользователь настроил exec_sql/init_schema в Supabase
-      try {
-        await supabaseClient.rpc('exec_sql', { sql: SUPABASE_FIX_SQL });
-      } catch (e) {}
-    }
-
     async function fetchSupabaseVideos() {
       lastSupabaseVideosError = '';
       lastSupabaseRemoteCount = 0;
-      await ensureSupabaseSchemaOnce();
 
       if (!supabaseClient) {
         videos = mergeAllVideos([]);
@@ -1321,7 +1394,6 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
           console.warn("Videos select warning:", error);
         }
 
-        // Подтягиваем файлы из Storage, если таблица videos пуста или ещё не создана в БД
         if (error || rows.length === 0) {
           const storageRows = await fetchStorageBucketVideosFallback();
           const existingUrls = new Set(rows.map(r => String(r.video_url || r.videoUrl || r.url || '').trim()));
@@ -1343,7 +1415,6 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
         }
       } catch (err) {
         lastSupabaseVideosError = err && err.message ? err.message : 'Сбой сети при загрузке видео';
-        console.log("Videos fetch error:", err);
         const storageRows = await fetchStorageBucketVideosFallback();
         videos = mergeAllVideos(storageRows);
         renderFeed();
@@ -1373,11 +1444,11 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
       const friends = getPeopleDirectory().filter(p => followsMeHandles.has(p.handle) && followedHandles.has(p.handle)).slice(0, 3);
 
       const bubbles = [
-        `<div class="friends-story-ava mine" onclick="openUpload()" title="Добавить видео"><span id="friendsMyStoryInit">${myInitials}</span><span class="friends-story-plus">+</span></div>`
+        `<div class="friends-story-ava mine" onclick="openUpload()" title="Добавить видео"><span id="friendsMyStoryInit">${escapeHtml(myInitials)}</span><span class="friends-story-plus">+</span></div>`
       ];
 
       friends.forEach(f => {
-        bubbles.push(`<div class="friends-story-ava" onclick="openFriendProfile('${f.handle}')" title="${f.name}">${f.initials}</div>`);
+        bubbles.push(`<div class="friends-story-ava" onclick="openFriendProfile('${escapeJsSingle(f.handle)}')" title="${escapeAttr(f.name)}">${escapeHtml(f.initials)}</div>`);
       });
 
       row.innerHTML = bubbles.join('');
@@ -1400,7 +1471,7 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
             <div style="font-size:40px;">👥</div>
             <div style="font-size:15px; font-weight:700; color:#fff;">${currentLang === 'uk' ? 'Поки немає відео друзів' : 'Пока нет видео друзей'}</div>
             <div style="font-size:13px;">${currentLang === 'uk' ? 'Знайдіть користувачів у списку та підпишіться взаємно.' : 'Найдите пользователей в списке и оформите взаимную подписку.'}</div>
-            <button class="follow-btn" onclick="openFriendsDirectoryModal()">${currentLang === 'uk' ? 'Відкрити список' : 'Открыть список'}</button>
+            <button type="button" class="follow-btn" onclick="openFriendsDirectoryModal()">${currentLang === 'uk' ? 'Відкрити список' : 'Открыть список'}</button>
           </div>
         `;
         return;
@@ -1411,32 +1482,32 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
         const initials = cleanName.slice(0, 2).toUpperCase() || 'FR';
         const timeAgo = v.timeLabel || (currentLang === 'uk' ? (idx === 0 ? '1 д. тому' : '2 д. тому') : (idx === 0 ? '1 д. назад' : '2 д. назад'));
         return `
-          <div class="friends-post" data-fid="${v.id}">
+          <div class="friends-post" data-fid="${escapeAttr(v.id)}">
             ${v.videoUrl
-              ? `<video src="${v.videoUrl}" loop playsinline ${isMuted ? 'muted' : ''} preload="metadata"></video>`
-              : `<canvas id="fcanvas-${v.id}" width="430" height="800"></canvas>`
+              ? `<video src="${escapeAttr(buildFastVideoSrc(v.videoUrl))}" loop playsinline ${isMuted ? 'muted' : ''} preload="metadata"></video>`
+              : `<canvas id="fcanvas-${escapeAttr(v.id)}" width="430" height="800"></canvas>`
             }
             <div class="overlay" style="bottom:22px; left:14px; right:76px;">
               <div class="friends-meta-row">
-                <span class="friends-author-line" onclick="openFriendProfile('${v.author}')">${cleanName}</span>
-                <span class="friends-time-line">· ${timeAgo}</span>
+                <span class="friends-author-line" onclick="openFriendProfile('${escapeJsSingle(v.author)}')">${escapeHtml(cleanName)}</span>
+                <span class="friends-time-line">· ${escapeHtml(timeAgo)}</span>
               </div>
-              <div class="desc">${v.desc}</div>
+              <div class="desc">${escapeHtml(v.desc)}</div>
             </div>
             <div class="sidebar" style="bottom:24px; right:10px; gap:16px;">
-              <div class="friends-side-ava" onclick="openFriendProfile('${v.author}')">
-                ${initials}
+              <div class="friends-side-ava" onclick="openFriendProfile('${escapeJsSingle(v.author)}')">
+                ${escapeHtml(initials)}
                 <span class="friends-side-plus">+</span>
               </div>
-              <div class="action" onclick="toggleLike('${v.id}')">
-                <div class="icon ${v.liked ? 'liked' : ''}" id="like-icon-${v.id}">♥</div>
-                <span id="like-count-${v.id}">${v.likes}</span>
+              <div class="action" onclick="toggleLike('${escapeJsSingle(v.id)}')">
+                <div class="icon ${v.liked ? 'liked' : ''}" id="like-icon-${escapeAttr(v.id)}">♥</div>
+                <span id="like-count-${escapeAttr(v.id)}">${Number(v.likes) || 0}</span>
               </div>
-              <div class="action" onclick="openComments('${v.id}')">
+              <div class="action" onclick="openComments('${escapeJsSingle(v.id)}')">
                 <div class="icon">💬</div>
-                <span id="comm-count-${v.id}">${v.comments.length}</span>
+                <span id="comm-count-${escapeAttr(v.id)}">${(v.comments || []).length}</span>
               </div>
-              <div class="action" onclick="sharePost('${v.id}')">
+              <div class="action" onclick="sharePost('${escapeJsSingle(v.id)}')">
                 <div class="icon">↗</div>
                 <span>${currentLang === 'uk' ? 'Поділитися' : 'Поделиться'}</span>
               </div>
@@ -1516,7 +1587,7 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
       const listToShow = getFeedVideos();
       if (!listToShow || listToShow.length === 0) {
         const errHint = lastSupabaseVideosError
-          ? `<div style="font-size:12px; color:#ff6b86; max-width:300px;">База Supabase: ${lastSupabaseVideosError}</div>`
+          ? `<div style="font-size:12px; color:#ff6b86; max-width:300px;">База Supabase: ${escapeHtml(lastSupabaseVideosError)}</div>`
           : `<div style="font-size:12px; color:#8c8c9e; max-width:300px;">В таблице public.videos сейчас ${lastSupabaseRemoteCount} записей.</div>`;
         feed.innerHTML = `
           <div class="friends-empty-box">
@@ -1524,36 +1595,37 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
             <div style="font-size:15px; font-weight:700; color:#fff;">${feedMode === 'following' ? 'Нет видео от подписок' : 'Лента пока пуста'}</div>
             <div style="font-size:13px;">${feedMode === 'following' ? 'Подпишитесь на пользователей или переключитесь на общую ленту.' : 'Нажмите «+», чтобы опубликовать видео, или обновите ленту.'}</div>
             ${errHint}
-            <button class="follow-btn" onclick="fetchSupabaseVideos()">Обновить ленту</button>
+            <button type="button" class="follow-btn" onclick="fetchSupabaseVideos()">Обновить ленту</button>
           </div>
         `;
         return;
       }
 
       feed.innerHTML = listToShow.map(v => `
-        <div class="post" data-id="${v.id}">
+        <div class="post" data-id="${escapeAttr(v.id)}">
           ${v.videoUrl
-            ? `<video src="${buildFastVideoSrc(v.videoUrl)}" loop playsinline ${isMuted ? 'muted' : ''} preload="metadata"></video>`
-            : `<canvas id="canvas-${v.id}" width="430" height="800"></canvas>`
+            ? `<video src="${escapeAttr(buildFastVideoSrc(v.videoUrl))}" loop playsinline ${isMuted ? 'muted' : ''} preload="metadata"></video>`
+            : `<canvas id="canvas-${escapeAttr(v.id)}" width="430" height="800"></canvas>`
           }
-          <div class="loading-badge" id="loading-${v.id}">Буферизация...</div>
-          <div class="pause-badge" id="pause-${v.id}">▶</div>
+          <div class="loading-badge" id="loading-${escapeAttr(v.id)}">Буферизация...</div>
+          <div class="video-error-badge">Видео не загрузилось</div>
+          <div class="pause-badge" id="pause-${escapeAttr(v.id)}">▶</div>
           <div class="overlay">
-            <div class="author" style="pointer-events:auto; cursor:pointer; display:inline-block;" onclick="openFriendProfile('${v.author}')">${v.author}</div>
-            <div class="desc">${v.desc}</div>
+            <div class="author" style="pointer-events:auto; cursor:pointer; display:inline-block;" onclick="openFriendProfile('${escapeJsSingle(v.author)}')">${escapeHtml(v.author)}</div>
+            <div class="desc">${escapeHtml(v.desc)}</div>
           </div>
           <div class="sidebar">
-            <div class="action" onclick="toggleLike('${v.id}')">
-              <div class="icon ${v.liked ? 'liked' : ''}" id="like-icon-${v.id}">♥</div>
-              <span id="like-count-${v.id}">${v.likes}</span>
+            <div class="action" onclick="toggleLike('${escapeJsSingle(v.id)}')">
+              <div class="icon ${v.liked ? 'liked' : ''}" id="like-icon-${escapeAttr(v.id)}">♥</div>
+              <span id="like-count-${escapeAttr(v.id)}">${Number(v.likes) || 0}</span>
             </div>
-            <div class="action" onclick="openComments('${v.id}')">
+            <div class="action" onclick="openComments('${escapeJsSingle(v.id)}')">
               <div class="icon">💬</div>
-              <span id="comm-count-${v.id}">${v.comments.length}</span>
+              <span id="comm-count-${escapeAttr(v.id)}">${(v.comments || []).length}</span>
             </div>
-            <div class="action" onclick="sharePost('${v.id}')">
+            <div class="action" onclick="sharePost('${escapeJsSingle(v.id)}')">
               <div class="icon">↗</div>
-              <span>Подел.</span>
+              <span>${currentLang === 'uk' ? 'Поділ.' : 'Подел.'}</span>
             </div>
           </div>
         </div>
@@ -1579,7 +1651,12 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
           videoEl.addEventListener("loadeddata", hideLoader);
           videoEl.addEventListener("canplay", hideLoader);
           videoEl.addEventListener("playing", hideLoader);
-          videoEl.addEventListener("error", hideLoader);
+          videoEl.addEventListener("error", () => {
+            hideLoader();
+            attachVideoErrorHandler(videoEl, post);
+            showVideoError(post, 'Видео не загрузилось. Проверьте доступ к файлу или формат MP4.');
+          });
+          attachVideoErrorHandler(videoEl, post);
           videoEl.addEventListener("stalled", hideLoader);
           videoEl.addEventListener("waiting", () => {
             if (!videoEl.paused) {
@@ -1602,15 +1679,15 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
               if (videoEl) {
                 if (videoEl.paused) {
                   videoEl.muted = isMuted;
-                  videoEl.play();
-                  pauseBadge.style.display = "none";
+                  videoEl.play().catch(() => {});
+                  if (pauseBadge) pauseBadge.style.display = "none";
                 } else {
                   videoEl.pause();
-                  pauseBadge.style.display = "block";
+                  if (pauseBadge) pauseBadge.style.display = "block";
                 }
               } else if (canvasEl) {
                 animStates[id].playing = !animStates[id].playing;
-                pauseBadge.style.display = animStates[id].playing ? "none" : "block";
+                if (pauseBadge) pauseBadge.style.display = animStates[id].playing ? "none" : "block";
               }
             }, 260);
           }
@@ -1706,31 +1783,31 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
 
       if (displayVideos.length === 0) {
         const emptyText = activeProfileTab === 'liked'
-          ? 'Вы ещё не лайкнули ни одного видео'
-          : 'В этом разделе пока пусто';
-        grid.innerHTML = `<div class="empty-grid">${emptyText}</div>`;
+          ? (currentLang === 'uk' ? 'Ви ще не вподобали жодного відео' : 'Вы ещё не лайкнули ни одного видео')
+          : (currentLang === 'uk' ? 'У цьому розділі поки порожньо' : 'В этом разделе пока пусто');
+        grid.innerHTML = `<div class="empty-grid">${escapeHtml(emptyText)}</div>`;
       } else {
         grid.innerHTML = displayVideos.map(v => `
-          <div class="grid-item" onclick="openVideoFromProfile('${v.id}')">
+          <div class="grid-item" onclick="openVideoFromProfile('${escapeJsSingle(v.id)}')">
             ${v.videoUrl
-              ? `<video src="${v.videoUrl}" muted playsinline preload="metadata"></video>`
-              : `<div class="grid-thumb" style="background: linear-gradient(135deg, ${v.colors[0]}, ${v.colors[1]}, ${v.colors[2]}); display:flex; align-items:center; justify-content:center; padding:8px; text-align:center; font-size:11px; color:#fff; font-weight:600;">${v.desc.slice(0, 35)}</div>`
+              ? `<video src="${escapeAttr(buildFastVideoSrc(v.videoUrl))}" muted playsinline preload="metadata"></video>`
+              : `<div class="grid-thumb" style="background: linear-gradient(135deg, ${escapeAttr(v.colors[0])}, ${escapeAttr(v.colors[1])}, ${escapeAttr(v.colors[2])}); display:flex; align-items:center; justify-content:center; padding:8px; text-align:center; font-size:11px; color:#fff; font-weight:600;">${escapeHtml(String(v.desc || '').slice(0, 35))}</div>`
             }
             ${v.pinned && activeProfileTab === 'my' ? `<div class="pin-badge">Закріплено</div>` : ""}
-            <button type="button" title="Удалить видео" onclick="event.stopPropagation(); deleteVideo('${String(v.id).replace(/'/g, "\'")}');" style="position:absolute; top:6px; right:6px; z-index:4; width:26px; height:26px; border-radius:50%; border:none; background:rgba(0,0,0,0.65); color:#fff; font-size:13px; display:flex; align-items:center; justify-content:center; cursor:pointer;">🗑</button>
-            <div class="views-badge">▷ ${v.views || v.likes}</div>
+            <button type="button" title="Удалить видео" onclick="event.stopPropagation(); deleteVideo('${escapeJsSingle(v.id)}');" style="position:absolute; top:6px; right:6px; z-index:4; width:26px; height:26px; border-radius:50%; border:none; background:rgba(0,0,0,0.65); color:#fff; font-size:13px; display:flex; align-items:center; justify-content:center; cursor:pointer;">🗑</button>
+            <div class="views-badge">▷ ${Number(v.views || v.likes) || 0}</div>
           </div>
         `).join("");
       }
 
-      const totalLikes = myVideos.reduce((acc, v) => acc + (v.likes || 0), 0);
+      const totalLikes = myVideos.reduce((acc, v) => acc + (Number(v.likes) || 0), 0);
       document.getElementById("totalLikes").textContent = totalLikes;
     }
 
     function openVideoFromProfile(id) {
       switchTab('home');
       setTimeout(() => {
-        const target = document.querySelector(`.post[data-id="${id}"]`);
+        const target = document.querySelector(`.post[data-id="${CSS.escape(String(id))}"]`);
         if (target) target.scrollIntoView({ behavior: 'smooth' });
       }, 50);
     }
@@ -1756,13 +1833,11 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
       requestAnimationFrame(animateAll);
     }
 
-    let pendingBannerDataUrl = localStorage.getItem('tt_banner_img') || '';
-
     function applyBannerVisual() {
       const bannerEl = document.getElementById('profileBanner');
       if (!bannerEl) return;
-      if (pendingBannerDataUrl) {
-        bannerEl.style.backgroundImage = `linear-gradient(180deg, rgba(0,0,0,0.22), rgba(0,0,0,0.45)), url("${pendingBannerDataUrl}")`;
+      if (pendingBannerDataUrl && /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(pendingBannerDataUrl)) {
+        bannerEl.style.backgroundImage = `linear-gradient(180deg, rgba(0,0,0,0.22), rgba(0,0,0,0.45)), url("${pendingBannerDataUrl.replace(/"/g, '%22')}")`;
         bannerEl.style.backgroundSize = 'cover';
         bannerEl.style.backgroundPosition = 'center';
       }
@@ -1797,7 +1872,19 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
         followingModalTitle: "Подписки (на кого вы подписаны)",
         mutualModalTitle: "Подписчики (взаимные подписки)",
         emptyMutual: "Пока нет взаимных подписок.",
-        emptyFollowing: "Вы пока ни на кого не подписаны."
+        emptyFollowing: "Вы пока ни на кого не подписаны.",
+        inboxTitle: "Входящие",
+        inboxDesc: "Здесь появятся уведомления о новых подписках и реакциях.",
+        commentsTitle: "Комментарии",
+        commentPlaceholder: "Добавить комментарий...",
+        commentSend: "Отпр.",
+        uploadTitle: "Опубликовать видео",
+        uploadFileLabel: "Нажмите, чтобы выбрать видео (MP4/WebM)",
+        uploadAuthorLabel: "Автор",
+        uploadDescLabel: "Описание и хэштеги",
+        publishBtn: "Опубликовать",
+        editProfileTitle: "Редактирование профиля",
+        saveProfileBtn: "Сохранить изменения"
       },
       uk: {
         following: "Слідкування",
@@ -1823,7 +1910,19 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
         followingModalTitle: "Слідкування (на кого ви підписані)",
         mutualModalTitle: "Слідкувачі (взаємні підписки)",
         emptyMutual: "Поки немає взаємних підписок.",
-        emptyFollowing: "Ви поки ні на кого не підписані."
+        emptyFollowing: "Ви поки ні на кого не підписані.",
+        inboxTitle: "Вхідні",
+        inboxDesc: "Тут з'являться сповіщення про нові підписки та реакції.",
+        commentsTitle: "Коментарі",
+        commentPlaceholder: "Додати коментар...",
+        commentSend: "Надісл.",
+        uploadTitle: "Опублікувати відео",
+        uploadFileLabel: "Натисніть, щоб обрати відео (MP4/WebM)",
+        uploadAuthorLabel: "Автор",
+        uploadDescLabel: "Опис та хештеги",
+        publishBtn: "Опублікувати",
+        editProfileTitle: "Редагування профілю",
+        saveProfileBtn: "Зберегти зміни"
       }
     };
 
@@ -1847,6 +1946,20 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
       setText('settingsTitle', t('settings'));
       setText('resetPassBtn', t('resetPass'));
       setText('signOutBtn', t('signOut'));
+      setText('inboxTitle', t('inboxTitle'));
+      setText('inboxDesc', t('inboxDesc'));
+      setText('commentsModalTitle', t('commentsTitle'));
+      setText('commentSendBtn', t('commentSend'));
+      setText('uploadModalTitle', t('uploadTitle'));
+      setText('fileLabel', t('uploadFileLabel'));
+      setText('uploadAuthorLabel', t('uploadAuthorLabel'));
+      setText('uploadDescLabel', t('uploadDescLabel'));
+      setText('publishBtn', t('publishBtn'));
+      setText('editProfileTitle', t('editProfileTitle'));
+      setText('saveProfileBtn', t('saveProfileBtn'));
+
+      const cInp = document.getElementById('commentText');
+      if (cInp) cInp.placeholder = t('commentPlaceholder');
 
       const navLabels = document.querySelectorAll('.navbar .nav-btn span');
       if (navLabels.length >= 4) {
@@ -1862,8 +1975,9 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
         pills[1].textContent = t('settingsBtn');
       }
 
-      const closeLink = document.querySelector('.search-close-link');
-      if (closeLink) closeLink.textContent = t('close');
+      document.querySelectorAll('.search-close-link').forEach(btn => {
+        btn.textContent = t('close');
+      });
 
       const sInp = document.getElementById('searchInput');
       if (sInp) sInp.placeholder = t('searchPlaceholder');
@@ -1942,11 +2056,7 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
                 : (rawTarget.startsWith('@') ? rawTarget : '@' + rawTarget);
               followedHandles.add(canonicalHandle);
             }
-            if (
-              myId &&
-              row.follower_id !== myId &&
-              row.following_handle
-            ) {
+            if (myId && row.follower_id !== myId && row.following_handle) {
               const targetNorm = String(row.following_handle).trim().toLowerCase();
               const targetWithAt = targetNorm.startsWith('@') ? targetNorm : '@' + targetNorm;
               const matchesMe =
@@ -1982,9 +2092,8 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
     function getPeopleDirectory() {
       const myId = currentUser ? currentUser.id : null;
       const myHandle = (document.getElementById('displayHandle')?.textContent || '').trim().toLowerCase();
-      const map = new Map();
-
       const myEmailPrefix = currentUser && currentUser.email ? ('@' + currentUser.email.split('@')[0].toLowerCase()) : '';
+      const map = new Map();
 
       realProfilesCache.forEach(p => {
         if (myId && p.id === myId) return;
@@ -2081,23 +2190,26 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
 
       const items = allPeople.filter(p => targetSet.has(p.handle));
       if (items.length === 0) {
-        listEl.innerHTML = `<div style="text-align:center; color:#888; padding:24px 12px; font-size:13px;">${kind === 'mutual' ? t('emptyMutual') : t('emptyFollowing')}</div>`;
+        listEl.innerHTML = `<div style="text-align:center; color:#888; padding:24px 12px; font-size:13px;">${escapeHtml(kind === 'mutual' ? t('emptyMutual') : t('emptyFollowing'))}</div>`;
       } else {
         listEl.innerHTML = items.map(p => {
           const isSub = followedHandles.has(p.handle);
           const isMutual = followedHandles.has(p.handle) && followsMeHandles.has(p.handle);
+          const avaHtml = (p.avatarUrl && /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(p.avatarUrl))
+            ? `<img src="${escapeAttr(p.avatarUrl)}" style="width:100%;height:100%;object-fit:cover;">`
+            : escapeHtml(p.initials);
           return `
             <div class="person-card">
-              <div class="person-main" onclick="closeModal('socialModal'); openFriendProfile('${p.handle}');">
-                <div class="person-ava">${p.avatarUrl ? `<img src="${p.avatarUrl}" style="width:100%;height:100%;object-fit:cover;">` : p.initials}</div>
+              <div class="person-main" style="cursor:pointer;" onclick="closeModal('socialModal'); openFriendProfile('${escapeJsSingle(p.handle)}');">
+                <div class="person-ava">${avaHtml}</div>
                 <div style="min-width:0;">
-                  <div class="person-name">${p.name}${isMutual ? `<span class="mutual-tag">${t('mutual')}</span>` : ''}</div>
-                  <div class="person-handle">${p.handle}</div>
-                  <div class="person-sub">${p.role}</div>
+                  <div class="person-name">${escapeHtml(p.name)}${isMutual ? `<span class="mutual-tag">${escapeHtml(t('mutual'))}</span>` : ''}</div>
+                  <div class="person-handle">${escapeHtml(p.handle)}</div>
+                  <div class="person-sub">${escapeHtml(p.role)}</div>
                 </div>
               </div>
-              <button class="follow-btn ${isSub ? 'following' : ''}" onclick="toggleFollowUser('${p.handle}'); openSocialListModal('${kind}');">
-                ${isSub ? t('subscribed') : t('subscribe')}
+              <button type="button" class="follow-btn ${isSub ? 'following' : ''}" onclick="toggleFollowUser('${escapeJsSingle(p.handle)}'); openSocialListModal('${escapeJsSingle(kind)}');">
+                ${escapeHtml(isSub ? t('subscribed') : t('subscribe'))}
               </button>
             </div>
           `;
@@ -2127,18 +2239,21 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
       const renderCard = (p) => {
         const isSub = followedHandles.has(p.handle);
         const isMutual = followedHandles.has(p.handle) && followsMeHandles.has(p.handle);
+        const avaHtml = (p.avatarUrl && /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(p.avatarUrl))
+          ? `<img src="${escapeAttr(p.avatarUrl)}" style="width:100%;height:100%;object-fit:cover;">`
+          : escapeHtml(p.initials);
         return `
           <div class="person-card">
-            <div class="person-main" style="cursor:pointer;" onclick="openFriendProfile('${p.handle}')">
-              <div class="person-ava">${p.avatarUrl ? `<img src="${p.avatarUrl}" style="width:100%;height:100%;object-fit:cover;">` : p.initials}</div>
+            <div class="person-main" style="cursor:pointer;" onclick="openFriendProfile('${escapeJsSingle(p.handle)}')">
+              <div class="person-ava">${avaHtml}</div>
               <div style="min-width:0;">
-                <div class="person-name">${p.name}${isMutual ? `<span class="mutual-tag">${t('mutual')}</span>` : ''}</div>
-                <div class="person-handle">${p.handle}</div>
-                <div class="person-sub">${p.role}</div>
+                <div class="person-name">${escapeHtml(p.name)}${isMutual ? `<span class="mutual-tag">${escapeHtml(t('mutual'))}</span>` : ''}</div>
+                <div class="person-handle">${escapeHtml(p.handle)}</div>
+                <div class="person-sub">${escapeHtml(p.role)}</div>
               </div>
             </div>
-            <button class="follow-btn ${isSub ? 'following' : ''}" onclick="toggleFollowUser('${p.handle}')">
-              ${isSub ? t('subscribed') : t('subscribe')}
+            <button type="button" class="follow-btn ${isSub ? 'following' : ''}" onclick="toggleFollowUser('${escapeJsSingle(p.handle)}')">
+              ${escapeHtml(isSub ? t('subscribed') : t('subscribe'))}
             </button>
           </div>
         `;
@@ -2173,14 +2288,14 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
       };
 
       const userVideos = videos.filter(v => String(v.author || '').toLowerCase() === person.handle.toLowerCase());
-      const userLikes = userVideos.reduce((sum, v) => sum + (v.likes || 0), 0);
+      const userLikes = userVideos.reduce((sum, v) => sum + (Number(v.likes) || 0), 0);
       const isSub = followedHandles.has(person.handle);
 
       document.getElementById('fpName').textContent = person.name;
       document.getElementById('fpHandle').textContent = person.handle;
       const fpAva = document.getElementById('fpAvatar');
-      if (person.avatarUrl) {
-        fpAva.innerHTML = `<img src="${person.avatarUrl}" style="width:100%;height:100%;object-fit:cover;">`;
+      if (person.avatarUrl && /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(person.avatarUrl)) {
+        fpAva.innerHTML = `<img src="${escapeAttr(person.avatarUrl)}" style="width:100%;height:100%;object-fit:cover;">`;
       } else {
         fpAva.textContent = person.initials;
       }
@@ -2202,12 +2317,12 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
         gridEl.innerHTML = `<div class="empty-grid">${currentLang === 'uk' ? 'У користувача ще немає відео' : 'У пользователя пока нет видео'}</div>`;
       } else {
         gridEl.innerHTML = userVideos.map(v => `
-          <div class="grid-item" onclick="closeFriendProfile(); openVideoFromProfile('${v.id}')">
+          <div class="grid-item" onclick="closeFriendProfile(); openVideoFromProfile('${escapeJsSingle(v.id)}')">
             ${v.videoUrl
-              ? `<video src="${v.videoUrl}#t=0.1" muted playsinline preload="metadata" onloadeddata="try{if(this.currentTime<0.05)this.currentTime=0.1;}catch(e){}"></video>`
-              : `<div class="grid-thumb" style="background: linear-gradient(135deg, ${v.colors[0]}, ${v.colors[1]}, ${v.colors[2]}); display:flex; align-items:center; justify-content:center; padding:8px; text-align:center; font-size:11px; color:#fff; font-weight:600;">${v.desc.slice(0, 35)}</div>`
+              ? `<video src="${escapeAttr(buildFastVideoSrc(v.videoUrl))}" muted playsinline preload="metadata" onloadeddata="try{if(this.currentTime<0.05)this.currentTime=0.1;}catch(e){}"></video>`
+              : `<div class="grid-thumb" style="background: linear-gradient(135deg, ${escapeAttr(v.colors[0])}, ${escapeAttr(v.colors[1])}, ${escapeAttr(v.colors[2])}); display:flex; align-items:center; justify-content:center; padding:8px; text-align:center; font-size:11px; color:#fff; font-weight:600;">${escapeHtml(String(v.desc || '').slice(0, 35))}</div>`
             }
-            <div class="views-badge">▷ ${v.views || v.likes}</div>
+            <div class="views-badge">▷ ${Number(v.views || v.likes) || 0}</div>
           </div>
         `).join("");
       }
@@ -2270,41 +2385,43 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
 
       const peopleHtml = matchedPeople.map(p => {
         const isSub = followedHandles.has(p.handle);
+        const avaHtml = (p.avatarUrl && /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(p.avatarUrl))
+          ? `<img src="${escapeAttr(p.avatarUrl)}" style="width:100%;height:100%;object-fit:cover;">`
+          : escapeHtml(p.initials);
         return `
           <div class="person-card">
-            <div class="person-main" onclick="closeSearchModal(); openFriendProfile('${p.handle}');">
-              <div class="person-ava">${p.avatarUrl ? `<img src="${p.avatarUrl}" style="width:100%;height:100%;object-fit:cover;">` : p.initials}</div>
+            <div class="person-main" style="cursor:pointer;" onclick="closeSearchModal(); openFriendProfile('${escapeJsSingle(p.handle)}');">
+              <div class="person-ava">${avaHtml}</div>
               <div>
-                <div class="person-name">${p.name}</div>
-                <div class="person-handle">${p.handle}</div>
+                <div class="person-name">${escapeHtml(p.name)}</div>
+                <div class="person-handle">${escapeHtml(p.handle)}</div>
               </div>
             </div>
-            <button class="follow-btn ${isSub ? 'following' : ''}" onclick="toggleFollowUser('${p.handle}')">
-              ${isSub ? t('subscribed') : t('subscribe')}
+            <button type="button" class="follow-btn ${isSub ? 'following' : ''}" onclick="toggleFollowUser('${escapeJsSingle(p.handle)}')">
+              ${escapeHtml(isSub ? t('subscribed') : t('subscribe'))}
             </button>
           </div>
         `;
       }).join('');
 
       const videosHtml = matchedVideos.map(v => `
-        <div class="search-card" onclick="closeSearchModal(); openVideoFromProfile('${v.id}')">
+        <div class="search-card" onclick="closeSearchModal(); openVideoFromProfile('${escapeJsSingle(v.id)}')">
           <div>
-            <div class="search-card-author">${v.author}</div>
-            <div class="search-card-desc">${v.desc}</div>
-            <div class="search-card-meta">♥ ${v.likes} · 💬 ${(v.comments || []).length} · ▷ ${v.views || v.likes}</div>
+            <div class="search-card-author">${escapeHtml(v.author)}</div>
+            <div class="search-card-desc">${escapeHtml(v.desc)}</div>
+            <div class="search-card-meta">♥ ${Number(v.likes) || 0} · 💬 ${(v.comments || []).length} · ▷ ${Number(v.views || v.likes) || 0}</div>
           </div>
           <div style="font-size:18px; color:#aaa;">›</div>
         </div>
       `).join('');
 
       listEl.innerHTML = `
-        <div style="font-size:12px; font-weight:700; color:#9c9cb0; margin:2px 2px 4px;">Люди</div>
+        <div style="font-size:12px; font-weight:700; color:#9c9cb0; margin:2px 2px 4px;">${currentLang === 'uk' ? 'Люди' : 'Люди'}</div>
         ${peopleHtml || '<div style="color:#777; font-size:12px; padding:6px;">Пользователи не найдены</div>'}
-        <div style="font-size:12px; font-weight:700; color:#9c9cb0; margin:10px 2px 4px;">Видео</div>
+        <div style="font-size:12px; font-weight:700; color:#9c9cb0; margin:10px 2px 4px;">${currentLang === 'uk' ? 'Відео' : 'Видео'}</div>
         ${videosHtml || '<div style="color:#777; font-size:12px; padding:6px;">Видео не найдены</div>'}
       `;
     }
-
 
     function playActiveHomeVideo() {
       const feed = document.getElementById("feed");
@@ -2436,11 +2553,21 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
       }
     }
 
+    let pendingDeleteId = null;
     async function deleteVideo(id) {
       const targetId = String(id);
       const item = videos.find(v => String(v.id) === targetId);
       if (!item) return;
-      if (!confirm('Удалить это видео?')) return;
+
+      if (pendingDeleteId !== targetId) {
+        pendingDeleteId = targetId;
+        showToast(currentLang === 'uk' ? 'Натисніть 🗑 ще раз для видалення' : 'Нажмите 🗑 ещё раз для удаления');
+        setTimeout(() => {
+          if (pendingDeleteId === targetId) pendingDeleteId = null;
+        }, 3500);
+        return;
+      }
+      pendingDeleteId = null;
 
       videos = videos.filter(v => String(v.id) !== targetId);
 
@@ -2463,18 +2590,22 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
           if (item.isRemote && isNumericDbId) {
             await supabaseClient.from('videos').delete().eq('id', Number(item.id));
           }
-          if (item.videoUrl && item.videoUrl.includes('/storage/v1/object/public/videos/')) {
+          let filePath = item.storagePath || '';
+          if (!filePath && item.videoUrl && item.videoUrl.includes('/storage/v1/object/public/videos/')) {
             const parts = item.videoUrl.split('/storage/v1/object/public/videos/');
             if (parts[1]) {
-              const filePath = decodeURIComponent(parts[1].split('?')[0]);
-              await supabaseClient.storage.from('videos').remove([filePath]);
+              filePath = decodeURIComponent(parts[1].split('?')[0]);
             }
+          }
+          if (filePath) {
+            await supabaseClient.storage.from('videos').remove([filePath]);
           }
         } catch (err) {
           console.warn('Delete remote warning:', err);
         }
       }
 
+      showToast(currentLang === 'uk' ? 'Відео видалено' : 'Видео удалено');
       renderFeed();
       renderProfileGrid();
       renderSearchResults();
@@ -2522,13 +2653,13 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
     function renderCommentsList(item) {
       const list = document.getElementById("commentsList");
       if (!item || !item.comments.length) {
-        list.innerHTML = "<div style='color:#777'>Пока нет комментариев. Будьте первым!</div>";
+        list.innerHTML = `<div style='color:#777'>${currentLang === 'uk' ? 'Поки немає коментарів. Будьте першим!' : 'Пока нет комментариев. Будьте первым!'}</div>`;
         return;
       }
       list.innerHTML = item.comments.map(c => {
         const author = typeof c === 'string' ? '@user' : c.author;
         const text = typeof c === 'string' ? c : c.text;
-        return `<div class="comment-item"><div class="comment-meta"><b>${author}</b></div><div>${text}</div></div>`;
+        return `<div class="comment-item"><div class="comment-meta"><b>${escapeHtml(author)}</b></div><div>${escapeHtml(text)}</div></div>`;
       }).join("");
       list.scrollTop = list.scrollHeight;
     }
@@ -2559,11 +2690,11 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
     }
 
     function sharePost(id) {
-      const url = `${window.location.origin}${window.location.pathname}#video-${id}`;
+      const url = `${window.location.origin}${window.location.pathname}#video-${encodeURIComponent(String(id))}`;
       if (navigator.clipboard) {
         navigator.clipboard.writeText(url).catch(() => {});
       }
-      alert('Ссылка скопирована!');
+      showToast(currentLang === 'uk' ? 'Посилання скопійовано' : 'Ссылка скопирована');
     }
 
     function openUpload() {
@@ -2577,7 +2708,7 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
 
     function handleFileSelect(input) {
       if (input.files && input.files[0]) {
-        document.getElementById("fileLabel").textContent = "Выбрано: " + input.files[0].name;
+        document.getElementById("fileLabel").textContent = (currentLang === 'uk' ? "Обрано: " : "Выбрано: ") + input.files[0].name;
       }
     }
 
@@ -2596,22 +2727,37 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
       }
 
       const file = fileInput.files[0];
+      const lowerName = (file.name || '').toLowerCase();
+      const isMov = lowerName.endsWith('.mov') || lowerName.endsWith('.m4v') || (file.type || '').includes('quicktime');
+      if (isMov) {
+        statusEl.style.color = "#fe2c55";
+        statusEl.textContent = "Формат .mov не поддерживается — выберите MP4 (H.264) или WebM.";
+        btn.disabled = false;
+        return;
+      }
+      if (file.type && !/^(video\/(mp4|webm|ogg))$/.test(file.type)) {
+        statusEl.style.color = "#ff9a44";
+        statusEl.textContent = "Внимание: формат " + file.type + " может не играть в браузере. Лучше MP4 (H.264).";
+      }
       btn.disabled = true;
       statusEl.style.color = "#25f4ee";
       statusEl.textContent = "Загрузка видео...";
 
       let finalVideoUrl = URL.createObjectURL(file);
+      let uploadedStoragePath = '';
       let insertedId = Date.now();
       let isRemote = false;
 
       if (supabaseClient) {
         try {
-          const fileName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9.]/g, '_')}`;
+          const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+          const fileName = `${Date.now()}_${safeName}`;
           const { error: uploadError } = await supabaseClient.storage
             .from('videos')
             .upload(fileName, file, { cacheControl: '3600', upsert: false });
 
           if (!uploadError) {
+            uploadedStoragePath = fileName;
             const { data: pubUrl } = supabaseClient.storage.from('videos').getPublicUrl(fileName);
             if (pubUrl && pubUrl.publicUrl) {
               finalVideoUrl = pubUrl.publicUrl;
@@ -2622,6 +2768,7 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
                   author,
                   description: desc,
                   video_url: finalVideoUrl,
+                  storage_path: uploadedStoragePath,
                   likes: 0,
                   views: 1
                 }])
@@ -2631,9 +2778,12 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
                 const retryRes = await supabaseClient
                   .from('videos')
                   .insert([{
+                    user_id: currentUser ? currentUser.id : null,
                     author,
                     description: desc,
-                    video_url: finalVideoUrl
+                    video_url: finalVideoUrl,
+                    likes: 0,
+                    views: 1
                   }])
                   .select();
                 if (!retryRes.error) {
@@ -2649,23 +2799,13 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
                 statusEl.textContent = "Успешно сохранено в Supabase!";
               } else {
                 statusEl.style.color = "#ff9a44";
-                if (dbErr && (String(dbErr.message || "").includes("public.videos") || String(dbErr.message || "").includes("videos"))) {
-                  statusEl.textContent = "Видео загружено в Storage и добавлено в ленту! Для синхронизации в БД выполните SQL из Настроек.";
-                } else {
-                  statusEl.textContent = "Файл загружен, но ошибка БД: " + (dbErr ? dbErr.message : "неизвестно");
-                }
+                statusEl.textContent = "Файл загружен в Storage, но запись в БД не создана: " + (dbErr ? dbErr.message : "проверьте SQL в Настройках");
               }
             }
           } else {
             const errMsg = uploadError.message || "доступ запрещён";
             statusEl.style.color = "#fe2c55";
-            if (errMsg.toLowerCase().includes("bucket not found")) {
-              statusEl.textContent = "Нет бакета 'videos' в Supabase (добавлено локально)";
-            } else if (errMsg.toLowerCase().includes("row-level security") || errMsg.toLowerCase().includes("violates row-level security")) {
-              statusEl.textContent = "Нет прав RLS на Storage 'videos' (добавлено локально)";
-            } else {
-              statusEl.textContent = "Storage: " + errMsg + " (добавлено локально)";
-            }
+            statusEl.textContent = "Storage: " + errMsg + ". Видео показано временно (blob:).";
           }
         } catch (err) {
           console.warn("Supabase upload fallback:", err);
@@ -2682,6 +2822,7 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
         author,
         desc,
         videoUrl: finalVideoUrl,
+        storagePath: uploadedStoragePath,
         colors: ["#000", "#fe2c55", "#25f4ee"],
         likes: 0,
         views: 1,
@@ -2689,6 +2830,7 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
         liked: false,
         isRemote,
         isUserUploaded: true,
+        isBlob: !String(finalVideoUrl).startsWith('http'),
         userId: currentUser ? currentUser.id : null,
         comments: []
       };
@@ -2711,7 +2853,7 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
       setTimeout(() => {
         btn.disabled = false;
         fileInput.value = "";
-        document.getElementById("fileLabel").textContent = "Нажмите, чтобы выбрать видео (MP4/WebM)";
+        document.getElementById("fileLabel").textContent = t('uploadFileLabel');
         document.getElementById("uploadDesc").value = "";
         closeModal("uploadModal");
         switchTab("home");
@@ -2790,7 +2932,6 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
       }
     }
 
-
     document.addEventListener('DOMContentLoaded', () => {
       ['authEmail', 'authPassword', 'authHandle'].forEach(id => {
         const el = document.getElementById(id);
@@ -2805,7 +2946,6 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
       });
     });
     initAuthGuard();
-
   </script>
 </body>
 </html>
