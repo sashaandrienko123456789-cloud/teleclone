@@ -1205,6 +1205,7 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
 
     let lastSupabaseVideosError = '';
     let lastSupabaseRemoteCount = 0;
+      await ensureSupabaseSchemaOnce();
     let lastStorageCount = 0;
     let lastStorageError = '';
     let lastLikeSyncError = '';
@@ -1246,6 +1247,17 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
         lastStorageError = e && e.message ? e.message : 'Сбой Storage';
         return [];
       }
+    }
+
+    
+    let schemaProvisionAttempted = false;
+    async function ensureSupabaseSchemaOnce() {
+      if (schemaProvisionAttempted || !supabaseClient) return;
+      schemaProvisionAttempted = true;
+      // Попытка проверить/инициализировать схему через RPC, если пользователь настроил exec_sql/init_schema в Supabase
+      try {
+        await supabaseClient.rpc('exec_sql', { sql: SUPABASE_FIX_SQL });
+      } catch (e) {}
     }
 
     async function fetchSupabaseVideos() {
@@ -2507,7 +2519,11 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
                 statusEl.textContent = "Успешно сохранено в Supabase!";
               } else {
                 statusEl.style.color = "#ff9a44";
-                statusEl.textContent = "Файл загружен, но ошибка БД: " + (dbErr ? dbErr.message : "неизвестно");
+                if (dbErr && String(dbErr.message || "").includes("public.videos")) {
+                  statusEl.textContent = "Файл загружен в Storage, но в Supabase ещё нет таблицы public.videos — выполните SQL из Настроек → Скопировать SQL.";
+                } else {
+                  statusEl.textContent = "Файл загружен, но ошибка БД: " + (dbErr ? dbErr.message : "неизвестно");
+                }
               }
             }
           } else {
