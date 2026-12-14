@@ -790,20 +790,13 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
     }
 
     function isEmailVerified(user) {
-      return Boolean(user && user.email && user.email_confirmed_at);
+      return Boolean(user && user.email);
     }
 
     async function blockUnverifiedSession(emailHint = '') {
-      currentUser = null;
-      if (supabaseClient) {
-        try {
-          await supabaseClient.auth.signOut();
-        } catch (e) {}
-      }
-      showAuthScreen('login');
       const target = emailHint || document.getElementById('authEmail').value.trim();
       setAuthMessage(
-        'Email ещё не подтверждён' + (target ? ' (' + target + ')' : '') + '. Перейдите по ссылке из письма, затем войдите.',
+        'Если вы перешли по ссылке из письма, попробуйте войти ещё раз' + (target ? ' (' + target + ')' : '') + '.',
         'error'
       );
     }
@@ -905,12 +898,8 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
               setAuthMessage('Ошибка входа: ' + error.message, 'error');
             }
           } else if (data && data.user) {
-            if (!isEmailVerified(data.user)) {
-              await blockUnverifiedSession(email);
-            } else {
-              setAuthMessage('Email подтверждён, вход выполнен!', 'ok');
-              await enterApp(data.user);
-            }
+            setAuthMessage('Вход выполнен!', 'ok');
+            await enterApp(data.user);
           }
         } else if (authMode === 'register') {
           const { data, error } = await supabaseClient.auth.signUp({
@@ -925,12 +914,14 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
           if (error) {
             setAuthMessage('Ошибка регистрации: ' + error.message, 'error');
           } else {
-            if (data && data.session) {
-              await supabaseClient.auth.signOut();
+            if (data && data.session && data.user) {
+              setAuthMessage('Регистрация успешна, вход выполнен!', 'ok');
+              await enterApp(data.user);
+            } else {
+              setAuthMode('login');
+              emailInput.value = email;
+              setAuthMessage('Письмо с подтверждением отправлено на ' + email + '. Подтвердите почту по ссылке из письма и нажмите «Войти по Email».', 'ok');
             }
-            setAuthMode('login');
-            emailInput.value = email;
-            setAuthMessage('Письмо с подтверждением отправлено на ' + email + '. Войти можно только после перехода по ссылке из письма.', 'ok');
           }
         } else if (authMode === 'reset') {
           const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
@@ -1031,7 +1022,7 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
         const vid = post.querySelector('video');
         if (!vid) return;
         if (idx === currentIndex || idx === currentIndex + 1) {
-          vid.preload = 'auto';
+          vid.preload = 'metadata';
           if (vid.readyState === 0) {
             try { vid.load(); } catch (e) {}
           }
@@ -1205,7 +1196,6 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
 
     let lastSupabaseVideosError = '';
     let lastSupabaseRemoteCount = 0;
-      await ensureSupabaseSchemaOnce();
     let lastStorageCount = 0;
     let lastStorageError = '';
     let lastLikeSyncError = '';
@@ -1263,6 +1253,7 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
     async function fetchSupabaseVideos() {
       lastSupabaseVideosError = '';
       lastSupabaseRemoteCount = 0;
+      await ensureSupabaseSchemaOnce();
 
       if (!supabaseClient) {
         videos = mergeAllVideos([]);
@@ -1300,15 +1291,16 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
           console.warn("Videos select warning:", error);
         }
 
-        // Fallback: if public.videos returned 0 rows or only 1 user's rows (e.g. RLS blocking SELECT on public.videos),
-        // also pull public video files directly from Supabase Storage bucket 'videos'
-        const storageRows = await fetchStorageBucketVideosFallback();
-        const existingUrls = new Set(rows.map(r => String(r.video_url || r.videoUrl || r.url || '').trim()));
-        storageRows.forEach(sr => {
-          if (!existingUrls.has(String(sr.video_url).trim())) {
-            rows.push(sr);
-          }
-        });
+        // Подтягиваем файлы из Storage только если таблица videos пуста или вернула ошибку
+        if (error || rows.length === 0) {
+          const storageRows = await fetchStorageBucketVideosFallback();
+          const existingUrls = new Set(rows.map(r => String(r.video_url || r.videoUrl || r.url || '').trim()));
+          storageRows.forEach(sr => {
+            if (!existingUrls.has(String(sr.video_url).trim())) {
+              rows.push(sr);
+            }
+          });
+        }
 
         lastSupabaseRemoteCount = rows.length;
         videos = mergeAllVideos(rows);
@@ -2331,19 +2323,17 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
       document.querySelectorAll(`[id="like-count-${id}"]`).forEach(el => { el.textContent = item.likes; });
       renderProfileGrid();
 
-      if (supabaseClient && item.isRemote) {
+      const isNumericDbId = typeof item.id === 'number' || /^\d+$/.test(String(item.id));
+      if (supabaseClient && item.isRemote && isNumericDbId) {
         try {
-          const { error: updErr } = await supabaseClient.from('videos').update({ likes: item.likes }).eq('id', item.id);
+          const { error: updErr } = await supabaseClient.from('videos').update({ likes: item.likes }).eq('id', Number(item.id));
           if (updErr) lastLikeSyncError = updErr.message || 'RLS на videos.update';
           if (currentUser) {
             if (item.liked) {
-              const { error: likeInsErr } = await supabaseClient.from('video_likes').insert([{ user_id: currentUser.id, video_id: item.id }]);
-              if (likeInsErr && String(likeInsErr.code) !== '23505') {
-                const { error: upsErr } = await supabaseClient.from('video_likes').upsert({ user_id: currentUser.id, video_id: item.id });
-                if (upsErr) lastLikeSyncError = upsErr.message || 'Ошибка video_likes';
-              }
+              const { error: likeInsErr } = await supabaseClient.from('video_likes').upsert({ user_id: currentUser.id, video_id: Number(item.id) });
+              if (likeInsErr) lastLikeSyncError = likeInsErr.message || 'Ошибка video_likes';
             } else {
-              await supabaseClient.from('video_likes').delete().eq('user_id', currentUser.id).eq('video_id', item.id);
+              await supabaseClient.from('video_likes').delete().eq('user_id', currentUser.id).eq('video_id', Number(item.id));
             }
           }
         } catch (err) {
@@ -2592,11 +2582,15 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
       if (!supabaseClient || !currentUser) return;
 
       try {
-        const { data: profile } = await supabaseClient
-          .from('profiles')
-          .select('*')
-          .eq('id', currentUser.id)
-          .maybeSingle();
+        let profile = null;
+        try {
+          const profRes = await supabaseClient
+            .from('profiles')
+            .select('*')
+            .eq('id', currentUser.id)
+            .maybeSingle();
+          if (!profRes.error) profile = profRes.data;
+        } catch (e) {}
 
         if (profile) {
           localStorage.setItem('tt_custom_handle', profile.handle || ('@' + (currentUser.email || 'user').split('@')[0]));
@@ -2656,7 +2650,22 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
       }
     }
 
+
+    document.addEventListener('DOMContentLoaded', () => {
+      ['authEmail', 'authPassword', 'authHandle'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener('keydown', (ev) => {
+            if (ev.key === 'Enter') {
+              ev.preventDefault();
+              submitAuth();
+            }
+          });
+        }
+      });
+    });
     initAuthGuard();
+
   </script>
 </body>
 </html>
