@@ -846,12 +846,11 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
 
       applyUserProfile(user);
       document.getElementById('authScreen').classList.add('hidden');
-      document.getElementById('mainApp').style.visibility = 'visible';
+      const mainAppEl = document.getElementById('mainApp');
 
       if (!appInitialized) {
         appInitialized = true;
         applyLanguageTexts();
-        // Instantly show cached/local videos without waiting on network
         videos = mergeAllVideos([]);
         if (videos.length > 0) {
           renderFeed();
@@ -865,6 +864,9 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
         requestAnimationFrame(animateAll);
       }
 
+      mainAppEl.style.visibility = 'visible';
+      setTimeout(() => playActiveHomeVideo(), 80);
+
       if (isEnteringApp && lastEnteredUserId === user.id) {
         return;
       }
@@ -877,6 +879,7 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
           withTimeout(syncUserDatabaseState(), 8000),
           withTimeout(loadRealSocialData(), 8000)
         ]);
+        setTimeout(() => playActiveHomeVideo(), 80);
       } finally {
         isEnteringApp = false;
       }
@@ -1530,7 +1533,7 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
       feed.innerHTML = listToShow.map(v => `
         <div class="post" data-id="${v.id}">
           ${v.videoUrl
-            ? `<video src="${buildFastVideoSrc(v.videoUrl)}" loop playsinline ${isMuted ? 'muted' : ''} preload="none"></video>`
+            ? `<video src="${buildFastVideoSrc(v.videoUrl)}" loop playsinline ${isMuted ? 'muted' : ''} preload="metadata"></video>`
             : `<canvas id="canvas-${v.id}" width="430" height="800"></canvas>`
           }
           <div class="loading-badge" id="loading-${v.id}">Буферизация...</div>
@@ -2301,6 +2304,54 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
       `;
     }
 
+
+    function playActiveHomeVideo() {
+      const feed = document.getElementById("feed");
+      const homeView = document.getElementById("view-home");
+      if (!feed || !homeView || !homeView.classList.contains("active")) return;
+      const posts = [...feed.querySelectorAll(".post")];
+      if (!posts.length) return;
+
+      const feedRect = feed.getBoundingClientRect();
+      let activePost = posts[0];
+      let bestOverlap = -1;
+
+      posts.forEach(p => {
+        const r = p.getBoundingClientRect();
+        const overlap = Math.max(0, Math.min(r.bottom, feedRect.bottom) - Math.max(r.top, feedRect.top));
+        if (overlap > bestOverlap) {
+          bestOverlap = overlap;
+          activePost = p;
+        }
+      });
+
+      posts.forEach(p => {
+        const v = p.querySelector("video");
+        if (!v) return;
+        if (p === activePost) {
+          v.preload = "auto";
+          v.muted = isMuted;
+          if (v.readyState === 0) {
+            try { v.load(); } catch (e) {}
+          }
+          const pr = v.play();
+          if (pr && typeof pr.then === "function") {
+            pr.then(() => {
+              p.classList.remove("is-loading");
+            }).catch(() => {
+              isMuted = true;
+              v.muted = true;
+              const sBtn = document.getElementById("globalSoundBtn");
+              if (sBtn) sBtn.textContent = "🔇";
+              v.play().then(() => p.classList.remove("is-loading")).catch(() => {});
+            });
+          }
+        } else {
+          v.pause();
+        }
+      });
+    }
+
     function switchTab(tab) {
       document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
       document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
@@ -2318,6 +2369,9 @@ create policy "Auth upload storage videos" on storage.objects for insert with ch
         document.querySelectorAll("video").forEach(v => v.pause());
       } else {
         navbar.classList.remove("light");
+      }
+      if (tab === "home") {
+        setTimeout(() => playActiveHomeVideo(), 60);
       }
       if (tab === "friends") {
         loadRealSocialData();
