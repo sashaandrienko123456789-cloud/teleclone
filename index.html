@@ -2187,15 +2187,21 @@
               if (!dbErr && insertedRows && insertedRows[0]) {
                 insertedId = insertedRows[0].id;
                 isRemote = true;
+                statusEl.style.color = "#25f4ee";
+                statusEl.textContent = "Успешно сохранено в Supabase!";
+              } else {
+                statusEl.style.color = "#ff9a44";
+                statusEl.textContent = "Файл загружен, но ошибка БД: " + (dbErr ? dbErr.message : "неизвестно");
               }
-              statusEl.textContent = "Успешно сохранено в Supabase!";
             }
           } else {
-            statusEl.textContent = "Опубликовано локально (ошибка Storage)";
+            statusEl.style.color = "#fe2c55";
+            statusEl.textContent = "Ошибка Storage: " + (uploadError.message || "доступ запрещён");
           }
         } catch (err) {
           console.warn("Supabase upload fallback:", err);
-          statusEl.textContent = "Опубликовано локально";
+          statusEl.style.color = "#fe2c55";
+          statusEl.textContent = "Сбой загрузки: " + (err && err.message ? err.message : "ошибка сети");
         }
       }
 
