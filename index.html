@@ -852,6 +852,12 @@
     }
 
     async function signOutEmail() {
+      ['tt_custom_handle', 'tt_custom_name', 'tt_custom_status', 'tt_profile_bio', 'tt_custom_avatar_text', 'tt_avatar_img', 'tt_banner_img', 'tt_followed_handles', 'tt_liked_ids'].forEach(k => localStorage.removeItem(k));
+      followedHandles.clear();
+      followsMeHandles.clear();
+      savedLikedIds.clear();
+      pendingAvatarDataUrl = '';
+      pendingBannerDataUrl = '';
       if (supabaseClient) {
         try {
           await supabaseClient.auth.signOut();
@@ -1491,20 +1497,39 @@
 
           const myId = currentUser ? currentUser.id : null;
           const myHandle = (document.getElementById('displayHandle')?.textContent || '').trim().toLowerCase();
+          const myEmailPrefix = currentUser && currentUser.email ? ('@' + currentUser.email.split('@')[0].toLowerCase()) : '';
 
           followsData.forEach(row => {
             if (myId && row.follower_id === myId && row.following_handle) {
-              followedHandles.add(row.following_handle);
+              const rawTarget = String(row.following_handle).trim();
+              const matchedProf = realProfilesCache.find(p =>
+                String(p.handle || '').trim().toLowerCase() === rawTarget.toLowerCase() ||
+                (p.email && ('@' + p.email.split('@')[0].toLowerCase()) === rawTarget.toLowerCase())
+              );
+              const canonicalHandle = matchedProf && matchedProf.handle
+                ? matchedProf.handle
+                : (rawTarget.startsWith('@') ? rawTarget : '@' + rawTarget);
+              followedHandles.add(canonicalHandle);
             }
             if (
               myId &&
               row.follower_id !== myId &&
-              myHandle &&
-              String(row.following_handle || '').trim().toLowerCase() === myHandle
+              row.following_handle
             ) {
-              const senderProfile = realProfilesCache.find(p => p.id === row.follower_id);
-              if (senderProfile && senderProfile.handle) {
-                followsMeHandles.add(senderProfile.handle);
+              const targetNorm = String(row.following_handle).trim().toLowerCase();
+              const targetWithAt = targetNorm.startsWith('@') ? targetNorm : '@' + targetNorm;
+              const matchesMe =
+                (myHandle && (targetNorm === myHandle || targetWithAt === myHandle)) ||
+                (myEmailPrefix && (targetNorm === myEmailPrefix || targetWithAt === myEmailPrefix));
+
+              if (matchesMe) {
+                const senderProfile = realProfilesCache.find(p => p.id === row.follower_id);
+                if (senderProfile) {
+                  const senderHandle = senderProfile.handle || (senderProfile.email ? '@' + senderProfile.email.split('@')[0] : '@' + String(row.follower_id).slice(0, 6));
+                  followsMeHandles.add(senderHandle);
+                } else {
+                  followsMeHandles.add('@user_' + String(row.follower_id).slice(0, 6));
+                }
               }
             }
           });
@@ -1528,12 +1553,15 @@
       const myHandle = (document.getElementById('displayHandle')?.textContent || '').trim().toLowerCase();
       const map = new Map();
 
+      const myEmailPrefix = currentUser && currentUser.email ? ('@' + currentUser.email.split('@')[0].toLowerCase()) : '';
+
       realProfilesCache.forEach(p => {
         if (myId && p.id === myId) return;
         const rawHandle = (p.handle || (p.email ? '@' + p.email.split('@')[0] : '')).trim();
         if (!rawHandle) return;
         const handle = rawHandle.startsWith('@') ? rawHandle : '@' + rawHandle;
         if (myHandle && handle.toLowerCase() === myHandle) return;
+        if (myEmailPrefix && handle.toLowerCase() === myEmailPrefix) return;
 
         const name = (p.display_name || handle.replace(/^@/, '')).trim() || 'Пользователь';
         const initials = (p.avatar_text || name.slice(0, 2).toUpperCase() || 'US').slice(0, 4);
@@ -2107,9 +2135,9 @@
           .maybeSingle();
 
         if (profile) {
-          if (profile.handle) localStorage.setItem('tt_custom_handle', profile.handle);
-          if (profile.display_name) localStorage.setItem('tt_custom_name', profile.display_name);
-          if (profile.status_text) localStorage.setItem('tt_custom_status', profile.status_text);
+          localStorage.setItem('tt_custom_handle', profile.handle || ('@' + (currentUser.email || 'user').split('@')[0]));
+          localStorage.setItem('tt_custom_name', profile.display_name || (currentUser.email || 'User').split('@')[0]);
+          localStorage.setItem('tt_custom_status', profile.status_text || 'Що в тебе на думці...');
           if (profile.bio) {
             localStorage.setItem('tt_profile_bio', profile.bio);
             document.getElementById('profileBio').textContent = profile.bio;
