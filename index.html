@@ -1442,14 +1442,13 @@
           return;
         }
         if (!card.querySelector(".video-err-banner")) {
-          const codeHint = mediaErr?.code === 4 ? "Формат/кодек видео не поддерживается браузером (нужен MP4 H.264 + AAC)."
-            : mediaErr?.code === 2 ? "Ошибка сети при загрузке файла."
-            : mediaErr?.code === 3 ? "Ошибка декодирования видеопотока."
-            : "Проверьте доступность ссылки или формат файла (лучше MP4 H.264).";
+          const isPageLink = /^https?:\/\/(www\.|vm\.|m\.)?(tiktok\.com|youtube\.com|youtu\.be|instagram\.com|vk\.com)/i.test(rawVideoUrl);
           const errDiv = document.createElement("div");
           errDiv.className = "video-err-banner";
-          errDiv.style.cssText = "position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0c0c0e;color:#ccc;font-size:13px;gap:8px;z-index:8;padding:20px;text-align:center;";
-          errDiv.innerHTML = `<div>⚠️ Видео не удалось воспроизвести в этом формате или по ссылке</div><div style="font-size:11.5px;color:#999;max-width:290px;line-height:1.35;">${escapeHtml(codeHint)}</div><div style="display:flex;gap:8px;margin-top:4px;"><button onclick="retryVideoCard(this)" style="background:#2a2a2e;color:#fff;border:1px solid #444;padding:6px 12px;border-radius:8px;cursor:pointer;">Повторить</button>${rawVideoUrl ? `<a href="${escapeHtml(rawVideoUrl)}" target="_blank" rel="noopener" style="background:#1c1c20;color:#25f4ee;border:1px solid #2b4c4e;padding:6px 12px;border-radius:8px;text-decoration:none;font-size:12.5px;">Открыть файл</a>` : ""}</div>`;
+          errDiv.style.cssText = "position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(180deg,#121216 0%,#09090b 100%);color:#e5e5ea;font-size:13px;gap:10px;z-index:8;padding:22px;text-align:center;";
+          errDiv.innerHTML = isPageLink
+            ? `<div style="font-size:28px;">🔗</div><div style="font-weight:700;">Ссылка на страницу ролика</div><div style="font-size:12px;color:#a0a0ab;max-width:280px;line-height:1.4;">Встроенный плеер проигрывает прямые видеофайлы, а ссылку на страницу можно открыть напрямую.</div><div style="display:flex;gap:8px;margin-top:4px;">${rawVideoUrl ? `<a href="${escapeHtml(rawVideoUrl)}" target="_blank" rel="noopener" style="background:#fe2c55;color:#fff;padding:8px 14px;border-radius:8px;text-decoration:none;font-size:12.5px;font-weight:700;">Открыть ролик</a>` : ""}<button onclick="retryVideoCard(this)" style="background:#2a2a2e;color:#fff;border:1px solid #444;padding:8px 12px;border-radius:8px;cursor:pointer;font-size:12.5px;">Повторить</button></div>`
+            : `<div style="font-size:26px;">🎬</div><div style="font-weight:700;">Формат или поток загружается иначе</div><div style="font-size:12px;color:#a0a0ab;max-width:280px;line-height:1.4;">Можно повторить запуск или открыть источник напрямую.</div><div style="display:flex;gap:8px;margin-top:4px;"><button onclick="retryVideoCard(this)" style="background:#2a2a2e;color:#fff;border:1px solid #444;padding:8px 12px;border-radius:8px;cursor:pointer;font-size:12.5px;">Повторить</button>${rawVideoUrl ? `<a href="${escapeHtml(rawVideoUrl)}" target="_blank" rel="noopener" style="background:#1c1c20;color:#25f4ee;border:1px solid #2b4c4e;padding:8px 12px;border-radius:8px;text-decoration:none;font-size:12.5px;">Открыть источник</a>` : ""}</div>`;
           card.appendChild(errDiv);
         }
       });
@@ -1924,12 +1923,12 @@
     };
 
     if (!probe.canDecode) {
-      summaryEl.style.color = "#ff6b86";
-      summaryEl.textContent = `❌ Ошибка файла: ${probe.errorReason}`;
-      hintEl.textContent = "Этот файл не сможет воспроизвестись в ленте (вероятно HEVC/H.265, MKV или битый поток). Пересохраните его в MP4 (H.264 + AAC) в редакторе телефона и выберите снова.";
-      optionRow.style.display = "none";
+      summaryEl.style.color = "#face15";
+      summaryEl.textContent = `⚠️ Нестандартный файл/размер (${formatBytesMb(file.size)})`;
+      hintEl.textContent = "Браузер не прочитал превью напрямую (возможно MKV, AVI, MOV/HEVC или крупный файл) — публикация разрешена, можно загрузить как есть или включить сжатие.";
+      optionRow.style.display = recorderMime ? "flex" : "none";
       forceCheck.checked = false;
-      btn.disabled = true;
+      btn.disabled = false;
       return;
     }
 
@@ -2155,9 +2154,7 @@
     const file = fileInput.files?.[0];
     if (!file) return alert("Выберите видео!");
 
-    if (selectedVideoAnalysis && !selectedVideoAnalysis.probe?.canDecode) {
-      return alert("Этот файл не поддерживается браузером. Выберите другой файл или пересохраните его в MP4 (H.264).");
-    }
+    // Allow publishing any selected format and file size without blocking
 
     const shouldTranscode = Boolean(document.getElementById("forceTranscodeCheck")?.checked);
     const progWrap = document.getElementById("transcodeProgressWrap");
@@ -2171,7 +2168,8 @@
     try {
       let uploadPayloadBlob = file;
       let ext = (file.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "") || "mp4";
-      let contentType = file.type || (ext === "mp4" ? "video/mp4" : "application/octet-stream");
+      const mimeByExt = { mp4: "video/mp4", mov: "video/quicktime", webm: "video/webm", mkv: "video/x-matroska", avi: "video/x-msvideo", m4v: "video/x-m4v", "3gp": "video/3gpp", ogv: "video/ogg" };
+      let contentType = file.type || mimeByExt[ext] || "video/mp4";
 
       if (shouldTranscode) {
         try {
