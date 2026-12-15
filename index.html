@@ -117,6 +117,327 @@
   .profile-screen .grid-del-btn { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 4px; background: rgba(0,0,0,0.65); color: #fff; border: none; font-size: 11px; cursor: pointer; z-index: 5; }
   .profile-screen .grid-empty { grid-column: 1 / -1; text-align: center; color: #737580; padding: 40px 20px; font-size: 13.5px; background: #ffffff; }
 
+  /* Поиск видео и людей на главной в стиле TikTok */
+  .home-top-bar {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    z-index: 22;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    pointer-events: none;
+  }
+  .home-top-bar > * { pointer-events: auto; }
+  .home-search-trigger {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: rgba(18, 18, 22, 0.62);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 16px;
+    flex-shrink: 0;
+    transition: transform 0.15s ease, background 0.15s ease;
+  }
+  .home-search-trigger:active { transform: scale(0.94); }
+  .home-center-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    flex: 1;
+    min-width: 0;
+  }
+  .home-active-filter-pill {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    background: rgba(254, 44, 85, 0.9);
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+  }
+  .home-active-filter-pill.visible { display: inline-flex; }
+  .home-sound-slot { width: 88px; display: flex; justify-content: flex-end; flex-shrink: 0; }
+  .home-top-bar .sound-badge { position: static; }
+
+  .tt-search-overlay {
+    position: absolute;
+    inset: 0;
+    background: #ffffff;
+    color: #161823;
+    z-index: 65;
+    display: none;
+    flex-direction: column;
+  }
+  .tt-search-overlay.open { display: flex; }
+  .tt-search-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-bottom: 1px solid #ececef;
+    background: #ffffff;
+  }
+  .tt-search-back {
+    background: none;
+    border: none;
+    color: #161823;
+    width: 32px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .tt-search-input-wrap {
+    flex: 1;
+    height: 38px;
+    background: #f1f1f3;
+    border-radius: 19px;
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    gap: 8px;
+  }
+  .tt-search-input-wrap input {
+    flex: 1;
+    background: none;
+    border: none;
+    color: #161823;
+    font-size: 14px;
+    outline: none;
+    min-width: 0;
+  }
+  .tt-search-clear-btn {
+    background: #c7c9d1;
+    color: #fff;
+    border: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    font-size: 11px;
+    line-height: 1;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .tt-search-clear-btn.visible { display: flex; }
+  .tt-search-submit {
+    background: none;
+    border: none;
+    color: #fe2c55;
+    font-size: 14.5px;
+    font-weight: 700;
+    padding: 0 6px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .tt-search-tabs {
+    display: flex;
+    border-bottom: 1px solid #ececef;
+    background: #ffffff;
+  }
+  .tt-search-tab {
+    flex: 1;
+    height: 42px;
+    background: none;
+    border: none;
+    color: #737580;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    position: relative;
+  }
+  .tt-search-tab.active { color: #161823; }
+  .tt-search-tab.active::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 48px;
+    height: 2.5px;
+    background: #161823;
+    border-radius: 2px;
+  }
+
+  .tt-search-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    background: #ffffff;
+  }
+  .tt-search-section-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #737580;
+    margin-bottom: 8px;
+  }
+  .tt-search-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .tt-search-chip {
+    background: #f4f4f6;
+    color: #161823;
+    border: none;
+    border-radius: 16px;
+    padding: 6px 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tt-search-chip:hover { background: #e8e8ec; }
+
+  .tt-video-results-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .tt-video-result-card {
+    background: #f8f8fa;
+    border-radius: 10px;
+    overflow: hidden;
+    cursor: pointer;
+    border: 1px solid #ececef;
+    display: flex;
+    flex-direction: column;
+  }
+  .tt-video-result-thumb {
+    position: relative;
+    aspect-ratio: 3 / 4;
+    background: #000;
+    overflow: hidden;
+  }
+  .tt-video-result-thumb video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+  }
+  .tt-video-result-likes {
+    position: absolute;
+    bottom: 6px;
+    left: 8px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #fff;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+  }
+  .tt-video-result-meta {
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .tt-video-result-caption {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #161823;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    line-height: 1.3;
+  }
+  .tt-video-result-author {
+    font-size: 11.5px;
+    color: #737580;
+    font-weight: 500;
+  }
+
+  .tt-people-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .tt-person-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px;
+    border-radius: 12px;
+    background: #f8f8fa;
+    border: 1px solid #ececef;
+  }
+  .tt-person-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+    cursor: pointer;
+  }
+  .tt-person-avatar {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: #161823;
+    color: #fff;
+    font-size: 18px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .tt-person-info { min-width: 0; flex: 1; }
+  .tt-person-handle {
+    font-size: 14px;
+    font-weight: 700;
+    color: #161823;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tt-person-sub {
+    font-size: 12px;
+    color: #737580;
+    margin-top: 2px;
+  }
+  .tt-person-follow-btn {
+    height: 32px;
+    padding: 0 14px;
+    border-radius: 6px;
+    border: none;
+    background: #fe2c55;
+    color: #fff;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .tt-person-follow-btn.following {
+    background: #e6e6ea;
+    color: #161823;
+  }
+  .tt-search-empty {
+    text-align: center;
+    color: #737580;
+    padding: 36px 16px;
+    font-size: 13.5px;
+    line-height: 1.45;
+  }
+
   /* ПОЛНОЭКРАННЫЙ ПЛЕЕР ПРОФИЛЯ */
   .profile-player-overlay {
     position: absolute;
@@ -263,8 +584,41 @@
 
   <!-- 1. ГЛАВНАЯ -->
   <div class="screen active" id="homeScreen">
-    <div class="top-feed-title">Рекомендации</div>
+    <div class="home-top-bar">
+      <button class="home-search-trigger" id="homeSearchBtn" onclick="openHomeSearch('', 'videos')" title="Поиск видео и людей" aria-label="Поиск">
+        🔍
+      </button>
+      <div class="home-center-stack">
+        <div class="top-feed-title" style="position:static; transform:none;">Рекомендации</div>
+        <div class="home-active-filter-pill" id="homeFilterPill" onclick="resetHomeFeedFilter()"></div>
+      </div>
+      <div class="home-sound-slot" id="homeSoundSlot"></div>
+    </div>
     <div class="feed" id="feed"></div>
+  </div>
+
+  <!-- ЭКРАН ПОИСКА ВИДЕО И ЛЮДЕЙ НА ГЛАВНОЙ -->
+  <div class="tt-search-overlay" id="homeSearchOverlay">
+    <div class="tt-search-header">
+      <button class="tt-search-back" onclick="closeHomeSearch()" aria-label="Назад">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+      <div class="tt-search-input-wrap">
+        <span style="font-size:14px; opacity:0.7;">🔍</span>
+        <input type="text" id="homeSearchInput" placeholder="Поиск видео или людей (@ник)..." oninput="onHomeSearchInput()" onkeydown="if(event.key==='Enter') runHomeSearch()">
+        <button class="tt-search-clear-btn" id="homeSearchClearBtn" onclick="clearHomeSearch()">✕</button>
+      </div>
+      <button class="tt-search-submit" onclick="runHomeSearch()">Поиск</button>
+    </div>
+
+    <div class="tt-search-tabs">
+      <button class="tt-search-tab active" id="searchTabVideos" onclick="switchSearchTab('videos')">Видео</button>
+      <button class="tt-search-tab" id="searchTabPeople" onclick="switchSearchTab('people')">Люди</button>
+    </div>
+
+    <div class="tt-search-body" id="homeSearchBody"></div>
   </div>
 
   <!-- 2. ДРУЗЬЯ -->
@@ -560,10 +914,26 @@
 
   function updateSoundButtonVisibility() {
     const btn = document.getElementById("soundToggle");
-    const isPlayerOpen = document.getElementById("profilePlayerOverlay").classList.contains("open");
-    if (activeScreen === "home" || activeScreen === "friends" || isPlayerOpen) {
+    const homeSlot = document.getElementById("homeSoundSlot");
+    const appContainer = document.querySelector(".app-container");
+    const isSearchOpen = document.getElementById("homeSearchOverlay")?.classList.contains("open");
+    const isPlayerOpen = document.getElementById("profilePlayerOverlay")?.classList.contains("open");
+
+    if (isSearchOpen) {
+      btn.style.display = "none";
+      return;
+    }
+
+    if (activeScreen === "home" && !isPlayerOpen && homeSlot) {
+      if (btn.parentElement !== homeSlot) homeSlot.appendChild(btn);
+      btn.style.display = "block";
+      btn.style.top = "";
+      btn.style.right = "";
+    } else if (activeScreen === "friends" || isPlayerOpen) {
+      if (btn.parentElement !== appContainer) appContainer.appendChild(btn);
       btn.style.display = "block";
       btn.style.top = isPlayerOpen ? "62px" : "16px";
+      btn.style.right = "16px";
     } else {
       btn.style.display = "none";
     }
@@ -589,6 +959,7 @@
     renderFeedList("feed", allVideosCache, "В облаке пока нет видео. Нажмите + чтобы загрузить!");
     if (activeScreen === "friends") renderFriendsFeed();
     if (activeScreen === "profile" && currentUser) renderProfileScreen();
+    if (document.getElementById("homeSearchOverlay")?.classList.contains("open")) renderSearchResults();
   }
 
   function renderFriendsFeed() {
@@ -870,15 +1241,9 @@
   }
 
   function searchFromPlayer() {
-    const q = document.getElementById("playerSearchInput").value.trim().toLowerCase();
+    const q = document.getElementById("playerSearchInput").value.trim();
     closeProfilePlayer();
-    switchScreen("home");
-    if (!q) return renderFeedList("feed", allVideosCache, "В облаке пока нет видео");
-    const filtered = allVideosCache.filter(v =>
-      (v.caption || "").toLowerCase().includes(q) ||
-      (v.author || "").toLowerCase().includes(q)
-    );
-    renderFeedList("feed", filtered, `По запросу «${escapeHtml(q)}» ничего не найдено`);
+    applyFeedFilter(q, "");
   }
 
   function toggleVideoPrivacy() {
@@ -961,8 +1326,303 @@
   function closeModal(id) { document.getElementById(id).classList.remove("open"); }
   function escapeHtml(s) { return String(s).replace(/[&<>'"]/g, t => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[t])); }
 
+  /* ПОИСК ВИДЕО И ЛЮДЕЙ НА ГЛАВНОЙ */
+  let searchActiveTab = "videos";
+  let activeFeedQuery = "";
+  let activeFeedAuthorFilter = "";
+
+  function openHomeSearch(initialQuery = "", tab = "videos") {
+    searchActiveTab = tab;
+    document.querySelectorAll("video").forEach(v => v.pause());
+    const overlay = document.getElementById("homeSearchOverlay");
+    overlay.classList.add("open");
+    document.getElementById("soundToggle").style.display = "none";
+
+    const inp = document.getElementById("homeSearchInput");
+    inp.value = initialQuery;
+    syncSearchTabButtons();
+    syncSearchClearButton();
+    renderSearchResults();
+    setTimeout(() => inp.focus(), 60);
+  }
+
+  function closeHomeSearch() {
+    const overlay = document.getElementById("homeSearchOverlay");
+    overlay.classList.remove("open");
+    updateSoundButtonVisibility();
+    if (activeScreen === "home") playVisibleVideoIn("feed");
+    if (activeScreen === "friends") playVisibleVideoIn("friendsFeed");
+  }
+
+  function syncSearchTabButtons() {
+    document.getElementById("searchTabVideos").classList.toggle("active", searchActiveTab === "videos");
+    document.getElementById("searchTabPeople").classList.toggle("active", searchActiveTab === "people");
+  }
+
+  function syncSearchClearButton() {
+    const q = document.getElementById("homeSearchInput").value.trim();
+    document.getElementById("homeSearchClearBtn").classList.toggle("visible", q.length > 0);
+  }
+
+  function switchSearchTab(tab) {
+    searchActiveTab = tab;
+    syncSearchTabButtons();
+    renderSearchResults();
+  }
+
+  function onHomeSearchInput() {
+    syncSearchClearButton();
+    renderSearchResults();
+  }
+
+  function clearHomeSearch() {
+    const inp = document.getElementById("homeSearchInput");
+    inp.value = "";
+    activeFeedQuery = "";
+    activeFeedAuthorFilter = "";
+    syncSearchClearButton();
+    updateHomeFilterPill();
+    renderFeedList("feed", allVideosCache, "В облаке пока нет видео. Нажмите + чтобы загрузить!");
+    renderSearchResults();
+    inp.focus();
+  }
+
+  function runHomeSearch() {
+    const q = document.getElementById("homeSearchInput").value.trim();
+    if (searchActiveTab === "videos") {
+      applyFeedFilter(q, "");
+    } else {
+      renderSearchResults();
+    }
+  }
+
+  function applyFeedFilter(queryText = "", authorHandle = "") {
+    activeFeedQuery = queryText.trim();
+    activeFeedAuthorFilter = authorHandle.trim();
+    closeHomeSearch();
+    switchScreen("home");
+
+    const qLower = activeFeedQuery.toLowerCase();
+    const filtered = allVideosCache.filter(v => {
+      const matchAuthor = !activeFeedAuthorFilter || (v.author || "") === activeFeedAuthorFilter;
+      const matchText = !qLower ||
+        (v.caption || "").toLowerCase().includes(qLower) ||
+        (v.author || "").toLowerCase().includes(qLower);
+      return matchAuthor && matchText;
+    });
+
+    updateHomeFilterPill();
+    const label = activeFeedAuthorFilter || `«${escapeHtml(activeFeedQuery)}»`;
+    renderFeedList("feed", filtered, `По запросу ${label} видео не найдено`);
+    playVisibleVideoIn("feed");
+  }
+
+  function resetHomeFeedFilter() {
+    activeFeedQuery = "";
+    activeFeedAuthorFilter = "";
+    document.getElementById("homeSearchInput").value = "";
+    syncSearchClearButton();
+    updateHomeFilterPill();
+    renderFeedList("feed", allVideosCache, "В облаке пока нет видео. Нажмите + чтобы загрузить!");
+    playVisibleVideoIn("feed");
+  }
+
+  function updateHomeFilterPill() {
+    const pill = document.getElementById("homeFilterPill");
+    if (!pill) return;
+    if (activeFeedAuthorFilter) {
+      pill.textContent = `Автор: ${activeFeedAuthorFilter} ✕`;
+      pill.classList.add("visible");
+    } else if (activeFeedQuery) {
+      pill.textContent = `Поиск: ${activeFeedQuery} ✕`;
+      pill.classList.add("visible");
+    } else {
+      pill.textContent = "";
+      pill.classList.remove("visible");
+    }
+  }
+
+  function getKnownPeople(queryLower = "") {
+    const map = new Map();
+    if (currentUser && userProfile.handle) {
+      map.set(userProfile.handle, {
+        handle: userProfile.handle,
+        name: userProfile.name || userProfile.handle.replace(/^@/, ""),
+        videoCount: 0,
+        likesSum: 0,
+        isMe: true
+      });
+    }
+    allVideosCache.forEach(v => {
+      const h = v.author || "@user";
+      if (!map.has(h)) {
+        map.set(h, {
+          handle: h,
+          name: h.replace(/^@/, ""),
+          videoCount: 0,
+          likesSum: 0,
+          isMe: currentUser ? isOwnVideo(v) : false
+        });
+      }
+      const entry = map.get(h);
+      entry.videoCount += 1;
+      entry.likesSum += (v.likes || 0);
+    });
+    followingAuthors.forEach(h => {
+      if (!map.has(h)) {
+        map.set(h, {
+          handle: h,
+          name: h.replace(/^@/, ""),
+          videoCount: 0,
+          likesSum: 0,
+          isMe: false
+        });
+      }
+    });
+
+    let list = Array.from(map.values());
+    if (queryLower) {
+      list = list.filter(p =>
+        p.handle.toLowerCase().includes(queryLower) ||
+        p.name.toLowerCase().includes(queryLower)
+      );
+    }
+    return list.sort((a, b) => b.videoCount - a.videoCount || a.handle.localeCompare(b.handle));
+  }
+
+  function renderSearchResults() {
+    const body = document.getElementById("homeSearchBody");
+    const q = document.getElementById("homeSearchInput").value.trim();
+    const qLower = q.toLowerCase();
+
+    const suggestions = Array.from(new Set([
+      ...allVideosCache.map(v => v.author).filter(Boolean),
+      "#рек", "#тренды", "#влог", "#музыка"
+    ])).slice(0, 6);
+
+    const chipsHtml = suggestions.length
+      ? `<div class="tt-search-section-title">Популярное</div>
+         <div class="tt-search-chips">
+           ${suggestions.map(s => `<button class="tt-search-chip" onclick="applySuggestionChip('${escapeHtml(s)}')">${escapeHtml(s)}</button>`).join("")}
+         </div>`
+      : "";
+
+    if (searchActiveTab === "videos") {
+      const matches = qLower
+        ? allVideosCache.filter(v =>
+            (v.caption || "").toLowerCase().includes(qLower) ||
+            (v.author || "").toLowerCase().includes(qLower)
+          )
+        : allVideosCache;
+
+      if (!matches.length) {
+        body.innerHTML = `${chipsHtml}<div class="tt-search-empty">Видео по запросу «${escapeHtml(q)}» не найдено.<br>Попробуйте переключиться на вкладку <b>Люди</b>.</div>`;
+        return;
+      }
+
+      body.innerHTML = `${chipsHtml}
+        <div class="tt-search-section-title">${q ? `Найдено видео: ${matches.length}` : `Все видео (${matches.length})`}</div>
+        <div class="tt-video-results-grid">
+          ${matches.map(v => `
+            <div class="tt-video-result-card" onclick="openSearchedVideoInFeed('${escapeHtml(String(v.id))}')">
+              <div class="tt-video-result-thumb">
+                <video src="${escapeHtml(v.video_url)}#t=0.1" muted playsinline preload="metadata"></video>
+                <div class="tt-video-result-likes">♥ ${v.likes || 0}</div>
+              </div>
+              <div class="tt-video-result-meta">
+                <div class="tt-video-result-caption">${escapeHtml(v.caption || "Без описания")}</div>
+                <div class="tt-video-result-author">${escapeHtml(v.author || "@user")}</div>
+              </div>
+            </div>
+          `).join("")}
+        </div>`;
+    } else {
+      const people = getKnownPeople(qLower);
+      if (!people.length) {
+        body.innerHTML = `${chipsHtml}<div class="tt-search-empty">Пользователи с ником «${escapeHtml(q)}» не найдены.</div>`;
+        return;
+      }
+
+      body.innerHTML = `${chipsHtml}
+        <div class="tt-search-section-title">Найдено людей: ${people.length}</div>
+        <div class="tt-people-list">
+          ${people.map(p => {
+            const isSub = followingAuthors.includes(p.handle);
+            const initial = escapeHtml(p.handle.replace(/^@/, "").charAt(0).toUpperCase() || "U");
+            return `
+              <div class="tt-person-row">
+                <div class="tt-person-left" onclick="filterVideosByPerson('${escapeHtml(p.handle)}')">
+                  <div class="tt-person-avatar">${initial}</div>
+                  <div class="tt-person-info">
+                    <div class="tt-person-handle">${escapeHtml(p.handle)}</div>
+                    <div class="tt-person-sub">${p.videoCount} видео · ${p.likesSum} лайков</div>
+                  </div>
+                </div>
+                <button class="tt-person-follow-btn ${isSub ? 'following' : ''}" onclick="toggleFollowFromSearch('${escapeHtml(p.handle)}', this)">
+                  ${isSub ? 'Друзья ✓' : '+ Добавить'}
+                </button>
+              </div>`;
+          }).join("")}
+        </div>`;
+    }
+  }
+
+  function applySuggestionChip(text) {
+    const inp = document.getElementById("homeSearchInput");
+    inp.value = text;
+    syncSearchClearButton();
+    if (text.startsWith("@")) {
+      searchActiveTab = "people";
+      syncSearchTabButtons();
+    } else {
+      searchActiveTab = "videos";
+      syncSearchTabButtons();
+    }
+    renderSearchResults();
+  }
+
+  function openSearchedVideoInFeed(videoId) {
+    activeFeedQuery = "";
+    activeFeedAuthorFilter = "";
+    updateHomeFilterPill();
+    closeHomeSearch();
+    switchScreen("home");
+    renderFeedList("feed", allVideosCache, "В облаке пока нет видео. Нажмите + чтобы загрузить!");
+    const feed = document.getElementById("feed");
+    const targetCard = Array.from(feed.children).find(el => String(el.dataset.videoId) === String(videoId));
+    if (targetCard) {
+      targetCard.scrollIntoView({ behavior: "instant" });
+      const v = targetCard.querySelector("video");
+      if (v) {
+        v.muted = isGlobalMuted;
+        v.play().catch(() => {});
+      }
+    }
+  }
+
+  function filterVideosByPerson(handle) {
+    applyFeedFilter("", handle);
+  }
+
+  function toggleFollowFromSearch(author, btn) {
+    const idx = followingAuthors.indexOf(author);
+    const nowFollowing = idx < 0;
+    if (nowFollowing) {
+      followingAuthors.push(author);
+      addNotification("👥", `Вы добавили в друзья ${author}`);
+    } else {
+      followingAuthors.splice(idx, 1);
+    }
+    localStorage.setItem("tt_following_authors", JSON.stringify(followingAuthors));
+    document.getElementById("statFollowing").textContent = followingAuthors.length || 809;
+    btn.classList.toggle("following", nowFollowing);
+    btn.textContent = nowFollowing ? "Друзья ✓" : "+ Добавить";
+    if (activeScreen === "friends") renderFriendsFeed();
+  }
+
   initAuth();
   loadVideosFromCloud();
+  updateSoundButtonVisibility();
 </script>
 </body>
 </html>
