@@ -1322,9 +1322,211 @@
     }
   }
 
+  function buildVideoCardElement(video, idx, isProfileMode = false) {
+    const author = normalizeAuthorHandle(video.author);
+    if (video.avatar_url) saveAuthorAvatar(author, video.avatar_url);
+
+    const card = document.createElement("div");
+    card.className = "video-card";
+    card.dataset.videoId = video.id;
+    card.dataset.videoIdx = String(idx);
+    card.dataset.author = author;
+    card.dataset.isActive = "0";
+
+    const v = document.createElement("video");
+    const rawVideoUrl = String(video.video_url || "").trim();
+    v.muted = isGlobalMuted;
+    v.loop = true;
+    v.playsInline = true;
+    v.setAttribute("playsinline", "");
+    v.setAttribute("webkit-playsinline", "");
+    v.dataset.src = rawVideoUrl;
+    v.dataset.userPaused = "0";
+    v.preload = "none";
+
+    const resumeIfActive = () => {
+      const banner = card.querySelector(".video-err-banner");
+      if (banner) banner.remove();
+      if (card.dataset.isActive === "1" && v.paused && v.dataset.userPaused !== "1") {
+        attemptPlayVideo(v, card);
+      }
+    };
+
+    v.addEventListener("loadeddata", resumeIfActive);
+    v.addEventListener("canplay", resumeIfActive);
+    v.addEventListener("playing", () => {
+      card.classList.remove("paused");
+      const banner = card.querySelector(".video-err-banner");
+      if (banner) banner.remove();
+    });
+
+    v.addEventListener("error", () => {
+      if (!v.getAttribute("src")) return;
+      const mediaErr = v.error;
+      if (mediaErr && mediaErr.code === 1) return;
+
+      if (!card.querySelector(".video-err-banner")) {
+        const isPageLink = /^https?:\/\/(www\.|vm\.|m\.)?(tiktok\.com|youtube\.com|youtu\.be|instagram\.com|vk\.com)/i.test(rawVideoUrl);
+        const errDiv = document.createElement("div");
+        errDiv.className = "video-err-banner";
+        errDiv.style.cssText = "position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(180deg,#121216 0%,#09090b 100%);color:#e5e5ea;font-size:13px;gap:10px;z-index:8;padding:22px;text-align:center;";
+        errDiv.innerHTML = isPageLink
+          ? `<div style="font-size:28px;">🔗</div><div style="font-weight:700;">Ссылка на страницу ролика</div><div style="font-size:12px;color:#a0a0ab;max-width:280px;line-height:1.4;">Встроенный плеер проигрывает прямые видеофайлы, а ссылку на страницу можно открыть напрямую.</div><div style="display:flex;gap:8px;margin-top:4px;">${rawVideoUrl ? `<a href="${escapeHtml(rawVideoUrl)}" target="_blank" rel="noopener" style="background:#fe2c55;color:#fff;padding:8px 14px;border-radius:8px;text-decoration:none;font-size:12.5px;font-weight:700;">Открыть ролик</a>` : ""}<button onclick="retryVideoCard(this)" style="background:#2a2a2e;color:#fff;border:1px solid #444;padding:8px 12px;border-radius:8px;cursor:pointer;font-size:12.5px;">Повторить</button></div>`
+          : `<div style="font-size:26px;">🎬</div><div style="font-weight:700;">Формат или поток загружается иначе</div><div style="font-size:12px;color:#a0a0ab;max-width:280px;line-height:1.4;">Можно повторить запуск или открыть источник напрямую.</div><div style="display:flex;gap:8px;margin-top:4px;"><button onclick="retryVideoCard(this)" style="background:#2a2a2e;color:#fff;border:1px solid #444;padding:8px 12px;border-radius:8px;cursor:pointer;font-size:12.5px;">Повторить</button>${rawVideoUrl ? `<a href="${escapeHtml(rawVideoUrl)}" target="_blank" rel="noopener" style="background:#1c1c20;color:#25f4ee;border:1px solid #2b4c4e;padding:8px 12px;border-radius:8px;text-decoration:none;font-size:12.5px;">Открыть источник</a>` : ""}</div>`;
+        card.appendChild(errDiv);
+      }
+    });
+
+    v.onclick = () => {
+      if (v.paused) {
+        v.dataset.userPaused = "0";
+        if (!v.getAttribute("src") && v.dataset.src) {
+          v.src = v.dataset.src;
+          v.load();
+        }
+        v.muted = isGlobalMuted;
+        v.play().then(() => card.classList.remove("paused")).catch(() => {
+          v.muted = true;
+          v.play().then(() => card.classList.remove("paused")).catch(() => {});
+        });
+      } else {
+        v.dataset.userPaused = "1";
+        v.pause();
+        card.classList.add("paused");
+      }
+    };
+
+    const playIcon = document.createElement("div");
+    playIcon.className = "play-icon";
+    playIcon.textContent = "▶";
+
+    const isFollowing = followingAuthors.includes(author);
+    const isLiked = likedIds.includes(video.id);
+    const isBookmarked = bookmarkedIds.includes(video.id);
+    const commentsCount = normalizeCommentsArray(video.comments).length;
+    const dateStr = video.created_at ? new Date(video.created_at).toLocaleDateString("ru-RU") : "";
+    const safeId = escapeHtml(String(video.id));
+    const avatarHtml = renderAvatarInnerHtml(author, video);
+
+    const info = document.createElement("div");
+    info.className = "video-info";
+    info.innerHTML = `<div class="author">${escapeHtml(author)} ${dateStr ? `<span style="font-weight:400;font-size:12.5px;opacity:0.85;">· ${dateStr}</span>` : ""}</div><div class="caption">${escapeHtml(video.caption || "")}</div>`;
+
+    const side = document.createElement("div");
+    side.className = "sidebar";
+    side.innerHTML = `
+      <div class="avatar-follow-wrap">
+        <div class="sidebar-avatar" onclick="filterVideosByPerson('${escapeHtml(author)}')">${avatarHtml}</div>
+        ${!isProfileMode ? `<button class="follow-plus-btn ${isFollowing ? 'following' : ''}" data-author="${escapeHtml(author)}" onclick="toggleFollowAuthor(this.dataset.author, event)">${isFollowing ? '✓' : '+'}</button>` : ''}
+      </div>
+      <button class="action-btn ${isLiked ? 'liked' : ''}" onclick="toggleLike('${safeId}', this)">
+        <div class="icon-circle">♥</div><span>${video.likes || 0}</span>
+      </button>
+      <button class="action-btn" onclick="openComments('${safeId}')">
+        <div class="icon-circle">💬</div><span>${commentsCount}</span>
+      </button>
+      <button class="action-btn ${isBookmarked ? 'bookmarked' : ''}" onclick="toggleBookmark('${safeId}', this)">
+        <div class="icon-circle">🔖</div><span>${isBookmarked ? '1' : '0'}</span>
+      </button>
+      <button class="action-btn" onclick="shareVideo()">
+        <div class="icon-circle">•••</div>
+      </button>
+    `;
+
+    card.appendChild(v);
+    card.appendChild(playIcon);
+    card.appendChild(info);
+    card.appendChild(side);
+    return card;
+  }
+
+  function releaseCardMedia(card) {
+    if (!card) return;
+    card.dataset.isActive = "0";
+    const v = card.querySelector("video");
+    if (v) {
+      try {
+        v.pause();
+        v.preload = "none";
+        v.removeAttribute("src");
+        v.load();
+      } catch (_e) {}
+    }
+  }
+
+  function syncWindowAroundIndex(feedEl, centerIdx, isProfileMode = false) {
+    const list = feedEl._itemsList || [];
+    const total = list.length;
+    if (!total) return;
+
+    const minKeep = Math.max(0, centerIdx - 2);
+    const maxKeep = Math.min(total - 1, centerIdx + 2);
+
+    // Release any mounted card outside [minKeep, maxKeep]
+    Array.from(feedEl.querySelectorAll(".video-card")).forEach(existing => {
+      const idx = Number(existing.dataset.videoIdx);
+      if (idx < minKeep || idx > maxKeep) {
+        releaseCardMedia(existing);
+        const slot = feedEl.querySelector(`.feed-slot[data-slot-idx="${idx}"]`);
+        if (slot) {
+          slot.innerHTML = "";
+        } else {
+          existing.remove();
+        }
+      }
+    });
+
+    // Mount cards inside [minKeep, maxKeep]
+    for (let idx = minKeep; idx <= maxKeep; idx++) {
+      const slot = feedEl.querySelector(`.feed-slot[data-slot-idx="${idx}"]`);
+      if (!slot) continue;
+      let card = slot.querySelector(".video-card");
+      if (!card) {
+        card = buildVideoCardElement(list[idx], idx, isProfileMode);
+        slot.appendChild(card);
+      }
+
+      const dist = Math.abs(idx - centerIdx);
+      const isCurrent = idx === centerIdx;
+      const v = card.querySelector("video");
+      card.dataset.isActive = isCurrent ? "1" : "0";
+
+      if (!v) continue;
+      const wantedSrc = v.dataset.src || "";
+
+      if (isCurrent) {
+        v.preload = "auto";
+        if (wantedSrc && v.getAttribute("src") !== wantedSrc) {
+          v.src = wantedSrc;
+          v.load();
+        }
+        if (isProfileMode) {
+          const vidObj = list[idx];
+          const views = (vidObj?.likes || 0) * 12 + 16;
+          document.getElementById("playerViewsCount").textContent = `Просмотры: ${views}`;
+        }
+        attemptPlayVideo(v, card);
+      } else {
+        if (!v.paused) {
+          try { v.pause(); } catch (_e) {}
+        }
+        if (dist === 1) {
+          v.preload = "auto";
+          if (wantedSrc && v.getAttribute("src") !== wantedSrc) {
+            v.src = wantedSrc;
+          }
+        } else {
+          v.preload = "metadata";
+          if (wantedSrc && v.getAttribute("src") !== wantedSrc) {
+            v.src = wantedSrc;
+          }
+        }
+      }
+    }
+  }
+
   function renderFeedList(containerId, list, emptyHtml, isProfileMode = false) {
     const feed = document.getElementById(containerId);
-    // Cleanly release existing video decoders before replacing DOM
     feed.querySelectorAll("video").forEach(oldV => {
       try {
         oldV.pause();
@@ -1333,147 +1535,23 @@
       } catch (_e) {}
     });
     feed.innerHTML = "";
-    if (list.length === 0) { feed.innerHTML = `<div class="empty-state">${emptyHtml}</div>`; return; }
+    feed._itemsList = Array.isArray(list) ? list : [];
 
-    list.forEach((video, idx) => {
-      const author = normalizeAuthorHandle(video.author);
-      if (video.avatar_url) saveAuthorAvatar(author, video.avatar_url);
+    if (!feed._itemsList.length) {
+      feed.innerHTML = `<div class="empty-state">${emptyHtml}</div>`;
+      return;
+    }
 
-      const card = document.createElement("div");
-      card.className = "video-card";
-      card.dataset.videoId = video.id;
-      card.dataset.author = author;
-      card.dataset.isActive = idx === 0 ? "1" : "0";
-
-      const v = document.createElement("video");
-      const rawVideoUrl = String(video.video_url || "").trim();
-      v.muted = isGlobalMuted;
-      v.loop = true;
-      v.playsInline = true;
-      v.setAttribute("playsinline", "");
-      v.setAttribute("webkit-playsinline", "");
-      v.dataset.src = rawVideoUrl;
-      v.dataset.userPaused = "0";
-
-      if (idx === 0 && rawVideoUrl) {
-        v.preload = "auto";
-        v.src = rawVideoUrl;
-      } else if (idx === 1 && rawVideoUrl) {
-        v.preload = "metadata";
-        v.src = rawVideoUrl;
-      } else {
-        v.preload = "none";
-      }
-
-      let mediaRetryCount = 0;
-      let retryTimer = null;
-
-      const resumeIfActive = () => {
-        const banner = card.querySelector(".video-err-banner");
-        if (banner) banner.remove();
-        if (card.dataset.isActive === "1" && v.paused && v.dataset.userPaused !== "1") {
-          attemptPlayVideo(v, card);
-        }
-      };
-
-      const hideBuffering = () => {};
-
-      v.addEventListener("loadeddata", () => {
-        hideBuffering();
-        resumeIfActive();
-      });
-      v.addEventListener("canplay", () => {
-        hideBuffering();
-        resumeIfActive();
-      });
-
-      v.addEventListener("playing", () => {
-        hideBuffering();
-        card.classList.remove("paused");
-        const banner = card.querySelector(".video-err-banner");
-        if (banner) banner.remove();
-      });
-
-      v.addEventListener("error", () => {
-        if (!v.getAttribute("src")) return;
-        const mediaErr = v.error;
-        if (mediaErr && mediaErr.code === 1) return;
-
-
-        if (!card.querySelector(".video-err-banner")) {
-          const isPageLink = /^https?:\/\/(www\.|vm\.|m\.)?(tiktok\.com|youtube\.com|youtu\.be|instagram\.com|vk\.com)/i.test(rawVideoUrl);
-          const errDiv = document.createElement("div");
-          errDiv.className = "video-err-banner";
-          errDiv.style.cssText = "position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(180deg,#121216 0%,#09090b 100%);color:#e5e5ea;font-size:13px;gap:10px;z-index:8;padding:22px;text-align:center;";
-          errDiv.innerHTML = isPageLink
-            ? `<div style="font-size:28px;">🔗</div><div style="font-weight:700;">Ссылка на страницу ролика</div><div style="font-size:12px;color:#a0a0ab;max-width:280px;line-height:1.4;">Встроенный плеер проигрывает прямые видеофайлы, а ссылку на страницу можно открыть напрямую.</div><div style="display:flex;gap:8px;margin-top:4px;">${rawVideoUrl ? `<a href="${escapeHtml(rawVideoUrl)}" target="_blank" rel="noopener" style="background:#fe2c55;color:#fff;padding:8px 14px;border-radius:8px;text-decoration:none;font-size:12.5px;font-weight:700;">Открыть ролик</a>` : ""}<button onclick="retryVideoCard(this)" style="background:#2a2a2e;color:#fff;border:1px solid #444;padding:8px 12px;border-radius:8px;cursor:pointer;font-size:12.5px;">Повторить</button></div>`
-            : `<div style="font-size:26px;">🎬</div><div style="font-weight:700;">Формат или поток загружается иначе</div><div style="font-size:12px;color:#a0a0ab;max-width:280px;line-height:1.4;">Можно повторить запуск или открыть источник напрямую.</div><div style="display:flex;gap:8px;margin-top:4px;"><button onclick="retryVideoCard(this)" style="background:#2a2a2e;color:#fff;border:1px solid #444;padding:8px 12px;border-radius:8px;cursor:pointer;font-size:12.5px;">Повторить</button>${rawVideoUrl ? `<a href="${escapeHtml(rawVideoUrl)}" target="_blank" rel="noopener" style="background:#1c1c20;color:#25f4ee;border:1px solid #2b4c4e;padding:8px 12px;border-radius:8px;text-decoration:none;font-size:12.5px;">Открыть источник</a>` : ""}</div>`;
-          card.appendChild(errDiv);
-        }
-      });
-
-      v.onclick = () => {
-        if (v.paused) {
-          v.dataset.userPaused = "0";
-          if (!v.getAttribute("src") && v.dataset.src) {
-            v.src = v.dataset.src;
-            v.load();
-          }
-          v.muted = isGlobalMuted;
-          v.play().then(() => card.classList.remove("paused")).catch(() => {
-            v.muted = true;
-            v.play().then(() => card.classList.remove("paused")).catch(() => {});
-          });
-        } else {
-          v.dataset.userPaused = "1";
-          v.pause();
-          card.classList.add("paused");
-        }
-      };
-
-      const playIcon = document.createElement("div");
-      playIcon.className = "play-icon";
-      playIcon.textContent = "▶";
-
-      const isFollowing = followingAuthors.includes(author);
-      const isLiked = likedIds.includes(video.id);
-      const isBookmarked = bookmarkedIds.includes(video.id);
-      const commentsCount = normalizeCommentsArray(video.comments).length;
-      const dateStr = video.created_at ? new Date(video.created_at).toLocaleDateString("ru-RU") : "";
-      const safeId = escapeHtml(String(video.id));
-      const avatarHtml = renderAvatarInnerHtml(author, video);
-
-      const info = document.createElement("div");
-      info.className = "video-info";
-      info.innerHTML = `<div class="author">${escapeHtml(author)} ${dateStr ? `<span style="font-weight:400;font-size:12.5px;opacity:0.85;">· ${dateStr}</span>` : ""}</div><div class="caption">${escapeHtml(video.caption || "")}</div>`;
-
-      const side = document.createElement("div");
-      side.className = "sidebar";
-      side.innerHTML = `
-        <div class="avatar-follow-wrap">
-          <div class="sidebar-avatar" onclick="filterVideosByPerson('${escapeHtml(author)}')">${avatarHtml}</div>
-          ${!isProfileMode ? `<button class="follow-plus-btn ${isFollowing ? 'following' : ''}" data-author="${escapeHtml(author)}" onclick="toggleFollowAuthor(this.dataset.author, event)">${isFollowing ? '✓' : '+'}</button>` : ''}
-        </div>
-        <button class="action-btn ${isLiked ? 'liked' : ''}" onclick="toggleLike('${safeId}', this)">
-          <div class="icon-circle">♥</div><span>${video.likes || 0}</span>
-        </button>
-        <button class="action-btn" onclick="openComments('${safeId}')">
-          <div class="icon-circle">💬</div><span>${commentsCount}</span>
-        </button>
-        <button class="action-btn ${isBookmarked ? 'bookmarked' : ''}" onclick="toggleBookmark('${safeId}', this)">
-          <div class="icon-circle">🔖</div><span>${isBookmarked ? '1' : '0'}</span>
-        </button>
-        <button class="action-btn" onclick="shareVideo()">
-          <div class="icon-circle">•••</div>
-        </button>
-      `;
-
-      card.appendChild(v);
-      card.appendChild(playIcon);
-      card.appendChild(info);
-      card.appendChild(side);
-      feed.appendChild(card);
+    const slotH = feed.clientHeight || window.innerHeight || 700;
+    feed._itemsList.forEach((_video, idx) => {
+      const slot = document.createElement("div");
+      slot.className = "feed-slot";
+      slot.dataset.slotIdx = String(idx);
+      slot.style.cssText = `width:100%;height:100%;min-height:${slotH}px;flex-shrink:0;scroll-snap-align:start;scroll-snap-stop:always;position:relative;background:#000;`;
+      feed.appendChild(slot);
     });
+
+    syncWindowAroundIndex(feed, 0, isProfileMode);
     setupObserver(feed, isProfileMode);
   }
 
@@ -1550,70 +1628,30 @@
 
   function activateSingleCardInFeed(feedEl, targetCard, isProfileMode = false) {
     if (!feedEl) return;
-    const cards = Array.from(feedEl.querySelectorAll(".video-card"));
-    if (!cards.length) return;
-    const activeIdx = targetCard ? cards.indexOf(targetCard) : 0;
-    const resolvedIdx = activeIdx >= 0 ? activeIdx : 0;
-
-    cards.forEach((card, idx) => {
-      const v = card.querySelector("video");
-      if (!v) return;
-      const dist = Math.abs(idx - resolvedIdx);
-      const isCurrent = idx === resolvedIdx;
-      card.dataset.isActive = isCurrent ? "1" : "0";
-
-      if (isCurrent) {
-        const wantedSrc = v.dataset.src || "";
-        v.preload = "auto";
-        if (wantedSrc && v.getAttribute("src") !== wantedSrc) {
-          v.src = wantedSrc;
-          v.load();
-        }
-        if (isProfileMode) {
-          const vidObj = allVideosCache.find(x => String(x.id) === String(card.dataset.videoId));
-          const views = (vidObj?.likes || 0) * 12 + 16;
-          document.getElementById("playerViewsCount").textContent = `Просмотры: ${views}`;
-        }
-        attemptPlayVideo(v, card);
-      } else {
-        if (!v.paused) {
-          try { v.pause(); } catch (_e) {}
-        }
-        if (dist === 1) {
-          const wantedSrc = v.dataset.src || "";
-          v.preload = "metadata";
-          if (wantedSrc && v.getAttribute("src") !== wantedSrc) {
-            v.src = wantedSrc;
-          }
-        } else if (dist > 2 && v.getAttribute("src")) {
-          // Stop background downloading of far-away videos so bandwidth goes to active/next video
-          v.preload = "none";
-          v.removeAttribute("src");
-          v.load();
-        } else {
-          v.preload = "none";
-        }
-      }
-    });
+    const total = (feedEl._itemsList || []).length;
+    if (!total) return;
+    const idxAttr = targetCard?.dataset?.videoIdx ?? targetCard?.dataset?.slotIdx;
+    const resolvedIdx = idxAttr !== undefined ? Math.max(0, Math.min(total - 1, Number(idxAttr) || 0)) : 0;
+    syncWindowAroundIndex(feedEl, resolvedIdx, isProfileMode);
   }
 
   function getMostVisibleCard(feedEl) {
-    const cards = Array.from(feedEl.querySelectorAll(".video-card"));
-    if (!cards.length) return null;
+    const slots = Array.from(feedEl.querySelectorAll(".feed-slot"));
+    if (!slots.length) return null;
     const rootRect = feedEl.getBoundingClientRect();
-    if (!rootRect.height) return cards[0];
-    let bestCard = cards[0];
+    if (!rootRect.height) return slots[0];
+    let bestSlot = slots[0];
     let bestRatio = -1;
-    for (const card of cards) {
-      const r = card.getBoundingClientRect();
+    for (const slot of slots) {
+      const r = slot.getBoundingClientRect();
       const visibleH = Math.max(0, Math.min(r.bottom, rootRect.bottom) - Math.max(r.top, rootRect.top));
       const ratio = visibleH / rootRect.height;
       if (ratio > bestRatio) {
         bestRatio = ratio;
-        bestCard = card;
+        bestSlot = slot;
       }
     }
-    return bestCard;
+    return bestSlot.querySelector(".video-card") || bestSlot;
   }
 
   function setupObserver(feedEl, isProfileMode = false) {
