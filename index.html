@@ -1352,9 +1352,37 @@
       }
     };
 
-    v.addEventListener("loadeddata", resumeIfActive);
-    v.addEventListener("canplay", resumeIfActive);
+    const showBufferingHint = () => {
+      if (card.dataset.isActive !== "1") return;
+      if (v.readyState >= 3) return;
+      if (card.querySelector(".video-err-banner")) return;
+      if (card.querySelector(".video-buf-pill")) return;
+      const pill = document.createElement("div");
+      pill.className = "video-buf-pill";
+      pill.style.cssText = "position:absolute;top:56px;left:50%;transform:translateX(-50%);background:rgba(18,18,22,0.72);backdrop-filter:blur(6px);color:#fff;font-size:12px;font-weight:600;padding:5px 12px;border-radius:999px;z-index:11;pointer-events:none;border:1px solid rgba(255,255,255,0.16);";
+      pill.textContent = "⏳ Загрузка потока...";
+      card.appendChild(pill);
+    };
+
+    const hideBufferingHint = () => {
+      const pill = card.querySelector(".video-buf-pill");
+      if (pill) pill.remove();
+    };
+
+    v.addEventListener("waiting", showBufferingHint);
+    v.addEventListener("loadstart", () => {
+      if (card.dataset.isActive === "1") showBufferingHint();
+    });
+    v.addEventListener("loadeddata", () => {
+      hideBufferingHint();
+      resumeIfActive();
+    });
+    v.addEventListener("canplay", () => {
+      hideBufferingHint();
+      resumeIfActive();
+    });
     v.addEventListener("playing", () => {
+      hideBufferingHint();
       card.classList.remove("paused");
       const banner = card.querySelector(".video-err-banner");
       if (banner) banner.remove();
@@ -1443,6 +1471,8 @@
   function releaseCardMedia(card) {
     if (!card) return;
     card.dataset.isActive = "0";
+    const pill = card.querySelector(".video-buf-pill");
+    if (pill) pill.remove();
     const v = card.querySelector("video");
     if (v) {
       try {
