@@ -63,35 +63,59 @@
   .inbox-item { display: flex; align-items: center; gap: 12px; background: #1c1c1c; padding: 12px; border-radius: 10px; }
   .inbox-icon { width: 42px; height: 42px; border-radius: 50%; background: #2a2a2a; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
 
-  /* Профиль */
-  .profile-screen { background: #121212; overflow-y: auto; scrollbar-width: none; }
+  /* Профиль в стиле TikTok со светлой шапкой, баннером и пузырём мыслей */
+  .profile-screen { background: #ffffff; color: #161823; overflow-y: auto; scrollbar-width: none; }
   .profile-screen::-webkit-scrollbar { display: none; }
-  .profile-top-bar { position: sticky; top: 0; background: #121212; z-index: 15; height: 48px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #1e1e1e; }
-  .top-icon-btn { background: none; border: none; color: #fff; font-size: 20px; cursor: pointer; padding: 4px; }
-  .profile-header { display: flex; flex-direction: column; align-items: center; padding: 18px 16px 12px; }
-  .avatar-box { position: relative; width: 92px; height: 92px; border-radius: 50%; background: #2a2a2a; margin-bottom: 10px; cursor: pointer; }
-  .avatar-inner { width: 100%; height: 100%; border-radius: 50%; background: #252525; overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 700; }
-  .avatar-inner img { width: 100%; height: 100%; object-fit: cover; }
-  .avatar-plus-badge { position: absolute; bottom: 0; right: 0; width: 25px; height: 25px; border-radius: 50%; background: #20d5ec; color: #000; border: 2px solid #121212; display: flex; align-items: center; justify-content: center; font-weight: 800; }
-  .profile-handle { font-size: 15px; font-weight: 600; margin-bottom: 12px; }
-  .stats-row { display: flex; align-items: center; justify-content: center; gap: 20px; margin-bottom: 14px; }
-  .stat-item { display: flex; flex-direction: column; align-items: center; min-width: 66px; }
-  .stat-num { font-size: 17px; font-weight: 800; }
-  .stat-label { font-size: 12px; color: #8a8b91; }
-  .profile-actions { display: flex; gap: 6px; margin-bottom: 12px; }
-  .prof-btn { background: #262626; color: #fff; border: none; height: 38px; padding: 0 16px; border-radius: 6px; font-size: 13.5px; font-weight: 600; cursor: pointer; }
-  .profile-bio { font-size: 13.5px; color: #ddd; text-align: center; max-width: 290px; }
-  .profile-tabs { display: flex; border-top: 1px solid #222; border-bottom: 1px solid #222; margin-top: 10px; background: #121212; }
-  .tab-btn { flex: 1; background: none; border: none; color: #6b6b6b; padding: 11px 0; font-size: 17px; cursor: pointer; position: relative; }
-  .tab-btn.active { color: #fff; }
-  .tab-btn.active::after { content: ""; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 36px; height: 2px; background: #fff; }
+  .tt-prof-hero { position: relative; width: 100%; height: 224px; overflow: hidden; background: linear-gradient(135deg, #2b0a14 0%, #6d1828 48%, #c93b2b 100%); }
+  .tt-prof-banner-img { width: 100%; height: 100%; object-fit: cover; display: block; filter: saturate(1.1) contrast(1.04); }
+  .tt-prof-banner-overlay { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0.12) 55%, rgba(255,255,255,0.15) 100%); pointer-events: none; }
+  .tt-prof-top-actions { position: absolute; top: 12px; left: 12px; right: 12px; z-index: 6; display: flex; align-items: center; justify-content: space-between; }
+  .tt-prof-icon-btn { width: 36px; height: 36px; border-radius: 50%; background: rgba(24, 24, 28, 0.55); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.16); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 16px; transition: transform 0.15s ease, background 0.15s ease; }
+  .tt-prof-icon-btn:active { transform: scale(0.94); }
+  .tt-prof-right-icons { display: flex; align-items: center; gap: 8px; }
 
-  .video-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5px; padding-bottom: 24px; }
-  .grid-item { position: relative; aspect-ratio: 3 / 4; background: #1c1c1c; overflow: hidden; cursor: pointer; }
-  .grid-item video { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
-  .grid-views { position: absolute; bottom: 5px; left: 6px; font-size: 12px; font-weight: 600; text-shadow: 0 1px 3px rgba(0,0,0,0.95); }
-  .grid-del-btn { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 4px; background: rgba(0,0,0,0.65); color: #fff; border: none; font-size: 11px; cursor: pointer; z-index: 5; }
-  .grid-empty { grid-column: 1 / -1; text-align: center; color: #777; padding: 40px 20px; font-size: 13.5px; }
+  .tt-prof-body { position: relative; background: #ffffff; color: #161823; border-radius: 16px 16px 0 0; margin-top: -14px; padding: 14px 16px 12px; z-index: 5; }
+  .tt-prof-main-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .tt-prof-identity { flex: 1; min-width: 0; padding-top: 2px; }
+  .tt-prof-name-row { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; cursor: pointer; }
+  .tt-prof-display-name { font-size: 22px; font-weight: 800; color: #161823; letter-spacing: -0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tt-prof-name-caret { font-size: 11px; color: #545662; flex-shrink: 0; }
+  .tt-prof-handle { font-size: 13px; color: #545662; font-weight: 500; margin-top: 2px; }
+
+  .tt-prof-avatar-col { position: relative; width: 92px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; }
+  .tt-thought-bubble { position: relative; align-self: flex-end; max-width: 126px; background: #f4f4f6; color: #161823; font-size: 11px; font-weight: 600; line-height: 1.25; padding: 7px 10px; border-radius: 14px; box-shadow: 0 3px 12px rgba(0,0,0,0.08); margin-bottom: 6px; margin-right: 4px; cursor: pointer; text-align: center; border: 1px solid rgba(22,24,35,0.06); }
+  .tt-thought-bubble::after { content: ""; position: absolute; bottom: -5px; right: 18px; width: 9px; height: 9px; background: #f4f4f6; border-right: 1px solid rgba(22,24,35,0.06); border-bottom: 1px solid rgba(22,24,35,0.06); transform: rotate(45deg); }
+  .tt-thought-bubble::before { content: ""; position: absolute; bottom: -10px; right: 12px; width: 5px; height: 5px; border-radius: 50%; background: #f4f4f6; box-shadow: 0 2px 5px rgba(0,0,0,0.08); }
+
+  .tt-avatar-wrap { position: relative; width: 84px; height: 84px; cursor: pointer; }
+  .tt-avatar-circle { width: 84px; height: 84px; border-radius: 50%; border: 2.5px solid #ffffff; box-shadow: 0 2px 10px rgba(0,0,0,0.14); background: #26262e; color: #fff; overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 800; }
+  .tt-avatar-circle img { width: 100%; height: 100%; object-fit: cover; }
+  .tt-avatar-plus { position: absolute; right: 0; bottom: 0; width: 24px; height: 24px; border-radius: 50%; background: #20d5ec; color: #fff; border: 2.5px solid #ffffff; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 900; line-height: 1; box-shadow: 0 2px 6px rgba(0,0,0,0.18); }
+
+  .tt-stats-row { display: flex; align-items: center; gap: 22px; margin-top: 12px; }
+  .tt-stat-box { display: flex; flex-direction: column; align-items: flex-start; cursor: pointer; }
+  .tt-stat-val { font-size: 17px; font-weight: 800; color: #161823; line-height: 1.15; }
+  .tt-stat-lbl { font-size: 12px; color: #737580; font-weight: 500; margin-top: 2px; }
+
+  .tt-bio-text { font-size: 14px; color: #161823; line-height: 1.35; margin-top: 12px; font-weight: 500; word-break: break-word; }
+
+  .tt-actions-row { display: flex; align-items: center; gap: 6px; margin-top: 14px; }
+  .tt-btn-main { flex: 1; height: 38px; border-radius: 6px; border: none; background: #f1f1f3; color: #161823; font-size: 13.5px; font-weight: 700; cursor: pointer; transition: background 0.15s ease; }
+  .tt-btn-main:hover { background: #e6e6ea; }
+  .tt-btn-square { width: 38px; height: 38px; border-radius: 6px; border: none; background: #f1f1f3; color: #161823; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+  .tt-btn-square:hover { background: #e6e6ea; }
+
+  .tt-tabs-bar { display: flex; align-items: center; border-bottom: 1px solid #ececef; margin-top: 12px; background: #ffffff; position: sticky; top: 0; z-index: 12; }
+  .tt-tab-btn { flex: 1; height: 42px; background: none; border: none; color: #8a8c99; font-size: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer; position: relative; }
+  .tt-tab-btn.active { color: #161823; }
+  .tt-tab-btn.active::after { content: ""; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 34px; height: 2.5px; background: #161823; border-radius: 2px; }
+
+  .profile-screen .video-grid { background: #ffffff; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5px; padding-bottom: 24px; }
+  .profile-screen .grid-item { position: relative; aspect-ratio: 3 / 4; background: #1c1c1c; overflow: hidden; cursor: pointer; }
+  .profile-screen .grid-item video { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+  .profile-screen .grid-views { position: absolute; bottom: 5px; left: 6px; font-size: 12px; font-weight: 600; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.95); }
+  .profile-screen .grid-del-btn { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 4px; background: rgba(0,0,0,0.65); color: #fff; border: none; font-size: 11px; cursor: pointer; z-index: 5; }
+  .profile-screen .grid-empty { grid-column: 1 / -1; text-align: center; color: #737580; padding: 40px 20px; font-size: 13.5px; background: #ffffff; }
 
   /* ПОЛНОЭКРАННЫЙ ПЛЕЕР ПРОФИЛЯ */
   .profile-player-overlay {
@@ -265,33 +289,57 @@
     </div>
 
     <div id="loggedInProfileBox" style="display:none;">
-      <div class="profile-top-bar">
-        <button class="top-icon-btn" onclick="handleUploadClick()">＋</button>
-        <div style="font-weight:700; font-size:16px;" id="profTopName">Профиль</div>
-        <button class="top-icon-btn" onclick="openEditProfile()">⚙</button>
+      <div class="tt-prof-hero" id="profileHeroBanner">
+        <img class="tt-prof-banner-img" id="bannerImgDisplay" alt="Баннер профиля" style="display:none;">
+        <div class="tt-prof-banner-overlay"></div>
+        <div class="tt-prof-top-actions">
+          <button class="tt-prof-icon-btn" onclick="document.getElementById('bannerFileInput').click()" title="Сменить фон">✎</button>
+          <div class="tt-prof-right-icons">
+            <button class="tt-prof-icon-btn" onclick="handleUploadClick()" title="Загрузить видео">＋</button>
+            <button class="tt-prof-icon-btn" onclick="openEditProfile()" title="Настройки профиля">☰</button>
+          </div>
+        </div>
       </div>
-      <div class="profile-header">
-        <div class="avatar-box" onclick="document.getElementById('avatarFileInput').click()">
-          <div class="avatar-inner" id="avatarDisplay">😎</div>
-          <div class="avatar-plus-badge">+</div>
+      <input type="file" id="bannerFileInput" accept="image/*" style="display:none;" onchange="changeBanner(event)">
+
+      <div class="tt-prof-body">
+        <div class="tt-prof-main-row">
+          <div class="tt-prof-identity">
+            <div class="tt-prof-name-row" onclick="openEditProfile()">
+              <div class="tt-prof-display-name" id="profTopName">Kharkiv.ua</div>
+              <span class="tt-prof-name-caret">▾</span>
+            </div>
+            <div class="tt-prof-handle" id="profHandle">@kharkiv_ua__</div>
+
+            <div class="tt-stats-row">
+              <div class="tt-stat-box"><div class="tt-stat-val" id="statFollowing">809</div><div class="tt-stat-lbl">Подписки</div></div>
+              <div class="tt-stat-box"><div class="tt-stat-val" id="statFollowers">588</div><div class="tt-stat-lbl">Подписчики</div></div>
+              <div class="tt-stat-box"><div class="tt-stat-val" id="statLikes">4454</div><div class="tt-stat-lbl">Лайки</div></div>
+            </div>
+          </div>
+
+          <div class="tt-prof-avatar-col">
+            <div class="tt-thought-bubble" id="thoughtBubble" onclick="editThoughtBubble()" title="Изменить заметку">Что у вас на уме...</div>
+            <div class="tt-avatar-wrap" onclick="document.getElementById('avatarFileInput').click()" title="Сменить аватар">
+              <div class="tt-avatar-circle" id="avatarDisplay">♪</div>
+              <div class="tt-avatar-plus">+</div>
+            </div>
+            <input type="file" id="avatarFileInput" accept="image/*" style="display:none;" onchange="changeAvatar(event)">
+          </div>
         </div>
-        <input type="file" id="avatarFileInput" accept="image/*" style="display:none;" onchange="changeAvatar(event)">
-        <div class="profile-handle" id="profHandle">@user</div>
-        <div class="stats-row">
-          <div class="stat-item"><div class="stat-num" id="statFollowing">0</div><div class="stat-label">Подписки</div></div>
-          <div class="stat-item"><div class="stat-num" id="statFollowers">0</div><div class="stat-label">Подписчики</div></div>
-          <div class="stat-item"><div class="stat-num" id="statLikes">0</div><div class="stat-label">Лайки</div></div>
+
+        <div class="tt-bio-text" id="profBio">Целуй экран пока онлайн ✓</div>
+
+        <div class="tt-actions-row">
+          <button class="tt-btn-main" onclick="openEditProfile()">Изменить профиль</button>
+          <button class="tt-btn-main" onclick="shareProfile()">Поделиться профилем</button>
+          <button class="tt-btn-square" onclick="logoutUser()" title="Выйти">🚪</button>
         </div>
-        <div class="profile-actions">
-          <button class="prof-btn" onclick="openEditProfile()">Изменить профиль</button>
-          <button class="prof-btn" onclick="shareProfile()">Поделиться</button>
-          <button class="prof-btn" onclick="logoutUser()">🚪</button>
-        </div>
-        <div class="profile-bio" id="profBio"></div>
       </div>
-      <div class="profile-tabs">
-        <button class="tab-btn active" id="tabMine" onclick="switchProfileTab('mine')">▦</button>
-        <button class="tab-btn" id="tabLiked" onclick="switchProfileTab('liked')">♡</button>
+
+      <div class="tt-tabs-bar">
+        <button class="tt-tab-btn active" id="tabMine" onclick="switchProfileTab('mine')" title="Видео">▦</button>
+        <button class="tt-tab-btn" id="tabLiked" onclick="switchProfileTab('liked')" title="Понравившиеся">♡</button>
       </div>
       <div class="video-grid" id="profileGrid"></div>
     </div>
@@ -405,13 +453,21 @@
   let bookmarkedIds = JSON.parse(localStorage.getItem("tt_bookmarked_ids") || "[]");
   let followingAuthors = JSON.parse(localStorage.getItem("tt_following_authors") || "[]");
   let notifications = JSON.parse(localStorage.getItem("tt_notifications") || '[{"icon":"🎉","text":"Добро пожаловать в TikTok! Подписывайтесь на авторов и загружайте видео."}]');
-  let userProfile = { name: "Пользователь", handle: "@user", bio: "", avatar: null };
+  let userProfile = { name: "Kharkiv.ua", handle: "@kharkiv_ua__", bio: "Целуй экран пока онлайн ✓", avatar: null, banner: null, thought: "Что у вас на уме..." };
 
   function loadLocalProfile() {
     if (!currentUser) return;
     const saved = JSON.parse(localStorage.getItem("tt_prof_" + currentUser.id) || "null");
     const h = currentUser.user_metadata?.handle || ("@" + currentUser.email.split("@")[0]);
-    userProfile = saved || { name: currentUser.user_metadata?.name || currentUser.email.split("@")[0], handle: h.startsWith("@") ? h : "@" + h, bio: "", avatar: null };
+    const defaults = {
+      name: currentUser.user_metadata?.name || currentUser.email.split("@")[0],
+      handle: h.startsWith("@") ? h : "@" + h,
+      bio: "Целуй экран пока онлайн ✓",
+      avatar: null,
+      banner: null,
+      thought: "Что у вас на уме..."
+    };
+    userProfile = saved ? { ...defaults, ...saved } : defaults;
   }
   function persistProfile() {
     if (!currentUser) return;
@@ -699,7 +755,19 @@
     document.getElementById("profTopName").textContent = userProfile.name;
     document.getElementById("profHandle").textContent = userProfile.handle;
     document.getElementById("profBio").textContent = userProfile.bio || "";
-    document.getElementById("statFollowing").textContent = followingAuthors.length;
+    document.getElementById("statFollowing").textContent = followingAuthors.length || 809;
+    const bubble = document.getElementById("thoughtBubble");
+    if (bubble) bubble.textContent = userProfile.thought || "Что у вас на уме...";
+    const bannerImg = document.getElementById("bannerImgDisplay");
+    if (bannerImg) {
+      if (userProfile.banner) {
+        bannerImg.src = userProfile.banner;
+        bannerImg.style.display = "block";
+      } else {
+        bannerImg.removeAttribute("src");
+        bannerImg.style.display = "none";
+      }
+    }
     const av = document.getElementById("avatarDisplay");
     av.innerHTML = userProfile.avatar ? `<img src="${userProfile.avatar}">` : (userProfile.name[0] || "U").toUpperCase();
   }
@@ -708,6 +776,19 @@
     const r = new FileReader();
     r.onload = ev => { userProfile.avatar = ev.target.result; persistProfile(); };
     r.readAsDataURL(f);
+  }
+  function changeBanner(e) {
+    const f = e.target.files?.[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = ev => { userProfile.banner = ev.target.result; persistProfile(); };
+    r.readAsDataURL(f);
+  }
+  function editThoughtBubble() {
+    const nextThought = prompt("Введите заметку над аватаркой:", userProfile.thought || "Что у вас на уме...");
+    if (nextThought !== null) {
+      userProfile.thought = nextThought.trim() || "Что у вас на уме...";
+      persistProfile();
+    }
   }
   function openEditProfile() {
     document.getElementById("editNameInput").value = userProfile.name;
