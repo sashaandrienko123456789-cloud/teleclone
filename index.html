@@ -398,10 +398,10 @@
     background: #181818;
     border-radius: 18px 18px 0 0;
     padding: 20px 18px calc(20px + env(safe-area-inset-bottom));
-    max-height: 88%;
+    max-height: 90%;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 12px;
     overflow-y: auto;
   }
   .modal-header {
@@ -415,6 +415,9 @@
   }
   .close-btn { background: none; border: none; color: #aaa; font-size: 24px; cursor: pointer; }
 
+  .field-group { display: flex; flex-direction: column; gap: 5px; }
+  .field-label { font-size: 12px; font-weight: 600; color: #aaa; padding-left: 2px; }
+
   input[type="text"], input[type="email"], input[type="password"], textarea {
     width: 100%;
     background: #252525;
@@ -426,6 +429,12 @@
     outline: none;
   }
   input:focus, textarea:focus { border-color: #25f4ee; }
+  .otp-input {
+    text-align: center;
+    font-size: 22px !important;
+    letter-spacing: 6px;
+    font-weight: 700;
+  }
 
   .primary-btn {
     background: #fe2c55;
@@ -566,7 +575,7 @@
     </button>
   </div>
 
-  <!-- Модальное окно: Регистрация / Вход по Email -->
+  <!-- Модальное окно: Регистрация / Вход по Email + Код -->
   <div class="modal" id="authModal">
     <div class="modal-content">
       <div class="modal-header">
@@ -574,19 +583,44 @@
         <button class="close-btn" onclick="closeModal('authModal')">&times;</button>
       </div>
 
-      <div class="auth-tabs">
+      <div class="auth-tabs" id="authTabsBox">
         <button class="auth-tab active" id="tabLogin" onclick="setAuthMode('login')">Вход</button>
         <button class="auth-tab" id="tabRegister" onclick="setAuthMode('register')">Регистрация</button>
       </div>
 
       <div id="authStatus" class="status-msg"></div>
 
-      <input type="text" id="authUsername" placeholder="Никнейм (например, @alex)" style="display:none;">
-      <input type="email" id="authEmail" placeholder="Ваш Email">
-      <input type="password" id="authPassword" placeholder="Пароль (минимум 6 символов)">
+      <!-- Шаг 1: Форма Email и пароля -->
+      <div id="authCredentialsForm" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="field-group" id="usernameGroup" style="display:none;">
+          <label class="field-label">Никнейм</label>
+          <input type="text" id="authUsername" placeholder="Например: @alex">
+        </div>
 
-      <button class="primary-btn" id="authSubmitBtn" onclick="submitAuth()">Войти</button>
-      <button class="secondary-btn" id="resendBtn" style="display:none;" onclick="resendConfirmation()">Отправить письмо повторно</button>
+        <div class="field-group">
+          <label class="field-label">Ваш Email</label>
+          <input type="email" id="authEmail" placeholder="name@gmail.com">
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Пароль</label>
+          <input type="password" id="authPassword" placeholder="Минимум 6 символов">
+        </div>
+
+        <button class="primary-btn" id="authSubmitBtn" onclick="submitAuth()">Войти</button>
+        <button class="secondary-btn" id="openCodeStepBtn" style="display:none;" onclick="showOtpStep()">У меня уже есть код из письма</button>
+      </div>
+
+      <!-- Шаг 2: Подтверждение 6-значным кодом из письма -->
+      <div id="authOtpForm" style="display:none; flex-direction:column; gap:12px;">
+        <div class="field-group">
+          <label class="field-label">Код подтверждения из письма</label>
+          <input type="text" id="otpCodeInput" class="otp-input" inputmode="numeric" maxlength="8" placeholder="000000">
+        </div>
+        <button class="primary-btn" id="verifyOtpBtn" onclick="verifyEmailOtp()">Подтвердить код и войти</button>
+        <button class="secondary-btn" onclick="resendConfirmation()">Отправить код повторно</button>
+        <button class="secondary-btn" onclick="backToCredentials()">← Изменить Email</button>
+      </div>
     </div>
   </div>
 
@@ -646,6 +680,7 @@
   let authMode = "login";
   let profileTab = "my";
   let currentVideoId = null;
+  let pendingEmail = "";
 
   const DEMO_VIDEOS = [
     {
@@ -727,12 +762,28 @@
 
   function setAuthMode(mode) {
     authMode = mode;
+    backToCredentials();
     document.getElementById("tabLogin").classList.toggle("active", mode === "login");
     document.getElementById("tabRegister").classList.toggle("active", mode === "register");
-    document.getElementById("authUsername").style.display = mode === "register" ? "block" : "none";
+    document.getElementById("usernameGroup").style.display = mode === "register" ? "flex" : "none";
     document.getElementById("authSubmitBtn").textContent = mode === "login" ? "Войти" : "Зарегистрироваться";
-    document.getElementById("resendBtn").style.display = "none";
+    document.getElementById("openCodeStepBtn").style.display = mode === "register" ? "block" : "none";
     hideStatus("authStatus");
+  }
+
+  function showOtpStep() {
+    const emailVal = document.getElementById("authEmail").value.trim();
+    if (emailVal) pendingEmail = emailVal;
+    document.getElementById("authTabsBox").style.display = "none";
+    document.getElementById("authCredentialsForm").style.display = "none";
+    document.getElementById("authOtpForm").style.display = "flex";
+    document.getElementById("otpCodeInput").value = "";
+  }
+
+  function backToCredentials() {
+    document.getElementById("authTabsBox").style.display = "flex";
+    document.getElementById("authCredentialsForm").style.display = "flex";
+    document.getElementById("authOtpForm").style.display = "none";
   }
 
   async function submitAuth() {
@@ -746,6 +797,7 @@
       return;
     }
 
+    pendingEmail = email;
     btn.disabled = true;
     hideStatus("authStatus");
 
@@ -768,8 +820,8 @@
       if (error) {
         showStatus("authStatus", "Ошибка: " + error.message, "error");
       } else if (data.user && !data.session) {
-        showStatus("authStatus", "Письмо отправлено на " + email + "! Проверьте почту и папку «Спам», затем перейдите по ссылке.", "success");
-        document.getElementById("resendBtn").style.display = "block";
+        showOtpStep();
+        showStatus("authStatus", "Мы отправили письмо на " + email + ". Введите 6-значный код из письма (или перейдите по ссылке в письме).", "success");
       } else {
         closeModal("authModal");
       }
@@ -779,7 +831,7 @@
       if (error) {
         showStatus("authStatus", "Ошибка входа: " + error.message, "error");
         if (error.message.toLowerCase().includes("confirm")) {
-          document.getElementById("resendBtn").style.display = "block";
+          document.getElementById("openCodeStepBtn").style.display = "block";
         }
       } else {
         closeModal("authModal");
@@ -787,10 +839,40 @@
     }
   }
 
+  async function verifyEmailOtp() {
+    const email = pendingEmail || document.getElementById("authEmail").value.trim();
+    const token = document.getElementById("otpCodeInput").value.trim();
+    const btn = document.getElementById("verifyOtpBtn");
+
+    if (!email || !token) {
+      showStatus("authStatus", "Введите код подтверждения из письма.", "error");
+      return;
+    }
+
+    btn.disabled = true;
+    hideStatus("authStatus");
+
+    const { data, error } = await sb.auth.verifyOtp({
+      email: email,
+      token: token,
+      type: "signup"
+    });
+
+    btn.disabled = false;
+    if (error) {
+      showStatus("authStatus", "Неверный или устаревший код: " + error.message, "error");
+    } else {
+      currentUser = data.user || data.session?.user || null;
+      backToCredentials();
+      closeModal("authModal");
+      updateProfileUI();
+    }
+  }
+
   async function resendConfirmation() {
-    const email = document.getElementById("authEmail").value.trim();
+    const email = pendingEmail || document.getElementById("authEmail").value.trim();
     if (!email) {
-      showStatus("authStatus", "Введите ваш Email выше.", "error");
+      showStatus("authStatus", "Укажите ваш Email.", "error");
       return;
     }
     const { error } = await sb.auth.resend({
@@ -798,8 +880,8 @@
       email: email,
       options: { emailRedirectTo: window.location.origin + window.location.pathname }
     });
-    if (error) showStatus("authStatus", "Ошибка повторной отправки: " + error.message, "error");
-    else showStatus("authStatus", "Новое письмо отправлено на " + email + "!", "success");
+    if (error) showStatus("authStatus", "Ошибка отправки: " + error.message, "error");
+    else showStatus("authStatus", "Новый код отправлен на " + email + "!", "success");
   }
 
   async function logoutUser() {
