@@ -817,7 +817,7 @@
         <div id="videoCheckHint" style="color:#a0a0ab; font-size:11.5px;"></div>
         <label id="transcodeOptionRow" style="display:flex; align-items:center; gap:8px; cursor:pointer; color:#fff; font-size:12.5px; user-select:none;">
           <input type="checkbox" id="forceTranscodeCheck" style="width:16px; height:16px; accent-color:#fe2c55; cursor:pointer;">
-          <span>Перекодировать в стандартный MP4 (H.264 + AAC) перед отправкой</span>
+          <span>Уменьшить размер и качество (до 720p, лёгкий битрейт) перед отправкой</span>
         </label>
         <div id="transcodeProgressWrap" style="display:none; flex-direction:column; gap:5px;">
           <div style="display:flex; justify-content:space-between; font-size:11.5px; color:#25f4ee;">
@@ -1370,10 +1370,53 @@
         }
       };
 
-      v.addEventListener("loadeddata", resumeIfActive);
-      v.addEventListener("canplay", resumeIfActive);
+      const bufBadge = document.createElement("div");
+      bufBadge.className = "video-buf-badge";
+      bufBadge.style.cssText = "position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,0.68);color:#fff;padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:700;display:none;z-index:7;pointer-events:none;border:1px solid rgba(255,255,255,0.18);";
+      bufBadge.textContent = "⏳ Буферизация...";
+      card.appendChild(bufBadge);
+
+      let stallTimer = null;
+      const showBuffering = () => {
+        if (card.dataset.isActive === "1" && v.dataset.userPaused !== "1") {
+          bufBadge.style.display = "block";
+        }
+      };
+      const hideBuffering = () => {
+        bufBadge.style.display = "none";
+        if (stallTimer) {
+          clearTimeout(stallTimer);
+          stallTimer = null;
+        }
+      };
+
+      v.addEventListener("waiting", showBuffering);
+      v.addEventListener("stalled", () => {
+        showBuffering();
+        if (card.dataset.isActive === "1" && v.dataset.userPaused !== "1" && rawVideoUrl) {
+          if (stallTimer) clearTimeout(stallTimer);
+          stallTimer = setTimeout(() => {
+            if (!card.isConnected || card.dataset.isActive !== "1") return;
+            if (v.readyState < 2) {
+              v.src = rawVideoUrl;
+              v.load();
+              attemptPlayVideo(v, card);
+            }
+          }, 3500);
+        }
+      });
+
+      v.addEventListener("loadeddata", () => {
+        hideBuffering();
+        resumeIfActive();
+      });
+      v.addEventListener("canplay", () => {
+        hideBuffering();
+        resumeIfActive();
+      });
 
       v.addEventListener("playing", () => {
+        hideBuffering();
         card.classList.remove("paused");
         const banner = card.querySelector(".video-err-banner");
         if (banner) banner.remove();
@@ -1864,7 +1907,7 @@
 
     const isMp4Container = ext === "mp4" || file.type === "video/mp4" || headerInfo.hasFtyp;
     const isHeavyResolution = (probe.width || 0) > 1280 || (probe.height || 0) > 1920;
-    const isLargeFile = file.size > 28 * 1024 * 1024;
+    const isLargeFile = file.size > 12 * 1024 * 1024;
     const needsTranscode = !isMp4Container || headerInfo.isHevc || headerInfo.isAv1 || headerInfo.isVp9 || isHeavyResolution || isLargeFile;
 
     selectedVideoAnalysis = {
@@ -1963,9 +2006,9 @@
 
       video.onloadedmetadata = async () => {
         try {
-          const srcW = video.videoWidth || 720;
-          const srcH = video.videoHeight || 1280;
-          const maxLongSide = 1280;
+          const srcW = video.videoWidth || 540;
+          const srcH = video.videoHeight || 960;
+          const maxLongSide = 720;
           const scale = Math.min(1, maxLongSide / Math.max(srcW, srcH));
           // Ensure even dimensions required by H.264 encoders
           const outW = Math.max(2, Math.floor((srcW * scale) / 2) * 2);
@@ -1976,7 +2019,7 @@
           canvas.height = outH;
           const ctx = canvas.getContext("2d", { alpha: false });
 
-          const canvasStream = canvas.captureStream(30);
+          const canvasStream = canvas.captureStream(24);
           const combinedTracks = [...canvasStream.getVideoTracks()];
 
           try {
@@ -1998,8 +2041,8 @@
           const chunks = [];
           recorder = new MediaRecorder(finalStream, {
             mimeType,
-            videoBitsPerSecond: 2_600_000,
-            audioBitsPerSecond: 128_000
+            videoBitsPerSecond: 850_000,
+            audioBitsPerSecond: 64_000
           });
 
           recorder.ondataavailable = (ev) => {
