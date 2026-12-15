@@ -74,7 +74,7 @@
   .play-icon {
     position: absolute;
     font-size: 64px;
-    color: rgba(255,255,255,0.9);
+    color: rgba(255,255,255,0.85);
     pointer-events: none;
     opacity: 0;
     transition: 0.2s;
@@ -85,46 +85,11 @@
     opacity: 1;
   }
 
-  .tap-to-start {
-    position: absolute;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.55);
-    backdrop-filter: blur(4px);
-    z-index: 18;
-    display: none;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    cursor: pointer;
-  }
-  .video-card.blocked .tap-to-start {
-    display: flex;
-  }
-  .tap-circle {
-    width: 72px;
-    height: 72px;
-    border-radius: 50%;
-    background: #fe2c55;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 32px;
-    box-shadow: 0 4px 20px rgba(254, 44, 85, 0.6);
-  }
-  .tap-label {
-    font-size: 14px;
-    font-weight: 600;
-    background: rgba(0,0,0,0.7);
-    padding: 6px 14px;
-    border-radius: 20px;
-  }
-
   .sound-badge {
     position: absolute;
     top: 16px;
     right: 16px;
-    background: rgba(0, 0, 0, 0.7);
+    background: rgba(0, 0, 0, 0.65);
     backdrop-filter: blur(6px);
     border: 1px solid rgba(255,255,255,0.25);
     color: #fff;
@@ -489,22 +454,18 @@
           activeObjectUrls.push(videoSrc);
 
           const videoEl = document.createElement("video");
-          videoEl.src = videoSrc;
           videoEl.muted = true;
           videoEl.defaultMuted = true;
           videoEl.loop = true;
           videoEl.playsInline = true;
-          videoEl.autoplay = (index === 0);
           videoEl.setAttribute("muted", "");
           videoEl.setAttribute("playsinline", "");
           videoEl.setAttribute("webkit-playsinline", "");
-          if (index === 0) videoEl.setAttribute("autoplay", "");
           videoEl.preload = "auto";
           videoEl.onclick = () => togglePlay(videoEl);
 
           videoEl.addEventListener("playing", () => {
             card.classList.remove("paused");
-            card.classList.remove("blocked");
           });
           videoEl.addEventListener("pause", () => {
             if (isCardVisible(card)) {
@@ -516,23 +477,16 @@
           playIcon.className = "play-icon";
           playIcon.textContent = "▶";
 
-          const tapOverlay = document.createElement("div");
-          tapOverlay.className = "tap-to-start";
-          tapOverlay.innerHTML = `
-            <div class="tap-circle">▶</div>
-            <div class="tap-label">Нажмите для запуска</div>
-          `;
-          tapOverlay.onclick = () => {
-            card.classList.remove("blocked");
-            isGlobalMuted = false;
-            videoEl.muted = false;
-            updateSoundButton();
-            videoEl.play();
-          };
-
           card.appendChild(videoEl);
           card.appendChild(playIcon);
-          card.appendChild(tapOverlay);
+
+          // Устанавливаем src после создания всех атрибутов для iOS WebKit
+          videoEl.src = videoSrc;
+          if (index === 0) {
+            videoEl.autoplay = true;
+            videoEl.setAttribute("autoplay", "");
+            forceStartVideo(videoEl);
+          }
 
           const tryPlay = () => {
             if (index === 0 || isCardVisible(card)) {
@@ -540,9 +494,8 @@
             }
           };
           videoEl.addEventListener("loadedmetadata", tryPlay);
+          videoEl.addEventListener("loadeddata", tryPlay);
           videoEl.addEventListener("canplay", tryPlay);
-          setTimeout(tryPlay, 100);
-          setTimeout(tryPlay, 400);
         } else {
           card.innerHTML = `
             <div class="demo-placeholder" style="background: ${video.bg || '#1a1a2e'};">
@@ -602,12 +555,11 @@
     if (p !== undefined) {
       p.then(() => {
         card.classList.remove("paused");
-        card.classList.remove("blocked");
         if (!isGlobalMuted) {
           video.muted = false;
         }
       }).catch(() => {
-        card.classList.add("blocked");
+        card.classList.add("paused");
       });
     }
   }
@@ -626,7 +578,6 @@
           video.pause();
           video.currentTime = 0;
           card.classList.remove("paused");
-          card.classList.remove("blocked");
         }
       });
     }, { root: feedEl, threshold: 0.6 });
