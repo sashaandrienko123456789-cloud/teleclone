@@ -568,13 +568,13 @@
   }
 
   /* Нижняя панель TikTok из 5 кнопок */
-  .bottom-nav { flex-shrink: 0; width: 100%; height: 60px; padding-bottom: env(safe-area-inset-bottom, 0px); background: #000; border-top: 1px solid #222; display: flex; justify-content: space-around; align-items: center; z-index: 25; }
-  .nav-item { flex: 1; background: none; border: none; color: #888; font-size: 10px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; padding: 4px 2px; position: relative; }
-  .nav-item.active { color: #fff; font-weight: 600; }
-  .nav-icon { font-size: 19px; line-height: 1.1; }
-  .nav-badge { position: absolute; top: 1px; right: 24%; background: #fe2c55; color: #fff; font-size: 9px; font-weight: 700; padding: 1px 4px; border-radius: 8px; display: none; }
-  .upload-btn { width: 44px; height: 28px; background: linear-gradient(90deg, #25f4ee 0%, #fff 50%, #fe2c55 100%); border-radius: 8px; display: flex; align-items: center; justify-content: center; cursor: pointer; border: none; margin: 0 4px; }
-  .upload-btn span { background: #fff; color: #000; width: 38px; height: 24px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 21px; font-weight: bold; }
+  .bottom-nav { flex-shrink: 0; width: 100%; height: 74px; padding-bottom: env(safe-area-inset-bottom, 0px); background: #000; border-top: 1px solid #222; display: flex; justify-content: space-around; align-items: center; z-index: 25; }
+  .nav-item { flex: 1; height: 100%; background: none; border: none; color: #888; font-size: 11.5px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; padding: 6px 2px; position: relative; }
+  .nav-item.active { color: #fff; font-weight: 700; }
+  .nav-icon { font-size: 24px; line-height: 1.1; }
+  .nav-badge { position: absolute; top: 4px; right: 20%; background: #fe2c55; color: #fff; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 9px; display: none; }
+  .upload-btn { width: 52px; height: 34px; background: linear-gradient(90deg, #25f4ee 0%, #fff 50%, #fe2c55 100%); border-radius: 10px; display: flex; align-items: center; justify-content: center; cursor: pointer; border: none; margin: 0 6px; flex-shrink: 0; }
+  .upload-btn span { background: #fff; color: #000; width: 46px; height: 29px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: bold; line-height: 1; }
 
   /* Модальные окна */
   .modal { position: absolute; inset: 0; background: rgba(0,0,0,0.88); z-index: 70; display: none; flex-direction: column; justify-content: flex-end; }
@@ -1420,23 +1420,89 @@
     btn.classList.toggle("bookmarked", !has);
     btn.querySelector("span").textContent = !has ? "1" : "0";
   }
-  function openComments(id) {
-    currentVideoId = id;
-    const v = allVideosCache.find(x => String(x.id) === String(id)); if (!v) return;
-    const arr = Array.isArray(v.comments) ? v.comments : [];
-    document.getElementById("commentsTitle").textContent = `Комментарии (${arr.length})`;
-    document.getElementById("commentsList").innerHTML = arr.length ? arr.map(c => `<div class="comment-item"><b>${escapeHtml(c.author)}</b><div>${escapeHtml(c.text)}</div></div>`).join("") : `<div style="color:#777;text-align:center;margin-top:20px;">Нет комментариев</div>`;
-    openModal("commentsModal");
+  function normalizeCommentsArray(rawComments) {
+    if (Array.isArray(rawComments)) return rawComments;
+    if (typeof rawComments === "string" && rawComments.trim()) {
+      try {
+        const parsed = JSON.parse(rawComments);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_e) {
+        return [];
+      }
+    }
+    return [];
   }
+
+  function syncCommentCounters(videoId, count) {
+    document.querySelectorAll(`.video-card[data-video-id="${String(videoId).replace(/"/g, '')}"] .action-btn`).forEach(b => {
+      if (b.getAttribute("onclick")?.includes("openComments")) {
+        const sp = b.querySelector("span");
+        if (sp) sp.textContent = String(count);
+      }
+    });
+  }
+
+  function renderCommentsModalContent(videoObj) {
+    const arr = normalizeCommentsArray(videoObj?.comments);
+    document.getElementById("commentsTitle").textContent = `Комментарии (${arr.length})`;
+    document.getElementById("commentsList").innerHTML = arr.length
+      ? arr.map(c => `<div class="comment-item"><b>${escapeHtml(c.author || "@user")}</b><div>${escapeHtml(c.text || "")}</div></div>`).join("")
+      : `<div style="color:#777;text-align:center;margin-top:20px;">Нет комментариев</div>`;
+  }
+
+  async function openComments(id) {
+    currentVideoId = id;
+    const v = allVideosCache.find(x => String(x.id) === String(id));
+    if (!v) return;
+    v.comments = normalizeCommentsArray(v.comments);
+    renderCommentsModalContent(v);
+    openModal("commentsModal");
+
+    try {
+      const { data, error } = await sb.from("videos").select("id, comments").eq("id", v.id).single();
+      if (!error && data && String(currentVideoId) === String(id)) {
+        const cloudComments = normalizeCommentsArray(data.comments);
+        if (cloudComments.length >= v.comments.length) {
+          v.comments = cloudComments;
+          renderCommentsModalContent(v);
+          syncCommentCounters(v.id, v.comments.length);
+        }
+      }
+    } catch (_e) {}
+  }
+
   async function addComment() {
     if (!currentUser) { closeModal("commentsModal"); return openAuthModal("login"); }
-    const inp = document.getElementById("commentInput"); const text = inp.value.trim();
+    const inp = document.getElementById("commentInput");
+    const text = inp.value.trim();
     if (!text || !currentVideoId) return;
     const v = allVideosCache.find(x => String(x.id) === String(currentVideoId));
-    const upd = [...(Array.isArray(v.comments) ? v.comments : []), { author: userProfile.handle, text }];
-    v.comments = upd; inp.value = ""; openComments(currentVideoId);
-    await sb.from("videos").update({ comments: upd }).eq("id", v.id);
+    if (!v) return;
+
+    const existing = normalizeCommentsArray(v.comments);
+    const upd = [...existing, { author: userProfile.handle, text }];
+    v.comments = upd;
+    inp.value = "";
+    renderCommentsModalContent(v);
+    syncCommentCounters(v.id, upd.length);
+
+    try {
+      const { data, error } = await sb
+        .from("videos")
+        .update({ comments: upd })
+        .eq("id", v.id)
+        .select("comments")
+        .single();
+      if (!error && data) {
+        v.comments = normalizeCommentsArray(data.comments);
+        renderCommentsModalContent(v);
+        syncCommentCounters(v.id, v.comments.length);
+      }
+    } catch (err) {
+      console.warn("Ошибка сохранения комментария:", err);
+    }
   }
+
   function shareVideo() { navigator.clipboard?.writeText(window.location.href); alert("Ссылка скопирована!"); }
   function openModal(id) { document.getElementById(id).classList.add("open"); }
   function closeModal(id) { document.getElementById(id).classList.remove("open"); }
