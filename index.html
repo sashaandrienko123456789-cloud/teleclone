@@ -141,7 +141,11 @@
     .heart-anim { position: absolute; font-size: 84px; color: #fe2c55; pointer-events: none; animation: pop 0.7s ease-out forwards; z-index: 10; }
     @keyframes pop { 0% { transform: scale(0.4); opacity: 1; } 50% { transform: scale(1.2); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
     .loading-badge { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.65); color: #fff; padding: 8px 14px; border-radius: 999px; font-size: 12px; font-weight: 700; pointer-events: none; z-index: 4; display: none; border: 1px solid rgba(255,255,255,0.15); }
-    .post.is-loading .loading-badge { display: block; }
+    .post.is-loading .loading-badge { display: flex; align-items: center; gap: 9px; }
+    .loading-badge::before { content: ''; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.35); border-top-color: #fff; border-radius: 50%; animation: video-spin .75s linear infinite; flex: 0 0 auto; }
+    @keyframes video-spin { to { transform: rotate(360deg); } }
+    .post video { background: #080808; }
+    .post video:not([src]) { visibility: hidden; }
     .pause-badge { position: absolute; font-size: 64px; color: rgba(255,255,255,0.75); pointer-events: none; display: none; z-index: 4; }
     .video-error-badge { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); background: rgba(0,0,0,0.78); color: #fff; padding: 10px 14px; border-radius: 12px; font-size: 12px; font-weight: 700; text-align: center; line-height: 1.4; max-width: 82%; display: none; z-index: 6; pointer-events: none; border: 1px solid rgba(254,44,85,0.5); }
     .post.has-video-error .video-error-badge { display: block; }
@@ -1227,36 +1231,37 @@ create policy "Auth manage own follows" on public.follows for all using (auth.ui
     function attachVideoErrorHandler(videoEl, postEl) {
       if (!videoEl || videoEl.dataset.errBound) return;
       videoEl.dataset.errBound = '1';
-      videoEl.addEventListener('loadeddata', () => {
-        postEl.classList.remove('has-video-error');
+      const hideLoaderWhenFrameReady = () => {
+        if (videoEl.readyState >= 2 && videoEl.videoWidth > 0) {
+          postEl.classList.remove('is-loading', 'has-video-error');
+        }
+      };
+      videoEl.addEventListener('loadeddata', hideLoaderWhenFrameReady);
+      videoEl.addEventListener('canplay', hideLoaderWhenFrameReady);
+      videoEl.addEventListener('playing', hideLoaderWhenFrameReady);
+      videoEl.addEventListener('waiting', () => {
+        if (!videoEl.error) postEl.classList.add('is-loading');
       });
-      videoEl.addEventListener('canplay', () => {
-        postEl.classList.remove('has-video-error');
-      });
-      videoEl.addEventListener('playing', () => {
-        postEl.classList.remove('has-video-error');
+      videoEl.addEventListener('stalled', () => {
+        if (!videoEl.error) postEl.classList.add('is-loading');
       });
       videoEl.addEventListener('error', () => {
         const src = videoEl.currentSrc || videoEl.getAttribute('src') || '';
-        // Retry once without #t=0.1 fragment if not already retried
-        if (!videoEl.dataset.retriedClean && src.includes('#t=')) {
-          videoEl.dataset.retriedClean = '1';
-          videoEl.src = src.split('#')[0];
-          try { videoEl.load(); } catch (e) {}
-          return;
-        }
         const errCode = videoEl.error ? videoEl.error.code : 0;
-        let msg = 'Видео не воспроизводится в браузере.';
+        let msg = 'Видео не воспроизводится. Проверьте соединение и формат MP4.';
         if (src.startsWith('blob:')) {
-          msg = 'Видео было сохранено только в памяти браузера (blob:) и недоступно после перезагрузки.';
-        } else if (errCode === 4 || /\.(mov|m4v)$/i.test(src.split('#')[0])) {
-          msg = 'Формат или кодек видео не поддерживается браузером (нужен MP4 H.264 + AAC).';
+          msg = 'Видео временное и недоступно после перезагрузки страницы.';
         } else if (errCode === 2) {
-          msg = 'Ошибка сети при загрузке видео из Supabase Storage.';
+          msg = 'Ошибка сети при загрузке. Проверьте интернет и обновите ленту.';
+        } else if (errCode === 3 || errCode === 4 || /\.(mov|m4v)(?:$|\?)/i.test(src)) {
+          msg = 'Формат видео не поддерживается. Используйте MP4 (H.264 + AAC).';
         } else if (src.includes('/storage/v1/object/public/videos/')) {
-          msg = 'Не удалось открыть файл из бакета videos (проверьте Public bucket и кодек MP4).';
+          msg = 'Не удалось получить видео из Supabase Storage. Проверьте доступ к файлу.';
         }
         showVideoError(postEl, msg);
+      });
+      videoEl.addEventListener('emptied', () => {
+        if (!videoEl.error && postEl.isConnected) postEl.classList.add('is-loading');
       });
     }
 
@@ -1266,8 +1271,9 @@ create policy "Auth manage own follows" on public.follows for all using (auth.ui
         const vid = post.querySelector('video');
         if (!vid) return;
         if (idx === currentIndex || idx === currentIndex + 1) {
-          vid.preload = 'metadata';
-          if (vid.readyState === 0) {
+          vid.preload = 'auto';
+          if (vid.readyState === 0 && !vid.dataset.loadStarted) {
+            vid.dataset.loadStarted = '1';
             try { vid.load(); } catch (e) {}
           }
         } else {
@@ -1778,19 +1784,10 @@ create policy "Auth manage own follows" on public.follows for all using (auth.ui
         let singleTapTimer = null;
 
         if (videoEl) {
-          const hideLoader = () => post.classList.remove("is-loading");
-          const showLoader = () => {
-            if (!videoEl.error) post.classList.add("is-loading");
-          };
-          // Metadata alone does not mean that iPhone Safari has decoded a frame.
-          videoEl.addEventListener("loadeddata", hideLoader, { once: true });
-          videoEl.addEventListener("canplay", hideLoader);
-          videoEl.addEventListener("playing", hideLoader);
-          videoEl.addEventListener("waiting", showLoader);
-          videoEl.addEventListener("stalled", showLoader);
-          videoEl.addEventListener("error", () => {
-            post.classList.remove("is-loading");
-          });
+          // Hide the buffer indicator only after the browser has decoded a real frame.
+          videoEl.setAttribute('playsinline', '');
+          videoEl.setAttribute('webkit-playsinline', '');
+          videoEl.setAttribute('preload', 'auto');
           attachVideoErrorHandler(videoEl, post);
         }
 
@@ -1838,6 +1835,10 @@ create policy "Auth manage own follows" on public.follows for all using (auth.ui
             if (videoEl) {
               videoEl.preload = "auto";
               videoEl.muted = isMuted;
+              if (videoEl.readyState === 0 && !videoEl.dataset.loadStarted) {
+                videoEl.dataset.loadStarted = '1';
+                try { videoEl.load(); } catch (e) {}
+              }
               if (videoEl.readyState < 2) entry.target.classList.add("is-loading");
               const playPromise = videoEl.play();
               if (playPromise && typeof playPromise.catch === "function") {
@@ -1919,7 +1920,7 @@ create policy "Auth manage own follows" on public.follows for all using (auth.ui
         grid.innerHTML = displayVideos.map(v => `
           <div class="grid-item" onclick="openVideoFromProfile('${escapeJsSingle(v.id)}')">
             ${v.videoUrl
-              ? `<video src="${escapeAttr(buildFastVideoSrc(v.videoUrl))}" muted playsinline preload="metadata"></video>`
+              ? `<video src="${escapeAttr(buildFastVideoSrc(v.videoUrl))}" muted playsinline webkit-playsinline preload="auto"></video>`
               : `<div class="grid-thumb" style="background: linear-gradient(135deg, ${escapeAttr(v.colors[0])}, ${escapeAttr(v.colors[1])}, ${escapeAttr(v.colors[2])}); display:flex; align-items:center; justify-content:center; padding:8px; text-align:center; font-size:11px; color:#fff; font-weight:600;">${escapeHtml(String(v.desc || '').slice(0, 35))}</div>`
             }
             ${v.pinned && activeProfileTab === 'my' ? `<div class="pin-badge">Закріплено</div>` : ""}
@@ -2537,7 +2538,7 @@ create policy "Auth manage own follows" on public.follows for all using (auth.ui
         gridEl.innerHTML = userVideos.map(v => `
           <div class="grid-item" onclick="closeFriendProfile(); openVideoFromProfile('${escapeJsSingle(v.id)}')">
             ${v.videoUrl
-              ? `<video src="${escapeAttr(buildFastVideoSrc(v.videoUrl))}" muted playsinline preload="metadata" onloadeddata="try{if(this.currentTime<0.05)this.currentTime=0.1;}catch(e){}"></video>`
+              ? `<video src="${escapeAttr(buildFastVideoSrc(v.videoUrl))}" muted playsinline webkit-playsinline preload="metadata"></video>`
               : `<div class="grid-thumb" style="background: linear-gradient(135deg, ${escapeAttr(v.colors[0])}, ${escapeAttr(v.colors[1])}, ${escapeAttr(v.colors[2])}); display:flex; align-items:center; justify-content:center; padding:8px; text-align:center; font-size:11px; color:#fff; font-weight:600;">${escapeHtml(String(v.desc || '').slice(0, 35))}</div>`
             }
             <div class="views-badge">▷ ${Number(v.views || v.likes) || 0}</div>
