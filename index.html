@@ -1497,8 +1497,9 @@
       try {
         v.pause();
         v.preload = "none";
-        v.removeAttribute("src");
-        v.load();
+        if (v.getAttribute("src")) {
+          v.removeAttribute("src");
+        }
       } catch (_e) {}
     }
   }
@@ -1508,8 +1509,8 @@
     const total = list.length;
     if (!total) return;
 
-    const minKeep = Math.max(0, centerIdx - 2);
-    const maxKeep = Math.min(total - 1, centerIdx + 2);
+    const minKeep = Math.max(0, centerIdx - 1);
+    const maxKeep = Math.min(total - 1, centerIdx + 1);
 
     // Release any mounted card outside [minKeep, maxKeep]
     Array.from(feedEl.querySelectorAll(".video-card")).forEach(existing => {
@@ -1555,20 +1556,21 @@
           document.getElementById("playerViewsCount").textContent = `Просмотры: ${views}`;
         }
         attemptPlayVideo(v, card);
+      } else if (idx === centerIdx + 1) {
+        if (!v.paused) {
+          try { v.pause(); } catch (_e) {}
+        }
+        v.preload = "metadata";
+        if (wantedSrc && v.getAttribute("src") !== wantedSrc) {
+          v.src = wantedSrc;
+        }
       } else {
         if (!v.paused) {
           try { v.pause(); } catch (_e) {}
         }
-        if (dist === 1) {
-          v.preload = "auto";
-          if (wantedSrc && v.getAttribute("src") !== wantedSrc) {
-            v.src = wantedSrc;
-          }
-        } else {
-          v.preload = "metadata";
-          if (wantedSrc && v.getAttribute("src") !== wantedSrc) {
-            v.src = wantedSrc;
-          }
+        v.preload = "none";
+        if (v.getAttribute("src")) {
+          v.removeAttribute("src");
         }
       }
     }
@@ -1579,8 +1581,8 @@
     feed.querySelectorAll("video").forEach(oldV => {
       try {
         oldV.pause();
-        oldV.removeAttribute("src");
-        oldV.load();
+        oldV.preload = "none";
+        if (oldV.getAttribute("src")) oldV.removeAttribute("src");
       } catch (_e) {}
     });
     feed.innerHTML = "";
@@ -1727,13 +1729,13 @@
         }
       });
       clearTimeout(feedEl._scrollTimer);
-      feedEl._scrollTimer = setTimeout(settleActiveCard, 90);
+      feedEl._scrollTimer = setTimeout(settleActiveCard, 60);
     };
 
     feedEl._scrollEndHandler = settleActiveCard;
     feedEl._touchEndHandler = () => {
       clearTimeout(feedEl._scrollTimer);
-      feedEl._scrollTimer = setTimeout(settleActiveCard, 110);
+      feedEl._scrollTimer = setTimeout(settleActiveCard, 60);
     };
 
     feedEl.addEventListener("scroll", feedEl._scrollHandler, { passive: true });
