@@ -1009,17 +1009,44 @@
     }
   }
 
+  function pauseAllVideosEverywhere() {
+    document.querySelectorAll("video").forEach(v => {
+      try { v.pause(); } catch (_e) {}
+    });
+  }
+
   function switchScreen(name) {
     activeScreen = name;
-    closeProfilePlayer();
+    const playerOverlay = document.getElementById("profilePlayerOverlay");
+    if (playerOverlay) {
+      playerOverlay.classList.remove("open");
+      playerOverlay.style.transform = "translateX(0)";
+    }
     ["homeScreen", "friendsScreen", "inboxScreen", "profileScreen"].forEach(id => document.getElementById(id).classList.remove("active"));
     ["navHome", "navFriends", "navInbox", "navProfile"].forEach(id => document.getElementById(id).classList.remove("active"));
-    document.querySelectorAll("video").forEach(v => v.pause());
+    pauseAllVideosEverywhere();
 
-    if (name === "home") { document.getElementById("homeScreen").classList.add("active"); document.getElementById("navHome").classList.add("active"); playVisibleVideoIn("feed"); }
-    if (name === "friends") { document.getElementById("friendsScreen").classList.add("active"); document.getElementById("navFriends").classList.add("active"); renderFriendsFeed(); }
-    if (name === "inbox") { document.getElementById("inboxScreen").classList.add("active"); document.getElementById("navInbox").classList.add("active"); document.getElementById("inboxBadge").style.display = "none"; renderInbox(); }
-    if (name === "profile") { document.getElementById("profileScreen").classList.add("active"); document.getElementById("navProfile").classList.add("active"); if (currentUser) renderProfileScreen(); }
+    if (name === "home") {
+      document.getElementById("homeScreen").classList.add("active");
+      document.getElementById("navHome").classList.add("active");
+      requestAnimationFrame(() => playVisibleVideoIn("feed"));
+    }
+    if (name === "friends") {
+      document.getElementById("friendsScreen").classList.add("active");
+      document.getElementById("navFriends").classList.add("active");
+      renderFriendsFeed();
+    }
+    if (name === "inbox") {
+      document.getElementById("inboxScreen").classList.add("active");
+      document.getElementById("navInbox").classList.add("active");
+      document.getElementById("inboxBadge").style.display = "none";
+      renderInbox();
+    }
+    if (name === "profile") {
+      document.getElementById("profileScreen").classList.add("active");
+      document.getElementById("navProfile").classList.add("active");
+      if (currentUser) renderProfileScreen();
+    }
     updateSoundButtonVisibility();
   }
 
@@ -1089,26 +1116,48 @@
       card.dataset.videoId = video.id;
 
       const v = document.createElement("video");
+      const rawVideoUrl = String(video.video_url || "").trim();
       v.muted = isGlobalMuted;
       v.loop = true;
       v.playsInline = true;
       v.setAttribute("playsinline", "");
       v.setAttribute("webkit-playsinline", "");
-      v.preload = "auto";
-      v.src = video.video_url;
+      v.preload = "metadata";
+      v.dataset.src = rawVideoUrl;
+      v.src = rawVideoUrl;
+      v.dataset.userPaused = "0";
+
       let mediaRetryCount = 0;
+      let retryTimer = null;
+
+      v.addEventListener("loadeddata", () => {
+        const banner = card.querySelector(".video-err-banner");
+        if (banner) banner.remove();
+      });
+
+      v.addEventListener("playing", () => {
+        card.classList.remove("paused");
+        const banner = card.querySelector(".video-err-banner");
+        if (banner) banner.remove();
+      });
+
       v.addEventListener("error", () => {
+        if (!v.getAttribute("src")) return;
         const mediaErr = v.error;
-        const rawUrl = String(video.video_url || "").trim();
-        if (mediaRetryCount < 1 && rawUrl) {
+        if (mediaErr && mediaErr.code === 1) return;
+
+        if (mediaRetryCount < 1 && rawVideoUrl) {
           mediaRetryCount += 1;
-          const sep = rawUrl.includes("?") ? "&" : "?";
-          v.src = `${rawUrl}${sep}t=${Date.now()}`;
-          v.load();
-          if (appEntered) {
-            v.muted = isGlobalMuted;
-            v.play().catch(() => {});
-          }
+          clearTimeout(retryTimer);
+          retryTimer = setTimeout(() => {
+            if (!card.isConnected) return;
+            v.src = rawVideoUrl;
+            v.load();
+            if (appEntered && card.dataset.isActive === "1" && v.dataset.userPaused !== "1") {
+              v.muted = isGlobalMuted;
+              v.play().catch(() => {});
+            }
+          }, 260);
           return;
         }
         if (!card.querySelector(".video-err-banner")) {
@@ -1119,14 +1168,25 @@
           const errDiv = document.createElement("div");
           errDiv.className = "video-err-banner";
           errDiv.style.cssText = "position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0c0c0e;color:#ccc;font-size:13px;gap:8px;z-index:8;padding:20px;text-align:center;";
-          errDiv.innerHTML = `<div>⚠️ Видео не удалось воспроизвести в этом формате или по ссылке</div><div style="font-size:11.5px;color:#999;max-width:290px;line-height:1.35;">${escapeHtml(codeHint)}</div><div style="display:flex;gap:8px;margin-top:4px;"><button onclick="this.closest('.video-err-banner').remove(); const vid=this.closest('.video-card').querySelector('video'); vid.load(); if(appEntered){ vid.muted=isGlobalMuted; vid.play().catch(()=>{}); }" style="background:#2a2a2e;color:#fff;border:1px solid #444;padding:6px 12px;border-radius:8px;cursor:pointer;">Повторить</button>${rawUrl ? `<a href="${escapeHtml(rawUrl)}" target="_blank" rel="noopener" style="background:#1c1c20;color:#25f4ee;border:1px solid #2b4c4e;padding:6px 12px;border-radius:8px;text-decoration:none;font-size:12.5px;">Открыть файл</a>` : ""}</div>`;
+          errDiv.innerHTML = `<div>⚠️ Видео не удалось воспроизвести в этом формате или по ссылке</div><div style="font-size:11.5px;color:#999;max-width:290px;line-height:1.35;">${escapeHtml(codeHint)}</div><div style="display:flex;gap:8px;margin-top:4px;"><button onclick="retryVideoCard(this)" style="background:#2a2a2e;color:#fff;border:1px solid #444;padding:6px 12px;border-radius:8px;cursor:pointer;">Повторить</button>${rawVideoUrl ? `<a href="${escapeHtml(rawVideoUrl)}" target="_blank" rel="noopener" style="background:#1c1c20;color:#25f4ee;border:1px solid #2b4c4e;padding:6px 12px;border-radius:8px;text-decoration:none;font-size:12.5px;">Открыть файл</a>` : ""}</div>`;
           card.appendChild(errDiv);
         }
       });
+
       v.onclick = () => {
         if (v.paused) {
-          v.play().then(() => card.classList.remove("paused")).catch(() => { v.muted = true; v.play().catch(() => {}); });
+          v.dataset.userPaused = "0";
+          if (!v.getAttribute("src") && v.dataset.src) {
+            v.src = v.dataset.src;
+            v.load();
+          }
+          v.muted = isGlobalMuted;
+          v.play().then(() => card.classList.remove("paused")).catch(() => {
+            v.muted = true;
+            v.play().then(() => card.classList.remove("paused")).catch(() => {});
+          });
         } else {
+          v.dataset.userPaused = "1";
           v.pause();
           card.classList.add("paused");
         }
@@ -1218,35 +1278,145 @@
     box.innerHTML = notifications.map(n => `<div class="inbox-item"><div class="inbox-icon">${n.icon}</div><div style="font-size:13.5px; line-height:1.4;">${escapeHtml(n.text)}</div></div>`).join("");
   }
 
+  function retryVideoCard(btnEl) {
+    const banner = btnEl.closest(".video-err-banner");
+    const card = btnEl.closest(".video-card");
+    if (banner) banner.remove();
+    const vid = card?.querySelector("video");
+    if (!vid) return;
+    const baseSrc = vid.dataset.src || vid.getAttribute("src") || "";
+    if (!baseSrc) return;
+    vid.dataset.userPaused = "0";
+    vid.src = baseSrc;
+    vid.load();
+    if (appEntered) {
+      vid.muted = isGlobalMuted;
+      vid.play().catch(() => {
+        vid.muted = true;
+        vid.play().catch(() => {});
+      });
+    }
+  }
+
+  function isFeedCurrentlyVisible(feedEl) {
+    if (!feedEl) return false;
+    if (feedEl.id === "profilePlayerFeed") {
+      return document.getElementById("profilePlayerOverlay")?.classList.contains("open");
+    }
+    if (document.getElementById("homeSearchOverlay")?.classList.contains("open")) return false;
+    if (document.getElementById("profilePlayerOverlay")?.classList.contains("open")) return false;
+    const screenEl = feedEl.closest(".screen");
+    return Boolean(screenEl && screenEl.classList.contains("active"));
+  }
+
+  function activateSingleCardInFeed(feedEl, targetCard, isProfileMode = false) {
+    if (!feedEl) return;
+    const cards = Array.from(feedEl.querySelectorAll(".video-card"));
+    if (!cards.length) return;
+    const activeIdx = targetCard ? cards.indexOf(targetCard) : 0;
+    const resolvedIdx = activeIdx >= 0 ? activeIdx : 0;
+
+    cards.forEach((card, idx) => {
+      const v = card.querySelector("video");
+      if (!v) return;
+      const dist = Math.abs(idx - resolvedIdx);
+      const isCurrent = idx === resolvedIdx;
+      card.dataset.isActive = isCurrent ? "1" : "0";
+
+      if (isCurrent) {
+        if (!v.getAttribute("src") && v.dataset.src) {
+          v.src = v.dataset.src;
+          v.load();
+        }
+        v.preload = "auto";
+        if (isProfileMode) {
+          const vidObj = allVideosCache.find(x => String(x.id) === String(card.dataset.videoId));
+          const views = (vidObj?.likes || 0) * 12 + 16;
+          document.getElementById("playerViewsCount").textContent = `Просмотры: ${views}`;
+        }
+        if (appEntered && isFeedCurrentlyVisible(feedEl) && v.dataset.userPaused !== "1") {
+          v.muted = isGlobalMuted;
+          card.classList.remove("paused");
+          const p = v.play();
+          if (p && typeof p.catch === "function") {
+            p.catch(() => {
+              if (card.dataset.isActive !== "1") return;
+              v.muted = true;
+              v.play().catch(() => {});
+            });
+          }
+        }
+      } else {
+        if (!v.paused) v.pause();
+        if (dist === 1) {
+          if (!v.getAttribute("src") && v.dataset.src) {
+            v.src = v.dataset.src;
+          }
+          v.preload = "metadata";
+        } else if (dist > 2) {
+          if (v.getAttribute("src")) {
+            v.removeAttribute("src");
+            v.load();
+          }
+        }
+      }
+    });
+  }
+
+  function getMostVisibleCard(feedEl) {
+    const cards = Array.from(feedEl.querySelectorAll(".video-card"));
+    if (!cards.length) return null;
+    const rootRect = feedEl.getBoundingClientRect();
+    if (!rootRect.height) return cards[0];
+    let bestCard = cards[0];
+    let bestRatio = -1;
+    for (const card of cards) {
+      const r = card.getBoundingClientRect();
+      const visibleH = Math.max(0, Math.min(r.bottom, rootRect.bottom) - Math.max(r.top, rootRect.top));
+      const ratio = visibleH / rootRect.height;
+      if (ratio > bestRatio) {
+        bestRatio = ratio;
+        bestCard = card;
+      }
+    }
+    return bestCard;
+  }
+
   function setupObserver(feedEl, isProfileMode = false) {
-    if (typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(entries => {
-      entries.forEach(entry => {
-        const v = entry.target;
-        const card = v.parentElement;
-        if (entry.isIntersecting) {
-          v.preload = "auto";
-          if (appEntered) {
-            v.muted = isGlobalMuted;
-            card.classList.remove("paused");
-            v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
-          }
-          if (isProfileMode) {
-            const vidObj = allVideosCache.find(x => String(x.id) === String(card.dataset.videoId));
-            const views = (vidObj?.likes || 0) * 12 + 16;
-            document.getElementById("playerViewsCount").textContent = `Просмотры: ${views}`;
-          }
-        } else {
-          v.pause();
+    if (feedEl._scrollTimer) clearTimeout(feedEl._scrollTimer);
+    if (feedEl._scrollHandler) {
+      feedEl.removeEventListener("scroll", feedEl._scrollHandler);
+    }
+
+    const settleActiveCard = () => {
+      const best = getMostVisibleCard(feedEl);
+      if (best) activateSingleCardInFeed(feedEl, best, isProfileMode);
+    };
+
+    feedEl._scrollHandler = () => {
+      const best = getMostVisibleCard(feedEl);
+      feedEl.querySelectorAll(".video-card").forEach(c => {
+        if (c !== best) {
+          const vid = c.querySelector("video");
+          if (vid && !vid.paused) vid.pause();
         }
       });
-    }, { root: feedEl, threshold: 0.65 });
-    feedEl.querySelectorAll("video").forEach(v => observer.observe(v));
+      clearTimeout(feedEl._scrollTimer);
+      feedEl._scrollTimer = setTimeout(settleActiveCard, 130);
+    };
+
+    feedEl.addEventListener("scroll", feedEl._scrollHandler, { passive: true });
+    requestAnimationFrame(settleActiveCard);
   }
 
   function playVisibleVideoIn(feedId) {
-    const first = document.querySelector(`#${feedId} video`);
-    if (first && appEntered) { first.muted = isGlobalMuted; first.play().catch(() => {}); }
+    const feedEl = document.getElementById(feedId);
+    if (!feedEl) return;
+    const isProfileMode = feedId === "profilePlayerFeed";
+    const best = getMostVisibleCard(feedEl);
+    if (best) {
+      activateSingleCardInFeed(feedEl, best, isProfileMode);
+    }
   }
 
   function toggleGlobalMute() {
