@@ -117,6 +117,35 @@
   .profile-screen .grid-del-btn { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 4px; background: rgba(0,0,0,0.65); color: #fff; border: none; font-size: 11px; cursor: pointer; z-index: 5; }
   .profile-screen .grid-empty { grid-column: 1 / -1; text-align: center; color: #737580; padding: 40px 20px; font-size: 13.5px; background: #ffffff; }
 
+  /* Pull-to-refresh при свайпе вниз на верхнем краю ленты */
+  .ptr-indicator {
+    position: absolute;
+    top: -48px;
+    left: 50%;
+    transform: translateX(-50%);
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 18px;
+    background: rgba(24, 24, 28, 0.88);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #fff;
+    font-size: 12.5px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    z-index: 26;
+    pointer-events: none;
+    transition: top 0.2s ease, opacity 0.2s ease;
+    opacity: 0;
+    white-space: nowrap;
+  }
+  .ptr-indicator.visible { opacity: 1; }
+  .ptr-indicator.ready { border-color: #25f4ee; color: #25f4ee; }
+  .ptr-indicator.refreshing { border-color: #fe2c55; color: #fff; }
+
   /* Поиск видео и людей на главной в стиле TikTok */
   .home-top-bar {
     position: absolute;
@@ -594,6 +623,7 @@
       </div>
       <div class="home-sound-slot" id="homeSoundSlot"></div>
     </div>
+    <div class="ptr-indicator" id="homePtrIndicator">↓ Тяните вниз для обновления</div>
     <div class="feed" id="feed"></div>
   </div>
 
@@ -624,6 +654,7 @@
   <!-- 2. ДРУЗЬЯ -->
   <div class="screen" id="friendsScreen">
     <div class="top-feed-title">Друзья</div>
+    <div class="ptr-indicator" id="friendsPtrIndicator">↓ Тяните вниз для обновления</div>
     <div class="feed" id="friendsFeed"></div>
   </div>
 
@@ -963,7 +994,7 @@
   }
 
   function renderFriendsFeed() {
-    const list = allVideosCache.filter(v => followingAuthors.includes(v.author));
+    const list = allVideosCache.filter(v => followingAuthors.includes(normalizeAuthorHandle(v.author)));
     renderFeedList("friendsFeed", list, "Здесь появятся видео друзей.<br>Нажмите красный <b>+</b> на аватарке автора в ленте, чтобы добавить в друзья!");
     playVisibleVideoIn("friendsFeed");
   }
@@ -998,7 +1029,7 @@
       playIcon.className = "play-icon";
       playIcon.textContent = "▶";
 
-      const author = video.author || "@user";
+      const author = normalizeAuthorHandle(video.author);
       const isFollowing = followingAuthors.includes(author);
       const isLiked = likedIds.includes(video.id);
       const isBookmarked = bookmarkedIds.includes(video.id);
@@ -1015,7 +1046,7 @@
       side.innerHTML = `
         <div class="avatar-follow-wrap">
           <div class="sidebar-avatar" onclick="switchScreen('profile')">${escapeHtml(author.replace("@","").charAt(0).toUpperCase() || "U")}</div>
-          ${!isProfileMode ? `<button class="follow-plus-btn ${isFollowing ? 'following' : ''}" onclick="toggleFollowAuthor('${escapeHtml(author)}', event)">${isFollowing ? '✓' : '+'}</button>` : ''}
+          ${!isProfileMode ? `<button class="follow-plus-btn ${isFollowing ? 'following' : ''}" data-author="${escapeHtml(author)}" onclick="toggleFollowAuthor(this.dataset.author, event)">${isFollowing ? '✓' : '+'}</button>` : ''}
         </div>
         <button class="action-btn ${isLiked ? 'liked' : ''}" onclick="toggleLike('${safeId}', this)">
           <div class="icon-circle">♥</div><span>${video.likes || 0}</span>
@@ -1040,19 +1071,39 @@
     setupObserver(feed, isProfileMode);
   }
 
+  function normalizeAuthorHandle(raw) {
+    const cleaned = String(raw || "@user").trim();
+    if (!cleaned) return "@user";
+    return cleaned.startsWith("@") ? cleaned : "@" + cleaned;
+  }
+
+  function syncFollowingUI() {
+    followingAuthors = Array.from(new Set(followingAuthors.map(normalizeAuthorHandle)));
+    localStorage.setItem("tt_following_authors", JSON.stringify(followingAuthors));
+    const statEl = document.getElementById("statFollowing");
+    if (statEl) statEl.textContent = String(followingAuthors.length);
+
+    document.querySelectorAll(".follow-plus-btn[data-author]").forEach(btn => {
+      const targetAuthor = normalizeAuthorHandle(btn.dataset.author);
+      const isSub = followingAuthors.includes(targetAuthor);
+      btn.classList.toggle("following", isSub);
+      btn.textContent = isSub ? "✓" : "+";
+    });
+  }
+
   function toggleFollowAuthor(author, e) {
-    e.stopPropagation();
-    const idx = followingAuthors.indexOf(author);
+    if (e && typeof e.stopPropagation === "function") e.stopPropagation();
+    const targetAuthor = normalizeAuthorHandle(author);
+    const idx = followingAuthors.findIndex(a => normalizeAuthorHandle(a) === targetAuthor);
     if (idx >= 0) {
       followingAuthors.splice(idx, 1);
     } else {
-      followingAuthors.push(author);
-      addNotification("👥", `Вы добавили в друзья ${author}`);
+      followingAuthors.push(targetAuthor);
+      addNotification("👥", `Вы подписались на ${targetAuthor}`);
     }
-    localStorage.setItem("tt_following_authors", JSON.stringify(followingAuthors));
-    document.getElementById("statFollowing").textContent = followingAuthors.length;
-    renderFeedList("feed", allVideosCache, "");
+    syncFollowingUI();
     if (activeScreen === "friends") renderFriendsFeed();
+    if (document.getElementById("homeSearchOverlay")?.classList.contains("open")) renderSearchResults();
   }
 
   function renderInbox() {
@@ -1287,14 +1338,43 @@
     });
   })();
 
+  function syncLikeButtonsForVideo(videoId, likesCount, isLiked) {
+    document.querySelectorAll(`.video-card[data-video-id="${String(videoId).replace(/"/g, '')}"] .action-btn`).forEach(b => {
+      const lbl = b.querySelector("span");
+      if (lbl && b.getAttribute("onclick")?.includes("toggleLike")) {
+        b.classList.toggle("liked", isLiked);
+        lbl.textContent = String(likesCount);
+      }
+    });
+  }
+
   async function toggleLike(id, btn) {
-    const v = allVideosCache.find(x => String(x.id) === String(id)); if (!v) return;
-    const has = likedIds.some(x => String(x) === String(id));
-    if (has) { likedIds = likedIds.filter(x => String(x) !== String(id)); v.likes = Math.max(0, (v.likes || 0) - 1); }
-    else { likedIds.push(v.id); v.likes = (v.likes || 0) + 1; }
+    const v = allVideosCache.find(x => String(x.id) === String(id));
+    if (!v) return;
+    const targetId = v.id;
+    const has = likedIds.some(x => String(x) === String(targetId));
+    const nowLiked = !has;
+    if (has) {
+      likedIds = likedIds.filter(x => String(x) !== String(targetId));
+      v.likes = Math.max(0, Number(v.likes || 0) - 1);
+    } else {
+      likedIds.push(targetId);
+      v.likes = Number(v.likes || 0) + 1;
+    }
     localStorage.setItem("tt_liked_ids", JSON.stringify(likedIds));
-    btn.classList.toggle("liked", !has); btn.querySelector("span").textContent = v.likes;
-    await sb.from("videos").update({ likes: v.likes }).eq("id", v.id);
+    syncLikeButtonsForVideo(targetId, v.likes, nowLiked);
+    if (btn) {
+      btn.classList.toggle("liked", nowLiked);
+      const sp = btn.querySelector("span");
+      if (sp) sp.textContent = String(v.likes);
+    }
+    if (activeScreen === "profile" && currentUser) renderProfileScreen();
+    try {
+      const { error } = await sb.from("videos").update({ likes: v.likes }).eq("id", targetId);
+      if (error) console.warn("Supabase like sync warning:", error.message);
+    } catch (err) {
+      console.warn("Supabase like network warning:", err);
+    }
   }
   function toggleBookmark(id, btn) {
     const has = bookmarkedIds.some(x => String(x) === String(id));
@@ -1620,6 +1700,96 @@
     if (activeScreen === "friends") renderFriendsFeed();
   }
 
+  /* PULL-TO-REFRESH (СВАЙП ВНИЗ ДЛЯ ОБНОВЛЕНИЯ ЛЕНТЫ) */
+  function attachPullToRefresh(feedId, indicatorId, onRefresh) {
+    const feedEl = document.getElementById(feedId);
+    const indEl = document.getElementById(indicatorId);
+    if (!feedEl || !indEl) return;
+
+    let startY = 0;
+    let pullDist = 0;
+    let pulling = false;
+    let refreshing = false;
+    const threshold = 72;
+
+    feedEl.addEventListener("touchstart", (e) => {
+      if (refreshing || e.touches.length !== 1) return;
+      if (feedEl.scrollTop <= 2) {
+        startY = e.touches[0].clientY;
+        pullDist = 0;
+        pulling = true;
+      }
+    }, { passive: true });
+
+    feedEl.addEventListener("touchmove", (e) => {
+      if (!pulling || refreshing) return;
+      if (feedEl.scrollTop > 2) {
+        pulling = false;
+        pullDist = 0;
+        indEl.classList.remove("visible", "ready");
+        indEl.style.top = "-48px";
+        feedEl.style.transform = "";
+        return;
+      }
+      const dy = e.touches[0].clientY - startY;
+      if (dy > 8) {
+        pullDist = Math.min(115, dy * 0.55);
+        const topPos = Math.min(54, -44 + pullDist);
+        indEl.style.top = `${topPos}px`;
+        indEl.classList.add("visible");
+        indEl.classList.toggle("ready", pullDist >= threshold * 0.65);
+        indEl.textContent = pullDist >= threshold * 0.65 ? "↑ Отпустите для обновления" : "↓ Тяните вниз для обновления";
+        feedEl.style.transition = "none";
+        feedEl.style.transform = `translateY(${Math.min(48, pullDist * 0.42)}px)`;
+      }
+    }, { passive: true });
+
+    const finishTouch = async () => {
+      if (!pulling || refreshing) return;
+      pulling = false;
+      feedEl.style.transition = "transform 0.22s ease";
+      feedEl.style.transform = "";
+
+      if (pullDist >= threshold * 0.65) {
+        refreshing = true;
+        indEl.classList.add("visible", "refreshing");
+        indEl.classList.remove("ready");
+        indEl.style.top = "54px";
+        indEl.textContent = "⟳ Обновление...";
+        try {
+          await onRefresh();
+        } finally {
+          setTimeout(() => {
+            refreshing = false;
+            pullDist = 0;
+            indEl.classList.remove("visible", "refreshing", "ready");
+            indEl.style.top = "-48px";
+            indEl.textContent = "↓ Тяните вниз для обновления";
+          }, 260);
+        }
+      } else {
+        pullDist = 0;
+        indEl.classList.remove("visible", "ready");
+        indEl.style.top = "-48px";
+      }
+    };
+
+    feedEl.addEventListener("touchend", finishTouch, { passive: true });
+    feedEl.addEventListener("touchcancel", finishTouch, { passive: true });
+  }
+
+  syncFollowingUI();
+  attachPullToRefresh("feed", "homePtrIndicator", async () => {
+    activeFeedQuery = "";
+    activeFeedAuthorFilter = "";
+    updateHomeFilterPill();
+    await loadVideosFromCloud();
+    playVisibleVideoIn("feed");
+  });
+  attachPullToRefresh("friendsFeed", "friendsPtrIndicator", async () => {
+    await loadVideosFromCloud();
+    renderFriendsFeed();
+  });
   initAuth();
   loadVideosFromCloud();
   updateSoundButtonVisibility();
