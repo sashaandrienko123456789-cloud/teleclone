@@ -1912,14 +1912,15 @@ create policy "Auth manage own follows" on public.follows for all using (auth.ui
         displayVideos = videos.filter(v => v.liked);
       }
 
+      window.lastProfileGridVideos = displayVideos;
       if (displayVideos.length === 0) {
         const emptyText = activeProfileTab === 'liked'
           ? (currentLang === 'uk' ? 'Ви ще не вподобали жодного відео' : 'Вы ещё не лайкнули ни одного видео')
           : (currentLang === 'uk' ? 'У цьому розділі поки порожньо' : 'В этом разделе пока пусто');
         grid.innerHTML = `<div class="empty-grid">${escapeHtml(emptyText)}</div>`;
       } else {
-        grid.innerHTML = displayVideos.map(v => `
-          <div class="grid-item" onclick="openVideoFromProfile('${escapeJsSingle(v.id)}')">
+        grid.innerHTML = displayVideos.map((v, idx) => `
+          <div class="grid-item" onclick="openVideoFromProfile('${escapeJsSingle(v.id)}', ${idx}, 'profile')">
             ${v.videoUrl
               ? `<video src="${escapeAttr(buildFastVideoSrc(v.videoUrl))}" muted playsinline preload="metadata"></video>`
               : `<div class="grid-thumb" style="background: linear-gradient(135deg, ${escapeAttr(v.colors[0])}, ${escapeAttr(v.colors[1])}, ${escapeAttr(v.colors[2])}); display:flex; align-items:center; justify-content:center; padding:8px; text-align:center; font-size:11px; color:#fff; font-weight:600;">${escapeHtml(String(v.desc || '').slice(0, 35))}</div>`
@@ -1966,8 +1967,13 @@ create policy "Auth manage own follows" on public.follows for all using (auth.ui
       `;
     }
 
-    function openVideoFromProfile(id) {
-      const item = videos.find(v => String(v.id) === String(id));
+    function openVideoFromProfile(id, gridIndex = -1, source = 'single') {
+      const pool = (source === 'profile' && Array.isArray(window.lastProfileGridVideos) && window.lastProfileGridVideos.length)
+        ? window.lastProfileGridVideos
+        : videos;
+      const item = (gridIndex >= 0 && pool[gridIndex] && String(pool[gridIndex].id) === String(id))
+        ? pool[gridIndex]
+        : (pool.find(v => String(v.id) === String(id)) || videos.find(v => String(v.id) === String(id)));
       const modal = document.getElementById('profileVideoModal');
       const wrap = document.getElementById('pvMediaWrap');
       if (!item || !modal || !wrap) return;
