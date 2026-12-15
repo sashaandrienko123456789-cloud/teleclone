@@ -1129,12 +1129,15 @@
   function handleUploadClick() { if (!currentUser) return openAuthModal("login"); resetUploadModalState(); document.getElementById("videoFile").value = ""; openModal("uploadModal"); }
 
   function enterAppWithSound() {
-    if (appEntered) return;
-    appEntered = true;
     const s = document.getElementById("splashScreen");
+    appEntered = true;
     if (s) {
       s.classList.add("hidden");
-      setTimeout(() => { s.style.display = "none"; }, 360);
+      s.style.opacity = "0";
+      s.style.pointerEvents = "none";
+      setTimeout(() => {
+        if (s) s.style.display = "none";
+      }, 360);
     }
     try {
       playVisibleVideoIn("feed");
@@ -2985,6 +2988,16 @@
     }
   })();
 
+  document.addEventListener("keydown", (ev) => {
+    const s = document.getElementById("splashScreen");
+    if (s && s.style.display !== "none" && (ev.key === "Enter" || ev.key === " ")) {
+      ev.preventDefault();
+      enterAppWithSound();
+    }
+  });
+
+  // Render an immediate placeholder in feed so screen is never empty while cloud responds
+  renderFeedList("feed", [], "Загрузка ленты... Если загрузка затянулась, потяните экран вниз.");
   initAuth();
   loadVideosFromCloud();
   updateSoundButtonVisibility();
