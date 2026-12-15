@@ -1,0 +1,3181 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>TikTok Clone — Email Auth Edition</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+    html, body { background: #000; color: #fff; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; width: 100%; height: 100dvh; overflow: hidden; display: flex; justify-content: center; }
+    .app { width: 100%; max-width: 430px; height: 100dvh; position: relative; background: #000; border-left: 1px solid #222; border-right: 1px solid #222; overflow: hidden; display: flex; flex-direction: column; }
+
+    /* Toast Notification */
+    .toast-banner { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); background: rgba(24, 24, 32, 0.96); color: #fff; border: 1px solid #353546; padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; z-index: 200; box-shadow: 0 8px 24px rgba(0,0,0,0.6); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; max-width: 90%; text-align: center; }
+    .toast-banner.show { opacity: 1; }
+
+    /* Email Auth Gate Screen */
+    .auth-screen { position: fixed; inset: 0; background: #0a0a0c; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 20px; overflow-y: auto; }
+    .auth-screen.hidden { display: none; }
+    .auth-card { width: 100%; max-width: 390px; background: #141418; border: 1px solid #282832; border-radius: 20px; padding: 24px 20px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 12px 40px rgba(0,0,0,0.75); }
+    .auth-logo { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 22px; font-weight: 800; letter-spacing: -0.3px; }
+    .auth-badge { font-size: 11px; background: rgba(254,44,85,0.18); color: #ff6b86; border: 1px solid rgba(254,44,85,0.4); padding: 2px 8px; border-radius: 999px; font-weight: 700; }
+    .auth-sub { font-size: 13px; color: #a1a1b0; text-align: center; line-height: 1.4; }
+    .auth-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #0e0e12; padding: 4px; border-radius: 12px; border: 1px solid #22222b; }
+    .auth-tab { border: none; background: transparent; color: #8c8c9e; padding: 8px 6px; border-radius: 9px; font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.15s; }
+    .auth-tab.active { background: #23232e; color: #fff; }
+    .auth-field { display: flex; flex-direction: column; gap: 6px; }
+    .auth-field label { font-size: 12px; color: #b5b5c6; font-weight: 600; }
+    .auth-field input { width: 100%; background: #0e0e12; border: 1px solid #2c2c38; border-radius: 12px; padding: 12px 14px; color: #fff; font-size: 14px; outline: none; user-select: text; }
+    .auth-field input:focus { border-color: #fe2c55; }
+    .auth-submit { background: #fe2c55; color: #fff; border: none; padding: 13px; border-radius: 12px; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 2px; }
+    .auth-submit:disabled { opacity: 0.5; cursor: not-allowed; }
+    .auth-msg { font-size: 12px; line-height: 1.4; min-height: 18px; text-align: center; }
+    .auth-msg.error { color: #ff5c77; }
+    .auth-msg.ok { color: #25f4ee; }
+    .auth-note { font-size: 11px; color: #767688; text-align: center; line-height: 1.35; }
+
+    /* Search Bar & Results */
+    .search-input { flex: 1; background: #1c1c24; border: 1px solid #2e2e3a; border-radius: 999px; padding: 9px 14px; color: #fff; font-size: 13px; outline: none; user-select: text; }
+    .search-input:focus { border-color: #fe2c55; }
+    .search-results-list { padding: 10px 12px 24px; display: flex; flex-direction: column; gap: 10px; }
+    .search-card { background: #14141a; border: 1px solid #252530; border-radius: 12px; padding: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; cursor: pointer; }
+    .search-card:hover { border-color: #fe2c55; }
+    .search-card-author { font-size: 13px; font-weight: 700; color: #ff6b86; }
+    .search-card-desc { font-size: 13px; color: #eee; margin-top: 3px; line-height: 1.35; }
+    .search-card-meta { font-size: 11px; color: #8c8c9e; margin-top: 4px; }
+
+    .top-search-btn { width: 36px; height: 36px; border-radius: 50%; background: rgba(0,0,0,0.45); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 16px; cursor: pointer; backdrop-filter: blur(4px); border: none; }
+    .search-modal { position: absolute; inset: 0; background: #0b0b0f; color: #fff; z-index: 35; display: none; flex-direction: column; overflow: hidden; }
+    .search-modal.open { display: flex; }
+    .search-modal-head { padding: 12px 14px; border-bottom: 1px solid #222; display: flex; gap: 8px; align-items: center; background: #111116; }
+    .search-close-link { background: transparent; border: none; color: #ff6b86; font-size: 13px; font-weight: 700; cursor: pointer; padding: 6px 4px; }
+    .people-list { padding: 12px 14px 24px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+    .person-card { background: #15151c; border: 1px solid #262632; border-radius: 14px; padding: 12px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .person-main { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .person-ava { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #fe2c55, #25f4ee); color: #fff; font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden; }
+    .person-name { font-size: 14px; font-weight: 700; color: #fff; }
+    .person-handle { font-size: 12px; color: #9c9cb0; }
+    .person-sub { font-size: 11px; color: #7a7a8e; margin-top: 2px; }
+    .follow-btn { background: #fe2c55; color: #fff; border: none; border-radius: 999px; padding: 7px 14px; font-size: 12px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
+    .follow-btn.following { background: #262634; color: #d6d6e6; border: 1px solid #3a3a4c; }
+
+    .feed-top-bar { position: absolute; top: 14px; left: 14px; right: 14px; display: flex; align-items: center; justify-content: space-between; z-index: 8; pointer-events: none; }
+    .feed-top-bar > * { pointer-events: auto; }
+    .live-pill { background: rgba(254, 44, 85, 0.88); color: #fff; font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 6px; letter-spacing: 0.4px; cursor: pointer; border: none; }
+    .feed-modes { display: flex; align-items: center; gap: 16px; }
+    .feed-mode-btn { background: transparent; border: none; color: rgba(255,255,255,0.68); font-size: 16px; font-weight: 700; cursor: pointer; position: relative; padding: 4px 2px; text-shadow: 0 1px 4px rgba(0,0,0,0.75); }
+    .feed-mode-btn.active { color: #fff; }
+    .feed-mode-btn.active::after { content: ""; position: absolute; bottom: -4px; left: 15%; right: 15%; height: 2.5px; border-radius: 2px; background: #fff; }
+    .feed-search-btn { width: 36px; height: 36px; border-radius: 50%; background: transparent; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 21px; cursor: pointer; border: none; text-shadow: 0 1px 5px rgba(0,0,0,0.85); }
+
+    .mutual-tag { display: inline-block; margin-left: 6px; background: rgba(37, 244, 238, 0.14); color: #25f4ee; border: 1px solid rgba(37, 244, 238, 0.35); font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 999px; vertical-align: middle; }
+    .lang-row { display: flex; gap: 8px; margin-top: 4px; }
+    .lang-btn { flex: 1; background: #262632; color: #ddd; border: 1px solid #3a3a48; border-radius: 10px; padding: 10px 12px; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .lang-btn.active { background: #fe2c55; color: #fff; border-color: #fe2c55; }
+    .stat-item.clickable { cursor: pointer; }
+    .stat-item.clickable:hover .stat-label { color: #fe2c55; }
+
+    .friend-profile-modal { position: absolute; inset: 0; background: #fff; color: #161823; z-index: 36; display: none; flex-direction: column; overflow-y: auto; }
+    .friend-profile-modal.open { display: flex; }
+    .fp-banner { height: 145px; background: linear-gradient(135deg, #1f2438 0%, #3b2d54 55%, #fe2c55 100%); position: relative; padding: 14px 16px; display: flex; justify-content: space-between; align-items: flex-start; }
+    .fp-back-btn { width: 34px; height: 34px; border-radius: 50%; background: rgba(0,0,0,0.45); color: #fff; border: none; font-size: 18px; font-weight: 700; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .fp-header { padding: 0 16px 14px; }
+    .fp-top-row { display: flex; justify-content: space-between; align-items: flex-start; margin-top: 10px; gap: 12px; }
+    .fp-name { font-size: 22px; font-weight: 800; color: #161823; }
+    .fp-handle { font-size: 13px; color: #555; margin-top: 2px; }
+    .fp-avatar { width: 84px; height: 84px; border-radius: 50%; border: 3px solid #fff; background: linear-gradient(135deg, #fe2c55, #25f4ee); color: #fff; font-size: 28px; font-weight: 800; display: flex; align-items: center; justify-content: center; margin-top: -40px; flex-shrink: 0; box-shadow: 0 2px 8px rgba(0,0,0,0.15); overflow: hidden; }
+    .fp-stats { display: flex; gap: 22px; margin: 12px 0; }
+    .fp-bio { font-size: 13px; color: #222; margin-bottom: 12px; line-height: 1.4; }
+    .fp-actions { display: flex; gap: 8px; margin-bottom: 14px; }
+    .fp-msg-btn { flex: 1; background: #f1f1f2; color: #161823; border: none; border-radius: 8px; padding: 9px 12px; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .fp-sub-btn { flex: 1; background: #fe2c55; color: #fff; border: none; border-radius: 8px; padding: 9px 12px; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .fp-sub-btn.following { background: #f1f1f2; color: #161823; }
+    .fp-grid-title { padding: 10px 16px; font-size: 13px; font-weight: 700; color: #161823; border-top: 1px solid #eee; border-bottom: 1px solid #eee; }
+
+    .friends-feed-view { background: #000; color: #fff; overflow: hidden; display: none; flex-direction: column; }
+    .friends-feed-view.active { display: flex; }
+    .friends-top-bar { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; align-items: center; justify-content: space-between; z-index: 9; pointer-events: none; }
+    .friends-top-bar > * { pointer-events: auto; }
+    .friends-stories-row { display: flex; align-items: center; gap: 6px; }
+    .friends-story-ava { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #fe2c55; background: linear-gradient(135deg, #fe2c55, #25f4ee); color: #fff; font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; cursor: pointer; position: relative; flex-shrink: 0; overflow: hidden; }
+    .friends-story-ava.mine { border-color: #25f4ee; }
+    .friends-story-plus { position: absolute; bottom: -2px; right: -2px; width: 15px; height: 15px; border-radius: 50%; background: #20d5ec; color: #000; font-size: 11px; font-weight: 900; display: flex; align-items: center; justify-content: center; line-height: 1; }
+    .friends-title-center { font-size: 17px; font-weight: 800; color: #fff; text-shadow: 0 1px 5px rgba(0,0,0,0.85); }
+    .friends-top-actions { display: flex; align-items: center; gap: 6px; }
+    .friends-feed-scroll { flex: 1; height: 100%; overflow-y: scroll; scroll-snap-type: y mandatory; scrollbar-width: none; }
+    .friends-feed-scroll::-webkit-scrollbar { display: none; }
+    .friends-post { height: 100%; width: 100%; scroll-snap-align: start; position: relative; display: flex; align-items: center; justify-content: center; background: #000; }
+    .friends-post video, .friends-post canvas { width: 100%; height: 100%; object-fit: cover; cursor: pointer; display: block; }
+    .friends-side-ava { width: 46px; height: 46px; border-radius: 50%; border: 2px solid #fff; background: linear-gradient(135deg, #fe2c55, #ff9a44); color: #fff; font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: center; cursor: pointer; position: relative; }
+    .friends-side-plus { position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%); width: 18px; height: 18px; border-radius: 50%; background: #fe2c55; color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; line-height: 1; }
+    .friends-meta-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .friends-author-line { font-size: 15px; font-weight: 800; color: #fff; cursor: pointer; pointer-events: auto; }
+    .friends-time-line { font-size: 13px; color: rgba(255,255,255,0.78); }
+    .friends-empty-box { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; gap: 12px; color: #bbb; }
+    .friends-list-btn { background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.28); border-radius: 999px; padding: 6px 11px; font-size: 12px; font-weight: 700; cursor: pointer; }
+
+    /* Views */
+    .view { display: none; flex: 1; min-height: 0; width: 100%; position: relative; }
+    .view.active { display: block; }
+
+    /* Feed View */
+    .feed { height: 100%; overflow-y: scroll; scroll-snap-type: y mandatory; scrollbar-width: none; }
+    .feed::-webkit-scrollbar { display: none; }
+    .post { height: 100%; width: 100%; scroll-snap-align: start; position: relative; display: flex; align-items: center; justify-content: center; background: #000; }
+    .post video, .post canvas { width: 100%; height: 100%; object-fit: cover; cursor: pointer; display: block; }
+
+    .overlay { position: absolute; bottom: 20px; left: 16px; right: 80px; pointer-events: none; text-shadow: 0 1px 4px rgba(0,0,0,0.85); }
+    .author { font-weight: 700; font-size: 16px; margin-bottom: 6px; }
+    .desc { font-size: 14px; line-height: 1.4; }
+
+    .sidebar { position: absolute; right: 12px; bottom: 24px; display: flex; flex-direction: column; align-items: center; gap: 18px; z-index: 5; }
+    .action { display: flex; flex-direction: column; align-items: center; cursor: pointer; font-size: 12px; font-weight: 600; text-shadow: 0 1px 3px rgba(0,0,0,0.8); }
+    .icon { width: 46px; height: 46px; border-radius: 50%; background: rgba(255,255,255,0.18); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; font-size: 22px; margin-bottom: 4px; transition: transform 0.15s; }
+    .action:active .icon { transform: scale(0.9); }
+    .liked { color: #fe2c55; }
+
+    /* Sound Toggle Button */
+    .sound-btn { position: absolute; top: 58px; right: 14px; width: 38px; height: 38px; border-radius: 50%; background: rgba(0,0,0,0.45); backdrop-filter: blur(4px); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 18px; cursor: pointer; z-index: 6; border: 1px solid rgba(255,255,255,0.15); }
+
+    .heart-anim { position: absolute; font-size: 84px; color: #fe2c55; pointer-events: none; animation: pop 0.7s ease-out forwards; z-index: 10; }
+    @keyframes pop { 0% { transform: scale(0.4); opacity: 1; } 50% { transform: scale(1.2); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+    .loading-badge { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.65); color: #fff; padding: 8px 14px; border-radius: 999px; font-size: 12px; font-weight: 700; pointer-events: none; z-index: 4; display: none; border: 1px solid rgba(255,255,255,0.15); }
+    .post.is-loading .loading-badge { display: block; }
+    .pause-badge { position: absolute; font-size: 64px; color: rgba(255,255,255,0.75); pointer-events: none; display: none; z-index: 4; }
+    .video-error-badge { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); background: rgba(0,0,0,0.78); color: #fff; padding: 10px 14px; border-radius: 12px; font-size: 12px; font-weight: 700; text-align: center; line-height: 1.4; max-width: 82%; display: none; z-index: 6; pointer-events: none; border: 1px solid rgba(254,44,85,0.5); }
+    .post.has-video-error .video-error-badge { display: block; }
+    .post.has-video-error .loading-badge { display: none; }
+
+    /* Profile View */
+    .profile-view { background: #fff; color: #161823; overflow-y: auto; scrollbar-width: none; }
+    .profile-view::-webkit-scrollbar { display: none; }
+
+    .profile-banner { height: 150px; background: linear-gradient(135deg, #2b1015 0%, #8e1b22 50%, #f59e0b 100%); position: relative; padding: 14px 16px; display: flex; justify-content: space-between; align-items: flex-start; }
+    .banner-btn { width: 34px; height: 34px; border-radius: 50%; background: rgba(0,0,0,0.45); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 15px; cursor: pointer; backdrop-filter: blur(4px); border: none; }
+    .banner-right { display: flex; gap: 8px; }
+
+    .profile-header { padding: 0 16px 14px; position: relative; }
+    .profile-top-row { display: flex; justify-content: space-between; align-items: flex-start; margin-top: 12px; }
+    .profile-name { font-size: 22px; font-weight: 800; color: #161823; display: flex; align-items: center; gap: 6px; }
+    .profile-handle { font-size: 13px; color: #555; margin-top: 2px; }
+    .profile-email { font-size: 11px; color: #777; margin-top: 2px; word-break: break-all; }
+
+    .avatar-wrap { position: relative; margin-top: -42px; flex-shrink: 0; }
+    .avatar { width: 88px; height: 88px; border-radius: 50%; border: 3px solid #fff; background: linear-gradient(45deg, #fe2c55, #ff9a44); display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: bold; color: #fff; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+    .avatar-plus { position: absolute; bottom: 2px; right: 2px; width: 24px; height: 24px; border-radius: 50%; background: #20d5ec; color: #fff; border: 2px solid #fff; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 16px; cursor: pointer; }
+    .thought-bubble { position: absolute; top: -32px; right: 0; max-width: 190px; overflow: hidden; text-overflow: ellipsis; background: #fff; color: #161823; font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); white-space: nowrap; }
+
+    .stats-row { display: flex; gap: 22px; margin: 14px 0; }
+    .stat-item { display: flex; flex-direction: column; }
+    .stat-num { font-size: 17px; font-weight: 800; color: #161823; }
+    .stat-label { font-size: 12px; color: #777; }
+
+    .bio { font-size: 14px; color: #161823; margin-bottom: 12px; line-height: 1.4; }
+    .action-pills { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+    .pill { background: #f1f1f2; color: #161823; padding: 7px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; cursor: pointer; border: none; }
+
+    .profile-tabs { display: flex; border-top: 1px solid #eee; border-bottom: 1px solid #eee; }
+    .p-tab { flex: 1; text-align: center; padding: 11px 0; font-size: 18px; color: #888; cursor: pointer; position: relative; }
+    .p-tab.active { color: #161823; }
+    .p-tab.active::after { content: ""; position: absolute; bottom: 0; left: 25%; right: 25%; height: 2px; background: #161823; }
+
+    .video-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; background: #fff; padding-bottom: 20px; }
+    .grid-item { aspect-ratio: 3/4; background: #181818; position: relative; overflow: hidden; cursor: pointer; }
+    .grid-item video, .grid-item .grid-thumb { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .grid-del-btn { position: absolute; top: 4px; right: 4px; z-index: 4; width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.25); background: rgba(0,0,0,0.55); color: #fff; font-size: 9px; line-height: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; backdrop-filter: blur(2px); transition: transform 0.12s ease, background 0.15s ease; }
+    .grid-del-btn:active { transform: scale(0.88); background: rgba(254,44,85,0.88); }
+    .pin-badge { position: absolute; top: 6px; left: 6px; background: #fe2c55; color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; }
+    .views-badge { position: absolute; bottom: 6px; left: 6px; color: #fff; font-size: 12px; font-weight: 700; text-shadow: 0 1px 3px rgba(0,0,0,0.9); display: flex; align-items: center; gap: 3px; }
+    .empty-grid { grid-column: 1 / -1; padding: 40px 20px; text-align: center; color: #888; font-size: 14px; }
+
+    /* Bottom Navigation Bar */
+    .navbar { flex-shrink: 0; width: 100%; min-height: 64px; height: calc(64px + env(safe-area-inset-bottom, 0px)); background: #000; border-top: 1px solid #222; display: flex; justify-content: space-around; align-items: center; padding-bottom: env(safe-area-inset-bottom, 0px); z-index: 25; }
+    .navbar.light { background: #fff; border-top: 1px solid #e5e5e5; }
+    .nav-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #888; font-size: 11px; font-weight: 600; cursor: pointer; width: 64px; position: relative; }
+    .nav-btn svg { width: 25px; height: 25px; fill: currentColor; }
+    .nav-btn.active { color: #fff; }
+    .navbar.light .nav-btn.active { color: #161823; }
+
+    .plus-btn { width: 48px; height: 32px; background: #fff; color: #000; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 22px; box-shadow: -3.5px 0 #25f4ee, 3.5px 0 #fe2c55; cursor: pointer; transition: transform 0.1s; }
+    .navbar.light .plus-btn { background: #161823; color: #fff; }
+    .plus-btn:active { transform: scale(0.92); }
+
+    
+    /* Profile Video Viewer Modal */
+    .profile-video-modal { position: absolute; inset: 0; background: #000; color: #fff; z-index: 28; display: none; flex-direction: column; overflow: hidden; }
+    .profile-video-modal.open { display: flex; }
+    .pv-top-bar { position: absolute; top: 14px; left: 14px; right: 14px; display: flex; align-items: center; justify-content: space-between; z-index: 6; pointer-events: none; }
+    .pv-top-bar > * { pointer-events: auto; }
+    .pv-back-btn { height: 36px; padding: 0 12px; border-radius: 999px; background: rgba(0,0,0,0.55); color: #fff; border: 1px solid rgba(255,255,255,0.2); font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; backdrop-filter: blur(4px); }
+    .pv-media-wrap { flex: 1; width: 100%; height: 100%; position: relative; display: flex; align-items: center; justify-content: center; background: #000; }
+    .pv-media-wrap video, .pv-media-wrap canvas { width: 100%; height: 100%; object-fit: contain; display: block; cursor: pointer; }
+
+    /* Modals */
+    .modal { position: absolute; bottom: 0; left: 0; right: 0; background: #181818; color: #fff; border-radius: 18px 18px 0 0; padding: 18px; padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); display: none; flex-direction: column; z-index: 30; box-shadow: 0 -4px 20px rgba(0,0,0,0.6); }
+    .modal.open { display: flex; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 16px; padding-bottom: 12px; border-bottom: 1px solid #2c2c2c; }
+    .close-btn { cursor: pointer; font-size: 20px; padding: 4px; color: #aaa; }
+
+    /* Comments */
+    .comments-modal { height: 65%; }
+    .comments-list { flex: 1; overflow-y: auto; padding: 12px 0; font-size: 14px; display: flex; flex-direction: column; gap: 12px; }
+    .comment-item { display: flex; flex-direction: column; gap: 2px; border-bottom: 1px solid #242424; padding-bottom: 8px; }
+    .comment-meta { display: flex; justify-content: space-between; font-size: 12px; color: #888; }
+    .comment-input { display: flex; gap: 8px; padding-top: 8px; }
+    .comment-input input { flex: 1; background: #2a2a2a; border: none; padding: 12px 16px; border-radius: 22px; color: #fff; outline: none; font-size: 14px; user-select: text; }
+    .comment-input button { background: #fe2c55; border: none; color: #fff; padding: 0 18px; border-radius: 22px; font-weight: 700; cursor: pointer; }
+
+    /* Upload Modal */
+    .upload-modal { height: auto; max-height: 85%; gap: 14px; overflow-y: auto; }
+    .upload-box { border: 2px dashed #444; border-radius: 12px; padding: 24px 16px; text-align: center; cursor: pointer; background: #222; transition: border-color 0.2s; }
+    .upload-box:hover { border-color: #fe2c55; }
+    .field-group { display: flex; flex-direction: column; gap: 6px; }
+    .field-group label { font-size: 12px; color: #aaa; font-weight: 600; }
+    .field-group input, .field-group textarea { background: #2a2a2a; border: 1px solid #383838; border-radius: 10px; padding: 10px 12px; color: #fff; font-size: 14px; outline: none; font-family: inherit; user-select: text; }
+    .submit-btn { background: #fe2c55; color: #fff; border: none; padding: 14px; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 4px; }
+    .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .status-msg { font-size: 12px; text-align: center; color: #25f4ee; min-height: 16px; }
+
+    .placeholder-view { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: #888; gap: 10px; text-align: center; padding: 20px; }
+  </style>
+</head>
+<body>
+  <div class="toast-banner" id="toastBanner"></div>
+
+  <!-- Strict Email-Only Auth Gate -->
+  <div class="auth-screen" id="authScreen">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <span>TikTok Clone</span>
+        <span class="auth-badge">EMAIL AUTH · v2</span>
+      </div>
+      <p class="auth-sub">Вход и регистрация по электронной почте и паролю.</p>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tabLogin" onclick="setAuthMode('login')">Вход</button>
+        <button class="auth-tab" id="tabRegister" onclick="setAuthMode('register')">Регистрация</button>
+        <button class="auth-tab" id="tabReset" onclick="setAuthMode('reset')">Сброс пароля</button>
+      </div>
+
+      <div class="auth-field">
+        <label for="authEmail">Электронная почта (Email)</label>
+        <input type="email" id="authEmail" placeholder="name@example.com" autocomplete="email" required>
+      </div>
+
+      <div class="auth-field" id="passwordGroup" style="display: flex;">
+        <label for="authPassword">Пароль (минимум 6 символов)</label>
+        <input type="password" id="authPassword" placeholder="••••••••" autocomplete="current-password">
+      </div>
+
+      <div class="auth-field" id="handleGroup" style="display:none;">
+        <label for="authHandle">Никнейм (необязательно)</label>
+        <input type="text" id="authHandle" placeholder="@username" autocomplete="username">
+      </div>
+
+      <div class="auth-msg" id="authMsg"></div>
+      <button class="auth-submit" id="authSubmitBtn" onclick="submitAuth()">Войти по Email</button>
+      <p class="auth-note">Вход выполняется только после подтверждения электронной почты по ссылке из письма.</p>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div class="app" id="mainApp" style="visibility:hidden;">
+    <!-- 1. Home Feed View -->
+    <div class="view active" id="view-home">
+      <div class="feed-top-bar">
+        <button class="live-pill" onclick="switchTab('friends')" title="Друзья">LIVE</button>
+        <div class="feed-modes">
+          <button class="feed-mode-btn" id="modeFollowingBtn" onclick="setFeedMode('following')">Подписки</button>
+          <button class="feed-mode-btn active" id="modeForYouBtn" onclick="setFeedMode('foryou')">Для вас</button>
+        </div>
+        <button class="feed-search-btn" onclick="openSearchModal()" title="Поиск">🔍</button>
+      </div>
+      <div class="sound-btn" id="globalSoundBtn" onclick="toggleGlobalSound()" title="Звук">🔇</div>
+      <div class="feed" id="feed"></div>
+    </div>
+
+    <!-- 2. Friends Full-Screen Video Feed -->
+    <div class="view friends-feed-view" id="view-friends">
+      <div class="friends-top-bar">
+        <div class="friends-stories-row" id="friendsStoriesRow"></div>
+        <div class="friends-title-center" id="friendsTopTitle">Друзья</div>
+        <div class="friends-top-actions">
+          <button class="friends-list-btn" id="friendsListToggleBtn" onclick="openFriendsDirectoryModal()">Список</button>
+          <button class="feed-search-btn" onclick="openSearchModal()" title="Поиск">🔍</button>
+        </div>
+      </div>
+      <div class="friends-feed-scroll" id="friendsFeedScroll"></div>
+    </div>
+
+    <!-- 3. Inbox View -->
+    <div class="view" id="view-inbox">
+      <div class="placeholder-view">
+        <div style="font-size:48px;">💬</div>
+        <h3 style="color:#fff;" id="inboxTitle">Входящие</h3>
+        <p id="inboxDesc">Здесь появятся уведомления о новых подписках и реакциях.</p>
+      </div>
+    </div>
+
+    <!-- 4. Profile View -->
+    <div class="view profile-view" id="view-profile">
+      <div class="profile-banner" id="profileBanner">
+        <button class="banner-btn" onclick="openEditProfileModal('nick')" title="Редактировать профиль">✏️</button>
+        <div class="banner-right">
+          <button class="top-search-btn" onclick="openSearchModal()" title="Поиск">🔍</button>
+          <button class="banner-btn" onclick="openSettingsModal()" title="Настройки">⚙️</button>
+        </div>
+      </div>
+
+      <div class="profile-header">
+        <div class="profile-top-row">
+          <div>
+            <div class="profile-name" id="displayName">User</div>
+            <div class="profile-handle" id="displayHandle">@user</div>
+            <div class="profile-email" id="displayEmail"></div>
+          </div>
+          <div class="avatar-wrap">
+            <div class="thought-bubble" id="statusBubble" onclick="openEditProfileModal('status')" style="cursor:pointer;">Що в тебе на думці...</div>
+            <div class="avatar" id="displayAvatar" onclick="openEditProfileModal('avatar')" style="cursor:pointer;">US</div>
+            <div class="avatar-plus" onclick="openEditProfileModal('avatar')">+</div>
+          </div>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat-item clickable" onclick="openSocialListModal('following')"><span class="stat-num" id="followingCount">0</span><span class="stat-label" id="lblFollowing">Подписки</span></div>
+          <div class="stat-item clickable" onclick="openSocialListModal('mutual')"><span class="stat-num" id="mutualCount">0</span><span class="stat-label" id="lblFollowers">Подписчики (взаимно)</span></div>
+          <div class="stat-item"><span class="stat-num" id="totalLikes">0</span><span class="stat-label" id="lblLikes">Лайки</span></div>
+        </div>
+
+        <div class="bio" id="profileBio">Целуй эКраН поКа oN-Line ✓</div>
+
+        <div class="action-pills">
+          <button class="pill" onclick="openEditProfileModal('nick')">✏️ Ник / Статус / Аватар</button>
+          <button class="pill" onclick="openSettingsModal()">⚙️ Настройки</button>
+        </div>
+      </div>
+
+      <div class="profile-tabs">
+        <div class="p-tab active" data-ptab="my" onclick="switchProfileTab('my', this)">▦</div>
+        <div class="p-tab" data-ptab="liked" onclick="switchProfileTab('liked', this)">♡</div>
+      </div>
+
+      <div class="video-grid" id="profileGrid"></div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <div class="navbar" id="navbar">
+      <div class="nav-btn active" data-tab="home" onclick="switchTab('home')">
+        <svg viewBox="0 0 24 24"><path d="M12 3L4 9v12h5v-7h6v7h5V9l-8-6z"></path></svg>
+        <span>Главная</span>
+      </div>
+      <div class="nav-btn" data-tab="friends" onclick="switchTab('friends')">
+        <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"></path></svg>
+        <span>Друзья</span>
+      </div>
+      <div class="plus-btn" onclick="openUpload()">+</div>
+      <div class="nav-btn" data-tab="inbox" onclick="switchTab('inbox')">
+        <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"></path></svg>
+        <span>Входящие</span>
+      </div>
+      <div class="nav-btn" data-tab="profile" onclick="switchTab('profile')">
+        <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"></path></svg>
+        <span>Профиль</span>
+      </div>
+    </div>
+
+    <!-- Comments Modal -->
+    <div class="modal comments-modal" id="commentsModal">
+      <div class="modal-header">
+        <span id="commentsModalTitle">Комментарии</span>
+        <span class="close-btn" onclick="closeModal('commentsModal')">✕</span>
+      </div>
+      <div class="comments-list" id="commentsList"></div>
+      <div class="comment-input">
+        <input type="text" id="commentText" placeholder="Добавить комментарий..." onkeydown="if(event.key==='Enter') addComment()">
+        <button id="commentSendBtn" onclick="addComment()">Отпр.</button>
+      </div>
+    </div>
+
+    <!-- Edit Profile Modal -->
+    <div class="modal upload-modal" id="editProfileModal">
+      <div class="modal-header">
+        <span id="editProfileTitle">Редактирование профиля</span>
+        <span class="close-btn" onclick="closeModal('editProfileModal')">✕</span>
+      </div>
+
+      <div class="field-group">
+        <label for="editNickInput">Никнейм (@handle)</label>
+        <input type="text" id="editNickInput" placeholder="@username">
+      </div>
+
+      <div class="field-group">
+        <label for="editDisplayNameInput">Имя в профиле</label>
+        <input type="text" id="editDisplayNameInput" placeholder="Имя">
+      </div>
+
+      <div class="field-group">
+        <label for="editStatusInput">Статус (облачко над аватаркой)</label>
+        <input type="text" id="editStatusInput" placeholder="Що в тебе на думці...">
+      </div>
+
+      <div class="field-group">
+        <label for="editBioInput">Био / Описание</label>
+        <input type="text" id="editBioInput" placeholder="Описание профиля">
+      </div>
+
+      <div class="field-group">
+        <label for="avatarFileInput">Аватарка (фото или текст/инициалы)</label>
+        <input type="file" id="avatarFileInput" accept="image/*" onchange="handleAvatarFileSelect(this)">
+        <input type="text" id="editAvatarTextInput" placeholder="Инициалы (например US или 😊)" maxlength="4">
+      </div>
+
+      <div class="status-msg" id="editProfileStatus"></div>
+      <button class="submit-btn" id="saveProfileBtn" onclick="saveProfileEdits()">Сохранить изменения</button>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal upload-modal" id="settingsModal">
+      <div class="modal-header">
+        <span id="settingsTitle">Настройки</span>
+        <span class="close-btn" onclick="closeModal('settingsModal')">✕</span>
+      </div>
+
+      <div class="field-group">
+        <label id="langLabel">Язык интерфейса / Мова інтерфейсу</label>
+        <div class="lang-row">
+          <button class="lang-btn" id="langBtnRu" onclick="setAppLanguage('ru')">Русский</button>
+          <button class="lang-btn" id="langBtnUk" onclick="setAppLanguage('uk')">Українська</button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label>Аккаунт Email</label>
+        <div id="settingsEmailInfo" style="font-size:13px; color:#ccc; padding:6px 2px;">—</div>
+      </div>
+
+      <div class="field-group" style="background:#121216; border:1px solid #2b2b36; border-radius:10px; padding:10px;">
+        <label style="color:#25f4ee;">Диагностика базы Supabase</label>
+        <div id="supabaseDiagText" style="font-size:12px; color:#ccc; line-height:1.45;">Проверка...</div>
+        <div style="display:flex; gap:8px; margin-top:6px; flex-wrap:wrap;">
+          <button type="button" class="pill" style="font-size:12px; padding:6px 10px;" onclick="refreshDiagnostics()">🔄 Проверить базу</button>
+          <button type="button" class="pill" style="font-size:12px; padding:6px 10px; background:#fe2c55; color:#fff;" onclick="copySupabaseFixSql()">📋 Скопировать SQL для Supabase</button>
+        </div>
+      </div>
+
+      <div class="action-pills" style="margin-bottom:4px;">
+        <button type="button" class="pill" id="resetPassBtn" onclick="closeModal('settingsModal'); setAuthMode('reset'); showAuthScreen('reset');">🔑 Сбросить пароль через Email</button>
+        <button type="button" class="pill" id="signOutBtn" onclick="closeModal('settingsModal'); signOutEmail();">🚪 Выйти из аккаунта</button>
+      </div>
+    </div>
+
+    <!-- Social Connections Modal -->
+    <div class="modal comments-modal" id="socialModal">
+      <div class="modal-header">
+        <span id="socialModalTitle">Список</span>
+        <span class="close-btn" onclick="closeModal('socialModal')">✕</span>
+      </div>
+      <div class="people-list" id="socialModalList" style="flex:1; padding:10px 0;"></div>
+    </div>
+
+    <!-- Friend Profile Screen -->
+    <div class="friend-profile-modal" id="friendProfileModal">
+      <div class="fp-banner">
+        <button type="button" class="fp-back-btn" onclick="closeFriendProfile()" title="Назад">‹</button>
+      </div>
+      <div class="fp-header">
+        <div class="fp-top-row">
+          <div>
+            <div class="fp-name" id="fpName">User</div>
+            <div class="fp-handle" id="fpHandle">@user</div>
+          </div>
+          <div class="fp-avatar" id="fpAvatar">US</div>
+        </div>
+        <div class="fp-stats">
+          <div class="stat-item"><span class="stat-num" id="fpFollowingNum">0</span><span class="stat-label" id="fpLblFollowing">Подписки</span></div>
+          <div class="stat-item"><span class="stat-num" id="fpMutualNum">0</span><span class="stat-label" id="fpLblFollowers">Подписчики (взаимно)</span></div>
+          <div class="stat-item"><span class="stat-num" id="fpLikesNum">0</span><span class="stat-label" id="fpLblLikes">Лайки</span></div>
+        </div>
+        <div class="fp-bio" id="fpBio">Автор видео</div>
+        <div class="fp-actions">
+          <button type="button" class="fp-msg-btn" onclick="closeFriendProfile(); switchTab('inbox');" id="fpMsgBtn">Сообщения</button>
+          <button type="button" class="fp-sub-btn" id="fpSubBtn" onclick="toggleFollowFromFriendProfile()">Подписаться</button>
+        </div>
+      </div>
+      <div class="fp-grid-title" id="fpGridTitle">Видео пользователя</div>
+      <div class="video-grid" id="fpVideoGrid"></div>
+    </div>
+
+    <!-- Friends Directory Modal -->
+    <div class="search-modal" id="friendsDirectoryModal">
+      <div class="search-modal-head">
+        <input type="search" class="search-input" id="peopleFilterInput" placeholder="Найти людей или авторов (@ник, имя)..." oninput="renderPeopleList()">
+        <button type="button" class="search-close-link" onclick="closeFriendsDirectoryModal()">Закрыть</button>
+      </div>
+      <div class="people-list" id="peopleList"></div>
+    </div>
+
+    <!-- Search Modal -->
+    <div class="search-modal" id="searchModal">
+      <div class="search-modal-head">
+        <input type="search" class="search-input" id="searchInput" placeholder="Поиск видео и людей..." oninput="renderSearchResults()">
+        <button type="button" class="search-close-link" onclick="closeSearchModal()">Закрыть</button>
+      </div>
+      <div class="search-results-list" id="searchResultsList" style="overflow-y:auto; flex:1;"></div>
+    </div>
+
+    
+    <!-- Profile Video Viewer Modal (stays inside Profile without switching to Home) -->
+    <div class="profile-video-modal" id="profileVideoModal">
+      <div class="pv-top-bar">
+        <button type="button" class="pv-back-btn" onclick="closeProfileVideoModal()">‹ Профиль</button>
+        <button type="button" class="sound-btn" style="position:static; width:36px; height:36px;" id="pvSoundBtn" onclick="toggleProfileViewerSound()" title="Звук">🔇</button>
+      </div>
+      <div class="pv-media-wrap" id="pvMediaWrap"></div>
+      <div class="overlay" style="bottom:24px; left:16px; right:80px; z-index:5;">
+        <div class="author" id="pvAuthor">@user</div>
+        <div class="desc" id="pvDesc"></div>
+      </div>
+      <div class="sidebar" style="bottom:24px; right:12px; z-index:5;" id="pvSidebar"></div>
+    </div>
+
+    <!-- Upload Video Modal -->
+    <div class="modal upload-modal" id="uploadModal">
+      <div class="modal-header">
+        <span id="uploadModalTitle">Опубликовать видео</span>
+        <span class="close-btn" onclick="closeModal('uploadModal')">✕</span>
+      </div>
+
+      <div class="upload-box" onclick="document.getElementById('videoFile').click()">
+        <div style="font-size:32px; margin-bottom:6px;">🎬</div>
+        <div id="fileLabel" style="font-weight:600; font-size:14px;">Нажмите, чтобы выбрать видео (MP4/WebM)</div>
+        <div style="font-size:11px; color:#888; margin-top:4px;">Загрузка в Supabase Storage</div>
+        <input type="file" id="videoFile" accept="video/mp4,video/webm,video/ogg" style="display:none" onchange="handleFileSelect(this)">
+      </div>
+
+      <div class="field-group">
+        <label id="uploadAuthorLabel">Автор</label>
+        <input type="text" id="uploadAuthor" value="@user">
+      </div>
+
+      <div class="field-group">
+        <label id="uploadDescLabel">Описание и хэштеги</label>
+        <textarea id="uploadDesc" rows="2" placeholder="Напишите описание видео... #fyp"></textarea>
+      </div>
+
+      <div class="status-msg" id="uploadStatus"></div>
+      <button type="button" class="submit-btn" id="publishBtn" onclick="publishVideo()">Опубликовать</button>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://ikgysyopckdiluxolhty.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_ZCVgo-1wMJqtLQFFWDgWEA_lRP37B0u';
+    let supabaseClient = null;
+    try {
+      if (window.supabase) {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      }
+    } catch (e) {
+      console.warn("Supabase init warning:", e);
+    }
+
+    function escapeHtml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeAttr(val) {
+      return escapeHtml(val).replace(/`/g, '&#96;');
+    }
+
+    function escapeJsSingle(val) {
+      return String(val ?? '')
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'")
+        .replace(/\r/g, '\\r')
+        .replace(/\n/g, '\\n');
+    }
+
+    let toastTimer = null;
+    function showToast(message) {
+      const el = document.getElementById('toastBanner');
+      if (!el) return;
+      el.textContent = message;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove('show');
+      }, 2400);
+    }
+
+    let authMode = 'login';
+    let currentUser = null;
+    let appInitialized = false;
+    let realProfilesCache = [];
+
+    function isValidEmail(email) {
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || '').trim());
+    }
+
+    function setAuthMessage(msg, type = 'error') {
+      const el = document.getElementById('authMsg');
+      el.textContent = msg || '';
+      el.className = 'auth-msg ' + (msg ? type : '');
+    }
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      document.querySelectorAll('.auth-tab').forEach(b => b.classList.remove('active'));
+      const pwGroup = document.getElementById('passwordGroup');
+      const handleGroup = document.getElementById('handleGroup');
+      const btn = document.getElementById('authSubmitBtn');
+      const pwInput = document.getElementById('authPassword');
+
+      setAuthMessage('');
+      if (mode === 'login') {
+        document.getElementById('tabLogin').classList.add('active');
+        pwGroup.style.display = 'flex';
+        handleGroup.style.display = 'none';
+        pwInput.autocomplete = 'current-password';
+        btn.textContent = 'Войти по Email';
+      } else if (mode === 'register') {
+        document.getElementById('tabRegister').classList.add('active');
+        pwGroup.style.display = 'flex';
+        handleGroup.style.display = 'flex';
+        pwInput.autocomplete = 'new-password';
+        btn.textContent = 'Зарегистрироваться по Email';
+        setTimeout(() => {
+          const em = document.getElementById('authEmail');
+          if (em && !em.value) em.focus();
+        }, 40);
+      } else {
+        document.getElementById('tabReset').classList.add('active');
+        pwGroup.style.display = 'none';
+        handleGroup.style.display = 'none';
+        btn.textContent = 'Отправить письмо для сброса';
+      }
+    }
+
+    function showAuthScreen(mode = 'login') {
+      setAuthMode(mode);
+      document.getElementById('authScreen').classList.remove('hidden');
+      document.getElementById('mainApp').style.visibility = 'hidden';
+      document.querySelectorAll('video').forEach(v => v.pause());
+    }
+
+    let pendingAvatarDataUrl = localStorage.getItem('tt_avatar_img') || '';
+    let pendingBannerDataUrl = localStorage.getItem('tt_banner_img') || '';
+
+    function setAvatarVisual(avatarText, imgDataUrl) {
+      const avatarEl = document.getElementById('displayAvatar');
+      if (imgDataUrl && /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(imgDataUrl)) {
+        avatarEl.innerHTML = `<img src="${escapeAttr(imgDataUrl)}" alt="Avatar" style="width:100%;height:100%;object-fit:cover;display:block;" />`;
+      } else {
+        avatarEl.textContent = (avatarText || 'US').slice(0, 4);
+      }
+    }
+
+    function applyUserProfile(user) {
+      currentUser = user;
+      const email = (user && user.email) ? user.email : '';
+      const metaHandle = user && user.user_metadata && user.user_metadata.handle;
+      const prefix = email ? '@' + email.split('@')[0].replace(/[^a-zA-Z0-9._]/g, '_') : '@user';
+      const savedHandle = localStorage.getItem('tt_custom_handle');
+      const savedName = localStorage.getItem('tt_custom_name');
+      const savedStatus = localStorage.getItem('tt_custom_status');
+      const savedAvatarText = localStorage.getItem('tt_custom_avatar_text');
+
+      const handle = savedHandle || metaHandle || prefix;
+      const shortName = savedName || (email ? email.split('@')[0] : 'User');
+      const statusText = savedStatus || 'Що в тебе на думці...';
+      const initials = savedAvatarText || shortName.slice(0, 2).toUpperCase() || 'US';
+
+      document.getElementById('displayName').textContent = shortName;
+      document.getElementById('displayHandle').textContent = handle;
+      document.getElementById('displayEmail').textContent = email;
+      document.getElementById('statusBubble').textContent = statusText;
+      setAvatarVisual(initials, pendingAvatarDataUrl);
+      document.getElementById('uploadAuthor').value = handle;
+    }
+
+    function openEditProfileModal(focusField = 'nick') {
+      document.getElementById('editNickInput').value = document.getElementById('displayHandle').textContent;
+      document.getElementById('editDisplayNameInput').value = document.getElementById('displayName').textContent;
+      document.getElementById('editStatusInput').value = document.getElementById('statusBubble').textContent;
+      document.getElementById('editBioInput').value = document.getElementById('profileBio').textContent;
+      document.getElementById('editAvatarTextInput').value = localStorage.getItem('tt_custom_avatar_text') || document.getElementById('displayName').textContent.slice(0, 2).toUpperCase();
+      document.getElementById('editProfileStatus').textContent = '';
+      document.getElementById('editProfileModal').classList.add('open');
+
+      setTimeout(() => {
+        if (focusField === 'status') {
+          document.getElementById('editStatusInput').focus();
+        } else if (focusField === 'avatar') {
+          document.getElementById('editAvatarTextInput').focus();
+        } else {
+          document.getElementById('editNickInput').focus();
+        }
+      }, 60);
+    }
+
+    function handleAvatarFileSelect(input) {
+      if (!input.files || !input.files[0]) return;
+      const file = input.files[0];
+      if (file.size > 1500000) {
+        document.getElementById('editProfileStatus').style.color = '#ff5c77';
+        document.getElementById('editProfileStatus').textContent = 'Файл слишком большой (макс. 1.5 МБ)';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        pendingAvatarDataUrl = ev.target.result || '';
+        document.getElementById('editProfileStatus').style.color = '#25f4ee';
+        document.getElementById('editProfileStatus').textContent = 'Фото аватарки выбрано';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function saveProfileEdits() {
+      let rawNick = document.getElementById('editNickInput').value.trim();
+      const rawName = document.getElementById('editDisplayNameInput').value.trim();
+      const rawStatus = document.getElementById('editStatusInput').value.trim();
+      const rawBio = document.getElementById('editBioInput').value.trim();
+      const rawAvatarText = document.getElementById('editAvatarTextInput').value.trim();
+
+      if (rawNick && !rawNick.startsWith('@')) {
+        rawNick = '@' + rawNick;
+      }
+
+      const finalNick = rawNick || document.getElementById('displayHandle').textContent || '@user';
+      const finalName = rawName || finalNick.replace(/^@/, '') || 'User';
+      const finalStatus = rawStatus || 'Що в тебе на думці...';
+      const finalBio = rawBio || 'Целуй эКраН поКа oN-Line ✓';
+      const finalAvatarText = (rawAvatarText || finalName.slice(0, 2).toUpperCase() || 'US').slice(0, 4);
+
+      localStorage.setItem('tt_custom_handle', finalNick);
+      localStorage.setItem('tt_custom_name', finalName);
+      localStorage.setItem('tt_custom_status', finalStatus);
+      localStorage.setItem('tt_profile_bio', finalBio);
+      localStorage.setItem('tt_custom_avatar_text', finalAvatarText);
+      if (pendingAvatarDataUrl) {
+        try {
+          localStorage.setItem('tt_avatar_img', pendingAvatarDataUrl);
+        } catch (e) {}
+      }
+
+      document.getElementById('displayHandle').textContent = finalNick;
+      document.getElementById('displayName').textContent = finalName;
+      document.getElementById('statusBubble').textContent = finalStatus;
+      document.getElementById('profileBio').textContent = finalBio;
+      document.getElementById('uploadAuthor').value = finalNick;
+      setAvatarVisual(finalAvatarText, pendingAvatarDataUrl);
+
+      if (supabaseClient && currentUser) {
+        try {
+          await supabaseClient.auth.updateUser({
+            data: { handle: finalNick, status: finalStatus, display_name: finalName }
+          });
+          await supabaseClient.from('profiles').upsert({
+            id: currentUser.id,
+            email: currentUser.email || '',
+            handle: finalNick,
+            display_name: finalName,
+            status_text: finalStatus,
+            bio: finalBio,
+            avatar_text: finalAvatarText,
+            avatar_url: pendingAvatarDataUrl || '',
+            banner_url: pendingBannerDataUrl || '',
+            lang: currentLang,
+            updated_at: new Date().toISOString()
+          });
+        } catch (e) {
+          console.warn('Profile sync notice:', e);
+        }
+      }
+
+      renderProfileGrid();
+      await loadRealSocialData();
+      closeModal('editProfileModal');
+      showToast(currentLang === 'uk' ? 'Профіль збережено' : 'Профиль сохранён');
+    }
+
+    const SUPABASE_FIX_SQL = `create table if not exists public.videos (
+  id bigint generated by default as identity primary key,
+  user_id uuid references auth.users(id) on delete set null,
+  author text not null default '@user',
+  description text default '',
+  video_url text not null,
+  storage_path text default '',
+  likes integer not null default 0,
+  views integer not null default 1,
+  created_at timestamptz not null default now()
+);
+
+alter table if exists public.videos add column if not exists storage_path text default '';
+
+create table if not exists public.comments (
+  id bigint generated by default as identity primary key,
+  video_id bigint not null,
+  user_id uuid references auth.users(id) on delete set null,
+  author text not null default '@user',
+  text text not null,
+  created_at timestamptz not null default now()
+);
+alter table if exists public.comments enable row level security;
+drop policy if exists "Public read comments" on public.comments;
+create policy "Public read comments" on public.comments for select using (true);
+drop policy if exists "Auth insert comments" on public.comments;
+create policy "Auth insert comments" on public.comments for insert with check (auth.role() = 'authenticated');
+
+alter table if exists public.videos enable row level security;
+drop policy if exists "Public read videos" on public.videos;
+create policy "Public read videos" on public.videos for select using (true);
+drop policy if exists "Auth insert videos" on public.videos;
+create policy "Auth insert videos" on public.videos for insert with check (auth.role() = 'authenticated');
+drop policy if exists "Public update video likes" on public.videos;
+create policy "Public update video likes" on public.videos for update using (true);
+drop policy if exists "Owner delete videos" on public.videos;
+create policy "Owner delete videos" on public.videos for delete using (auth.uid() = user_id);
+
+create table if not exists public.video_likes (
+  id bigint generated by default as identity primary key,
+  user_id uuid references auth.users(id) on delete cascade,
+  video_id text not null,
+  created_at timestamptz default now(),
+  unique(user_id, video_id)
+);
+alter table public.video_likes enable row level security;
+drop policy if exists "Public read video_likes" on public.video_likes;
+create policy "Public read video_likes" on public.video_likes for select using (true);
+drop policy if exists "Auth manage own video_likes" on public.video_likes;
+create policy "Auth manage own video_likes" on public.video_likes for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+insert into storage.buckets (id, name, public) values ('videos', 'videos', true) on conflict (id) do update set public = true;
+drop policy if exists "Public read storage videos" on storage.objects;
+create policy "Public read storage videos" on storage.objects for select using (bucket_id = 'videos');
+drop policy if exists "Auth upload storage videos" on storage.objects;
+create policy "Auth upload storage videos" on storage.objects for insert with check (bucket_id = 'videos' and auth.role() = 'authenticated');
+drop policy if exists "Auth delete storage videos" on storage.objects;
+create policy "Auth delete storage videos" on storage.objects for delete using (bucket_id = 'videos' and auth.role() = 'authenticated');
+
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  email text default '',
+  handle text default '@user',
+  display_name text default 'User',
+  status_text text default 'Що в тебе на думці...',
+  bio text default 'Целуй эКраН поКа oN-Line ✓',
+  avatar_text text default 'US',
+  avatar_url text default '',
+  banner_url text default '',
+  lang text default 'ru',
+  updated_at timestamptz default now()
+);
+alter table if exists public.profiles enable row level security;
+drop policy if exists "Public read profiles" on public.profiles;
+create policy "Public read profiles" on public.profiles for select using (true);
+drop policy if exists "Auth upsert own profile" on public.profiles;
+create policy "Auth upsert own profile" on public.profiles for all using (auth.uid() = id) with check (auth.uid() = id);
+
+create table if not exists public.follows (
+  id bigint generated by default as identity primary key,
+  follower_id uuid not null references auth.users(id) on delete cascade,
+  following_handle text not null,
+  created_at timestamptz default now(),
+  unique(follower_id, following_handle)
+);
+alter table if exists public.follows enable row level security;
+drop policy if exists "Public read follows" on public.follows;
+create policy "Public read follows" on public.follows for select using (true);
+drop policy if exists "Auth manage own follows" on public.follows;
+create policy "Auth manage own follows" on public.follows for all using (auth.uid() = follower_id) with check (auth.uid() = follower_id);`;
+
+    async function refreshDiagnostics() {
+      const el = document.getElementById('supabaseDiagText');
+      if (!el) return;
+      el.textContent = 'Проверяем таблицы и Storage...';
+      await fetchSupabaseVideos();
+      const lines = [
+        `• Таблица videos: ${lastSupabaseVideosError ? '❌ ' + escapeHtml(lastSupabaseVideosError) : '✅ доступно (' + lastSupabaseRemoteCount + ' записей)'}`,
+        `• Storage bucket 'videos': ${lastStorageError ? '❌ ' + escapeHtml(lastStorageError) : '✅ файлов: ' + lastStorageCount}`,
+        `• Лайки (БД): ${lastLikeSyncError ? '❌ ' + escapeHtml(lastLikeSyncError) : '✅ локально ' + savedLikedIds.size + ' шт.'}`
+      ];
+      el.innerHTML = lines.join('<br>');
+    }
+
+    function copySupabaseFixSql() {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(SUPABASE_FIX_SQL).then(() => {
+          showToast('SQL скопирован в буфер обмена');
+        }).catch(() => {
+          prompt('Скопируйте SQL вручную:', SUPABASE_FIX_SQL);
+        });
+      } else {
+        prompt('Скопируйте SQL вручную:', SUPABASE_FIX_SQL);
+      }
+    }
+
+    function openSettingsModal() {
+      const emailText = (currentUser && currentUser.email) ? currentUser.email : (document.getElementById('displayEmail').textContent || 'Не указан');
+      document.getElementById('settingsEmailInfo').textContent = emailText;
+      document.getElementById('settingsModal').classList.add('open');
+      refreshDiagnostics();
+    }
+
+    // Strict email verification check using Supabase email_confirmed_at
+    function isEmailVerified(user) {
+      return Boolean(user && user.email && user.email_confirmed_at);
+    }
+
+    async function blockUnverifiedSession(emailHint = '') {
+      const target = emailHint || document.getElementById('authEmail').value.trim();
+      setAuthMessage(
+        'Email ещё не подтверждён. Перейдите по ссылке из письма' + (target ? ' (' + target + ')' : '') + ' и войдите снова.',
+        'error'
+      );
+      showAuthScreen(authMode);
+    }
+
+    let isEnteringApp = false;
+    let lastEnteredUserId = null;
+
+    function withTimeout(promise, ms = 12000) {
+      return Promise.race([
+        Promise.resolve(promise),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('Таймаут запроса к Supabase')), ms))
+      ]);
+    }
+
+    async function enterApp(user) {
+      if (!isEmailVerified(user)) {
+        await blockUnverifiedSession(user && user.email ? user.email : '');
+        return;
+      }
+
+      applyUserProfile(user);
+      document.getElementById('authScreen').classList.add('hidden');
+      const mainAppEl = document.getElementById('mainApp');
+
+      if (!appInitialized) {
+        appInitialized = true;
+        applyLanguageTexts();
+        videos = mergeAllVideos([]);
+        if (videos.length > 0) {
+          renderFeed();
+          renderProfileGrid();
+        } else {
+          const feedEl = document.getElementById("feed");
+          if (feedEl) {
+            feedEl.innerHTML = `<div class="friends-empty-box"><div style="font-size:32px;">⏳</div><div style="font-size:14px; font-weight:700; color:#fff;">Загрузка ленты видео...</div></div>`;
+          }
+        }
+        requestAnimationFrame(animateAll);
+      }
+
+      mainAppEl.style.visibility = 'visible';
+      setTimeout(() => playActiveHomeVideo(), 80);
+
+      if (isEnteringApp && lastEnteredUserId === user.id) {
+        return;
+      }
+      isEnteringApp = true;
+      lastEnteredUserId = user.id;
+
+      try {
+        await Promise.allSettled([
+          withTimeout(fetchSupabaseVideos(), 8000),
+          withTimeout(syncUserDatabaseState(), 8000),
+          withTimeout(loadRealSocialData(), 8000)
+        ]);
+        setTimeout(() => playActiveHomeVideo(), 80);
+      } finally {
+        isEnteringApp = false;
+      }
+    }
+
+    function mapAuthErrorMessage(rawMessage, mode) {
+      const msg = String(rawMessage || '');
+      const low = msg.toLowerCase();
+      if (low.includes('email not confirmed')) {
+        return 'Email не подтверждён. Проверьте «Входящие» и «Спам», перейдите по ссылке из письма и повторите вход.';
+      }
+      if (low.includes('user already registered') || low.includes('already exists') || low.includes('already been registered')) {
+        return 'Этот Email уже зарегистрирован. Переключитесь на вкладку «Вход» или «Сброс пароля».';
+      }
+      if (low.includes('signup is disabled') || low.includes('signups not allowed')) {
+        return 'Регистрация новых пользователей отключена в настройках Supabase Auth (Authentication → Providers → Email).';
+      }
+      if (low.includes('invalid login credentials')) {
+        return 'Неверный Email или пароль.';
+      }
+      if (low.includes('rate limit') || low.includes('too many requests') || low.includes('over_email_send_rate_limit')) {
+        return 'Слишком много запросов на отправку письма. Подождите 1 минуту и попробуйте снова.';
+      }
+      if (low.includes('password should be at least')) {
+        return 'Пароль слишком слабый или короткий (минимум 6 символов).';
+      }
+      if (low.includes('unable to validate email address') || low.includes('invalid email')) {
+        return 'Сервер отклонил адрес Email. Проверьте правильность написания.';
+      }
+      const prefix = mode === 'register' ? 'Ошибка регистрации: ' : (mode === 'reset' ? 'Ошибка отправки письма: ' : 'Ошибка входа: ');
+      return prefix + (msg || 'неизвестная ошибка');
+    }
+
+    async function submitAuth() {
+      const emailInput = document.getElementById('authEmail');
+      const pwInput = document.getElementById('authPassword');
+      const handleInput = document.getElementById('authHandle');
+      const btn = document.getElementById('authSubmitBtn');
+
+      const email = emailInput.value.trim().toLowerCase();
+      const password = pwInput.value;
+      let handle = handleInput.value.trim();
+
+      if (!isValidEmail(email)) {
+        setAuthMessage('Введите корректный адрес электронной почты (Email).', 'error');
+        emailInput.focus();
+        return;
+      }
+
+      if (!supabaseClient) {
+        setAuthMessage('Не удалось подключиться к серверу авторизации. Проверьте интернет и блокировщики рекламы.', 'error');
+        return;
+      }
+
+      if (authMode !== 'reset' && password.length < 6) {
+        setAuthMessage('Пароль должен содержать минимум 6 символов.', 'error');
+        pwInput.focus();
+        return;
+      }
+
+      if (handle) {
+        if (!handle.startsWith('@')) handle = '@' + handle;
+        handle = handle.replace(/[^a-zA-Z0-9_@.-]/g, '_');
+      }
+
+      btn.disabled = true;
+      setAuthMessage(authMode === 'register' ? 'Создаём аккаунт...' : (authMode === 'reset' ? 'Отправляем письмо...' : 'Проверяем данные...'), 'ok');
+
+      try {
+        if (authMode === 'login') {
+          const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+          if (error) {
+            setAuthMessage(mapAuthErrorMessage(error.message, 'login'), 'error');
+          } else if (data && data.user) {
+            if (!isEmailVerified(data.user)) {
+              await blockUnverifiedSession(email);
+            } else {
+              localStorage.setItem('tt_custom_handle', data.user.user_metadata?.handle || ('@' + email.split('@')[0]));
+              setAuthMessage('Вход выполнен!', 'ok');
+              await enterApp(data.user);
+            }
+          }
+        } else if (authMode === 'register') {
+          const resolvedHandle = handle || ('@' + email.split('@')[0].replace(/[^a-zA-Z0-9._]/g, '_'));
+          const redirectUrl = (window.location.origin && window.location.origin.startsWith('http'))
+            ? (window.location.origin + window.location.pathname)
+            : undefined;
+
+          const signUpPayload = {
+            email,
+            password,
+            options: {
+              data: {
+                handle: resolvedHandle,
+                display_name: resolvedHandle.replace(/^@/, '')
+              }
+            }
+          };
+          if (redirectUrl) {
+            signUpPayload.options.emailRedirectTo = redirectUrl;
+          }
+
+          const { data, error } = await supabaseClient.auth.signUp(signUpPayload);
+
+          if (error) {
+            setAuthMessage(mapAuthErrorMessage(error.message, 'register'), 'error');
+          } else {
+            localStorage.setItem('tt_custom_handle', resolvedHandle);
+            localStorage.setItem('tt_custom_name', resolvedHandle.replace(/^@/, ''));
+
+            if (data && data.session && data.user) {
+              // If Supabase has "Confirm email" turned OFF in dashboard, session is returned immediately
+              setAuthMessage('Регистрация успешна! Входим в профиль...', 'ok');
+              await enterApp({
+                ...data.user,
+                email_confirmed_at: data.user.email_confirmed_at || new Date().toISOString()
+              });
+            } else if (data && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+              setAuthMessage('Этот Email уже зарегистрирован. Переключитесь на «Вход» или «Сброс пароля».', 'error');
+            } else {
+              setAuthMode('login');
+              emailInput.value = email;
+              pwInput.value = '';
+              setAuthMessage('Письмо с подтверждением отправлено на ' + email + '. Перейдите по ссылке из письма (проверьте «Спам») и войдите.', 'ok');
+            }
+          }
+        } else if (authMode === 'reset') {
+          const resetOpts = {};
+          if (window.location.origin && window.location.origin.startsWith('http')) {
+            resetOpts.redirectTo = window.location.origin + window.location.pathname;
+          }
+          const { error } = await supabaseClient.auth.resetPasswordForEmail(email, resetOpts);
+          if (error) {
+            setAuthMessage(mapAuthErrorMessage(error.message, 'reset'), 'error');
+          } else {
+            setAuthMessage('Ссылка для восстановления пароля отправлена на ' + email + '.', 'ok');
+          }
+        }
+      } catch (err) {
+        const detail = err && err.message ? (' (' + err.message + ')') : '';
+        setAuthMessage('Сбой соединения при запросе к Supabase' + detail + '.', 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function signOutEmail() {
+      ['tt_custom_handle', 'tt_custom_name', 'tt_custom_status', 'tt_profile_bio', 'tt_custom_avatar_text', 'tt_avatar_img', 'tt_banner_img', 'tt_followed_handles', 'tt_liked_ids'].forEach(k => localStorage.removeItem(k));
+      followedHandles.clear();
+      followsMeHandles.clear();
+      savedLikedIds.clear();
+      pendingAvatarDataUrl = '';
+      pendingBannerDataUrl = '';
+      if (supabaseClient) {
+        try {
+          await supabaseClient.auth.signOut();
+        } catch (e) {}
+      }
+      currentUser = null;
+      lastEnteredUserId = null;
+      isEnteringApp = false;
+      showAuthScreen('login');
+    }
+
+    async function initAuthGuard() {
+      if (!supabaseClient) {
+        showAuthScreen('login');
+        return;
+      }
+
+      supabaseClient.auth.onAuthStateChange((event, session) => {
+        if (session && session.user) {
+          if (!isEmailVerified(session.user)) {
+            blockUnverifiedSession(session.user.email || '');
+          } else {
+            enterApp(session.user);
+          }
+        } else if (event === 'SIGNED_OUT') {
+          currentUser = null;
+          showAuthScreen('login');
+        }
+      });
+
+      try {
+        const { data } = await supabaseClient.auth.getSession();
+        if (data && data.session && data.session.user) {
+          if (!isEmailVerified(data.session.user)) {
+            await blockUnverifiedSession(data.session.user.email || '');
+          } else {
+            await enterApp(data.session.user);
+          }
+        } else {
+          showAuthScreen('login');
+        }
+      } catch (e) {
+        showAuthScreen('login');
+      }
+    }
+
+    const savedLikedIds = new Set(JSON.parse(localStorage.getItem('tt_liked_ids') || '[]').map(String));
+    const savedBio = localStorage.getItem('tt_profile_bio');
+    if (savedBio) {
+      document.getElementById("profileBio").textContent = savedBio;
+    }
+
+    let videos = [];
+    let feedMode = 'foryou';
+    let activePostId = null;
+    let activeProfileTab = 'my';
+    let isMuted = true;
+    const animStates = {};
+    const viewedSession = new Set();
+
+    function saveLikedIds() {
+      localStorage.setItem('tt_liked_ids', JSON.stringify([...savedLikedIds]));
+    }
+
+    function buildFastVideoSrc(url) {
+      // Keep the original media URL intact. Timestamp fragments can trigger
+      // an unnecessary seek/reload in iOS Safari and briefly show a black frame.
+      return String(url || '').trim();
+    }
+
+    function showVideoError(postEl, message) {
+      if (!postEl) return;
+      postEl.classList.add('has-video-error');
+      postEl.classList.remove('is-loading');
+      const badge = postEl.querySelector('.video-error-badge');
+      if (badge) badge.textContent = message || 'Видео не загрузилось';
+    }
+
+    function attachVideoErrorHandler(videoEl, postEl) {
+      if (!videoEl || videoEl.dataset.errBound) return;
+      videoEl.dataset.errBound = '1';
+      videoEl.addEventListener('loadeddata', () => {
+        postEl.classList.remove('has-video-error');
+      });
+      videoEl.addEventListener('canplay', () => {
+        postEl.classList.remove('has-video-error');
+      });
+      videoEl.addEventListener('playing', () => {
+        postEl.classList.remove('has-video-error');
+      });
+      videoEl.addEventListener('error', () => {
+        const src = videoEl.currentSrc || videoEl.getAttribute('src') || '';
+        // Retry once without #t=0.1 fragment if not already retried
+        if (!videoEl.dataset.retriedClean && src.includes('#t=')) {
+          videoEl.dataset.retriedClean = '1';
+          videoEl.src = src.split('#')[0];
+          try { videoEl.load(); } catch (e) {}
+          return;
+        }
+        const errCode = videoEl.error ? videoEl.error.code : 0;
+        let msg = 'Видео не воспроизводится в браузере.';
+        if (src.startsWith('blob:')) {
+          msg = 'Видео было сохранено только в памяти браузера (blob:) и недоступно после перезагрузки.';
+        } else if (errCode === 4 || /\.(mov|m4v)$/i.test(src.split('#')[0])) {
+          msg = 'Формат или кодек видео не поддерживается браузером (нужен MP4 H.264 + AAC).';
+        } else if (errCode === 2) {
+          msg = 'Ошибка сети при загрузке видео из Supabase Storage.';
+        } else if (src.includes('/storage/v1/object/public/videos/')) {
+          msg = 'Не удалось открыть файл из бакета videos (проверьте Public bucket и кодек MP4).';
+        }
+        showVideoError(postEl, msg);
+      });
+    }
+
+    function warmUpUpcomingVideos(currentIndex) {
+      const allPosts = [...document.querySelectorAll('#feed .post')];
+      allPosts.forEach((post, idx) => {
+        const vid = post.querySelector('video');
+        if (!vid) return;
+        if (idx === currentIndex || idx === currentIndex + 1) {
+          vid.preload = 'metadata';
+          if (vid.readyState === 0) {
+            try { vid.load(); } catch (e) {}
+          }
+        } else {
+          vid.preload = 'metadata';
+        }
+      });
+    }
+
+    function toggleGlobalSound() {
+      isMuted = !isMuted;
+      document.getElementById('globalSoundBtn').textContent = isMuted ? '🔇' : '🔊';
+      document.querySelectorAll('.post video').forEach(v => {
+        v.muted = isMuted;
+      });
+    }
+
+    const LOCAL_VIDEOS_KEY = 'tt_local_videos_v1';
+    const LOCAL_LIKE_COUNTS_KEY = 'tt_like_counts_v1';
+    const LOCAL_LIKED_URLS_KEY = 'tt_liked_urls_v1';
+    const savedLikedUrls = new Set(JSON.parse(localStorage.getItem(LOCAL_LIKED_URLS_KEY) || '[]').map(String));
+
+    function saveLikedUrls() {
+      try {
+        localStorage.setItem(LOCAL_LIKED_URLS_KEY, JSON.stringify([...savedLikedUrls]));
+      } catch (e) {}
+    }
+
+    function isVideoLikedLocally(id, videoUrl) {
+      if (id !== undefined && id !== null && savedLikedIds.has(String(id))) return true;
+      const cleanUrl = String(videoUrl || '').trim();
+      if (cleanUrl && savedLikedUrls.has(cleanUrl)) return true;
+      return false;
+    }
+
+    function loadLocalLikeCounts() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(LOCAL_LIKE_COUNTS_KEY) || '{}');
+        return (raw && typeof raw === 'object') ? raw : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveLocalLikeCount(id, count, videoUrl = '') {
+      try {
+        const map = loadLocalLikeCounts();
+        const safeCount = Math.max(0, Number(count) || 0);
+        map[String(id)] = safeCount;
+        const cleanUrl = String(videoUrl || '').trim();
+        if (cleanUrl) map[cleanUrl] = safeCount;
+        localStorage.setItem(LOCAL_LIKE_COUNTS_KEY, JSON.stringify(map));
+      } catch (e) {}
+    }
+
+    function loadLocalSavedVideos() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(LOCAL_VIDEOS_KEY) || '[]');
+        return Array.isArray(raw) ? raw : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveLocalVideoItem(item) {
+      try {
+        const existing = loadLocalSavedVideos().filter(v => String(v.id) !== String(item.id));
+        const vUrl = String(item.videoUrl || '');
+        const compactItem = {
+          id: item.id,
+          author: item.author,
+          desc: item.desc,
+          videoUrl: vUrl,
+          storagePath: item.storagePath || '',
+          colors: item.colors || ["#111", "#fe2c55", "#25f4ee"],
+          likes: item.likes || 0,
+          views: item.views || 1,
+          pinned: Boolean(item.pinned),
+          liked: Boolean(item.liked),
+          isRemote: false,
+          isUserUploaded: true,
+          isBlob: !vUrl.startsWith('http'),
+          userId: currentUser ? currentUser.id : null,
+          comments: item.comments || []
+        };
+        if (compactItem.videoUrl && (compactItem.videoUrl.startsWith('http') || compactItem.videoUrl.startsWith('data:video/'))) {
+          existing.unshift(compactItem);
+          localStorage.setItem(LOCAL_VIDEOS_KEY, JSON.stringify(existing.slice(0, 30)));
+        }
+      } catch (e) {}
+    }
+
+    function isPlayableUrl(url) {
+      const u = String(url || '').trim();
+      if (!u) return false;
+      if (u.startsWith('blob:')) return false;
+      return u.startsWith('http://') || u.startsWith('https://') || u.startsWith('data:video/');
+    }
+
+    function mergeAllVideos(remoteRows) {
+      const myId = currentUser ? currentUser.id : null;
+      const myHandleNorm = normalizeHandle(document.getElementById('displayHandle')?.textContent || '');
+      const myEmailPrefixNorm = currentUser && currentUser.email ? normalizeHandle('@' + currentUser.email.split('@')[0]) : '';
+      const localCounts = loadLocalLikeCounts();
+
+      const remoteMapped = (Array.isArray(remoteRows) ? remoteRows : []).map((row, idx) => {
+        const rawUrl = row.video_url || row.videoUrl || row.url || row.src || "";
+        const rawAuthor = row.author || row.username || row.handle || "@user";
+        const authorNorm = normalizeHandle(rawAuthor);
+        const vidId = row.id ?? ('remote_' + idx);
+        const isLiked = isVideoLikedLocally(vidId, rawUrl);
+        const dbLikes = Number(row.likes) || 0;
+        const hasSavedState = (vidId !== undefined && vidId !== null && savedLikedIds.has(String(vidId))) || (rawUrl && savedLikedUrls.has(String(rawUrl).trim()));
+        const cachedById = localCounts[String(vidId)];
+        const cachedByUrl = rawUrl ? localCounts[String(rawUrl).trim()] : undefined;
+        const cachedLikes = cachedById !== undefined ? Number(cachedById) : (cachedByUrl !== undefined ? Number(cachedByUrl) : dbLikes);
+        const resolvedLikes = hasSavedState ? Math.max(dbLikes, cachedLikes, 1) : (cachedById !== undefined || cachedByUrl !== undefined ? cachedLikes : dbLikes);
+
+        const isMine = Boolean(
+          (myId && row.user_id && String(row.user_id) === String(myId)) ||
+          (myHandleNorm && authorNorm === myHandleNorm) ||
+          (myEmailPrefixNorm && authorNorm === myEmailPrefixNorm)
+        );
+        return {
+          id: vidId,
+          author: rawAuthor,
+          desc: row.description || row.desc || row.caption || "",
+          videoUrl: rawUrl,
+          storagePath: row.storage_path || row.storagePath || '',
+          colors: ["#111", "#fe2c55", "#25f4ee"],
+          likes: resolvedLikes,
+          views: row.views || 1,
+          pinned: Boolean(row.pinned),
+          liked: isLiked,
+          isRemote: row.isStorageFallback ? false : true,
+          isUserUploaded: isMine,
+          userId: row.user_id || null,
+          comments: Array.isArray(row.comments) ? row.comments : []
+        };
+      }).filter(v => isPlayableUrl(v.videoUrl));
+
+      const remoteUrls = new Set(remoteMapped.map(v => String(v.videoUrl || '').trim()).filter(Boolean));
+      const remoteIds = new Set(remoteMapped.map(v => String(v.id)));
+
+      const inMemoryUserPosts = videos.filter(v =>
+        !v.isRemote &&
+        v.isUserUploaded &&
+        !remoteIds.has(String(v.id)) &&
+        (!v.videoUrl || !remoteUrls.has(String(v.videoUrl).trim()))
+      );
+
+      const persistedLocalPosts = loadLocalSavedVideos()
+        .filter(v => isPlayableUrl(v.videoUrl) && !remoteIds.has(String(v.id)) && (!v.videoUrl || !remoteUrls.has(String(v.videoUrl).trim())))
+        .map(v => {
+          const isLiked = isVideoLikedLocally(v.id, v.videoUrl);
+          const cachedLikes = localCounts[String(v.id)] !== undefined ? Number(localCounts[String(v.id)]) : (Number(v.likes) || 0);
+          return {
+            ...v,
+            likes: isLiked ? Math.max(1, cachedLikes) : cachedLikes,
+            liked: isLiked,
+            isUserUploaded: true
+          };
+        });
+
+      const seenIds = new Set();
+      return [...inMemoryUserPosts, ...persistedLocalPosts, ...remoteMapped].filter(v => {
+        const key = String(v.id);
+        if (seenIds.has(key)) return false;
+        seenIds.add(key);
+        return true;
+      });
+    }
+
+    let lastSupabaseVideosError = '';
+    let lastSupabaseRemoteCount = 0;
+    let lastStorageCount = 0;
+    let lastStorageError = '';
+    let lastLikeSyncError = '';
+
+    async function fetchStorageBucketVideosFallback() {
+      lastStorageCount = 0;
+      lastStorageError = '';
+      if (!supabaseClient) return [];
+      try {
+        const { data: files, error } = await withTimeout(
+          supabaseClient.storage.from('videos').list('', {
+            limit: 100,
+            sortBy: { column: 'created_at', order: 'desc' }
+          }),
+          6000
+        );
+        if (error) {
+          lastStorageError = error.message || 'Ошибка доступа к Storage';
+          return [];
+        }
+        if (!Array.isArray(files)) return [];
+        const videoFiles = files.filter(f => f && f.name && !f.name.startsWith('.') && /\.(mp4|webm|mov|m4v|ogg)$/i.test(f.name));
+        lastStorageCount = videoFiles.length;
+        return videoFiles.map(f => {
+          const { data: pub } = supabaseClient.storage.from('videos').getPublicUrl(f.name);
+          const url = pub && pub.publicUrl ? pub.publicUrl : '';
+          const cleanLabel = f.name.replace(/^\d+_/, '').replace(/\.[^.]+$/, '').replace(/_/g, ' ');
+          return {
+            id: 'storage_' + f.name,
+            author: '@user',
+            description: cleanLabel || 'Видео пользователя #fyp',
+            video_url: url,
+            storage_path: f.name,
+            likes: 0,
+            views: 1,
+            isStorageFallback: true
+          };
+        }).filter(r => Boolean(r.video_url));
+      } catch (e) {
+        lastStorageError = e && e.message ? e.message : 'Сбой Storage';
+        return [];
+      }
+    }
+
+    async function fetchSupabaseVideos() {
+      lastSupabaseVideosError = '';
+      lastSupabaseRemoteCount = 0;
+
+      if (!supabaseClient) {
+        videos = mergeAllVideos([]);
+        renderFeed();
+        renderProfileGrid();
+        renderSearchResults();
+        return;
+      }
+
+      try {
+        let { data, error } = await withTimeout(
+          supabaseClient
+            .from('videos')
+            .select('*')
+            .order('created_at', { ascending: false })
+            .limit(200),
+          10000
+        );
+
+        if (error) {
+          const fallbackRes = await withTimeout(
+            supabaseClient
+              .from('videos')
+              .select('*')
+              .limit(200),
+            10000
+          );
+          data = fallbackRes.data;
+          error = fallbackRes.error;
+        }
+
+        let rows = (!error && Array.isArray(data)) ? data : [];
+        if (error) {
+          lastSupabaseVideosError = error.message || 'Ошибка чтения public.videos';
+          console.warn("Videos select warning:", error);
+        }
+
+        if (error || rows.length === 0) {
+          const storageRows = await fetchStorageBucketVideosFallback();
+          const existingUrls = new Set(rows.map(r => String(r.video_url || r.videoUrl || r.url || '').trim()));
+          storageRows.forEach(sr => {
+            if (!existingUrls.has(String(sr.video_url).trim())) {
+              rows.push(sr);
+            }
+          });
+        }
+
+        lastSupabaseRemoteCount = rows.length;
+        videos = mergeAllVideos(rows);
+
+        renderFeed();
+        renderProfileGrid();
+        renderSearchResults();
+        if (document.getElementById('view-friends')?.classList.contains('active')) {
+          renderFriendsFeed();
+        }
+      } catch (err) {
+        lastSupabaseVideosError = err && err.message ? err.message : 'Сбой сети при загрузке видео';
+        const storageRows = await fetchStorageBucketVideosFallback();
+        videos = mergeAllVideos(storageRows);
+        renderFeed();
+        renderProfileGrid();
+      }
+    }
+
+    function setFeedMode(mode) {
+      feedMode = mode;
+      const forYouBtn = document.getElementById('modeForYouBtn');
+      const followingBtn = document.getElementById('modeFollowingBtn');
+      if (forYouBtn) forYouBtn.classList.toggle('active', mode === 'foryou');
+      if (followingBtn) followingBtn.classList.toggle('active', mode === 'following');
+      renderFeed();
+    }
+
+    function getFriendsOnlyVideos() {
+      const friendSet = new Set(getMutualHandles().map(normalizeHandle));
+      if (friendSet.size === 0) return [];
+      return videos.filter(v => friendSet.has(normalizeHandle(v.author)));
+    }
+
+    function renderFriendsStoriesRow() {
+      const row = document.getElementById('friendsStoriesRow');
+      if (!row) return;
+      const myInitials = (document.getElementById('displayAvatar')?.textContent || 'US').slice(0, 2);
+      const friends = getPeopleDirectory().filter(p => followsMeHandles.has(p.handle) && followedHandles.has(p.handle)).slice(0, 3);
+
+      const bubbles = [
+        `<div class="friends-story-ava mine" onclick="openUpload()" title="Добавить видео"><span id="friendsMyStoryInit">${escapeHtml(myInitials)}</span><span class="friends-story-plus">+</span></div>`
+      ];
+
+      friends.forEach(f => {
+        bubbles.push(`<div class="friends-story-ava" onclick="openFriendProfile('${escapeJsSingle(f.handle)}')" title="${escapeAttr(f.name)}">${escapeHtml(f.initials)}</div>`);
+      });
+
+      row.innerHTML = bubbles.join('');
+    }
+
+    function renderFriendsFeed() {
+      const container = document.getElementById('friendsFeedScroll');
+      const titleEl = document.getElementById('friendsTopTitle');
+      if (!container) return;
+
+      if (titleEl) {
+        titleEl.textContent = currentLang === 'uk' ? 'Друзі' : 'Друзья';
+      }
+      renderFriendsStoriesRow();
+
+      const list = getFriendsOnlyVideos();
+      if (!list || list.length === 0) {
+        container.innerHTML = `
+          <div class="friends-empty-box">
+            <div style="font-size:40px;">👥</div>
+            <div style="font-size:15px; font-weight:700; color:#fff;">${currentLang === 'uk' ? 'Поки немає відео друзів' : 'Пока нет видео друзей'}</div>
+            <div style="font-size:13px;">${currentLang === 'uk' ? 'Знайдіть користувачів у списку та підпишіться взаємно.' : 'Найдите пользователей в списке и оформите взаимную подписку.'}</div>
+            <button type="button" class="follow-btn" onclick="openFriendsDirectoryModal()">${currentLang === 'uk' ? 'Відкрити список' : 'Открыть список'}</button>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = list.map((v, idx) => {
+        const cleanName = String(v.author || '@user').replace(/^@/, '');
+        const initials = cleanName.slice(0, 2).toUpperCase() || 'FR';
+        const timeAgo = v.timeLabel || (currentLang === 'uk' ? (idx === 0 ? '1 д. тому' : '2 д. тому') : (idx === 0 ? '1 д. назад' : '2 д. назад'));
+        return `
+          <div class="friends-post" data-fid="${escapeAttr(v.id)}">
+            ${v.videoUrl
+              ? `<video src="${escapeAttr(buildFastVideoSrc(v.videoUrl))}" loop playsinline ${isMuted ? 'muted' : ''} preload="metadata"></video>`
+              : `<canvas id="fcanvas-${escapeAttr(v.id)}" width="430" height="800"></canvas>`
+            }
+            <div class="overlay" style="bottom:22px; left:14px; right:76px;">
+              <div class="friends-meta-row">
+                <span class="friends-author-line" onclick="openFriendProfile('${escapeJsSingle(v.author)}')">${escapeHtml(cleanName)}</span>
+                <span class="friends-time-line">· ${escapeHtml(timeAgo)}</span>
+              </div>
+              <div class="desc">${escapeHtml(v.desc)}</div>
+            </div>
+            <div class="sidebar" style="bottom:24px; right:10px; gap:16px;">
+              <div class="friends-side-ava" onclick="openFriendProfile('${escapeJsSingle(v.author)}')">
+                ${escapeHtml(initials)}
+                <span class="friends-side-plus">+</span>
+              </div>
+              <div class="action" onclick="toggleLike('${escapeJsSingle(v.id)}')">
+                <div class="icon ${v.liked ? 'liked' : ''}" id="like-icon-${escapeAttr(v.id)}">♥</div>
+                <span id="like-count-${escapeAttr(v.id)}">${Number(v.likes) || 0}</span>
+              </div>
+              <div class="action" onclick="openComments('${escapeJsSingle(v.id)}')">
+                <div class="icon">💬</div>
+                <span id="comm-count-${escapeAttr(v.id)}">${(v.comments || []).length}</span>
+              </div>
+              <div class="action" onclick="sharePost('${escapeJsSingle(v.id)}')">
+                <div class="icon">↗</div>
+                <span>${currentLang === 'uk' ? 'Поділитися' : 'Поделиться'}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.friends-post').forEach(post => {
+        const id = post.dataset.fid;
+        const videoEl = post.querySelector('video');
+        const canvasEl = post.querySelector('canvas');
+        const mediaEl = videoEl || canvasEl;
+        if (canvasEl && !animStates[id]) {
+          animStates[id] = { playing: true, t: Math.random() * 100 };
+        }
+        if (mediaEl) {
+          mediaEl.addEventListener('click', () => {
+            if (videoEl) {
+              if (videoEl.paused) {
+                videoEl.muted = isMuted;
+                videoEl.play().catch(() => {});
+              } else {
+                videoEl.pause();
+              }
+            }
+          });
+        }
+      });
+
+      const fObs = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          const vEl = entry.target.querySelector('video');
+          if (!vEl) return;
+          if (entry.isIntersecting) {
+            vEl.muted = isMuted;
+            vEl.play().catch(() => {});
+          } else {
+            vEl.pause();
+          }
+        });
+      }, { root: container, threshold: 0.7 });
+
+      container.querySelectorAll('.friends-post').forEach(p => fObs.observe(p));
+    }
+
+    function openFriendsDirectoryModal() {
+      const m = document.getElementById('friendsDirectoryModal');
+      if (!m) return;
+      loadRealSocialData();
+      renderPeopleList();
+      m.classList.add('open');
+    }
+
+    function closeFriendsDirectoryModal() {
+      const m = document.getElementById('friendsDirectoryModal');
+      if (m) m.classList.remove('open');
+    }
+
+    function normalizeHandle(h) {
+      const s = String(h || '').trim().toLowerCase();
+      if (!s) return '';
+      return s.startsWith('@') ? s : '@' + s;
+    }
+
+    function getFeedVideos() {
+      if (feedMode === 'following') {
+        const subSet = new Set([...followedHandles].map(normalizeHandle));
+        const filtered = videos.filter(v => subSet.has(normalizeHandle(v.author)));
+        return filtered.length > 0 ? filtered : videos;
+      }
+      return videos;
+    }
+
+    function renderFeed() {
+      const feed = document.getElementById("feed");
+      const listToShow = getFeedVideos();
+      if (!listToShow || listToShow.length === 0) {
+        const errHint = lastSupabaseVideosError
+          ? `<div style="font-size:12px; color:#ff6b86; max-width:300px;">База Supabase: ${escapeHtml(lastSupabaseVideosError)}</div>`
+          : `<div style="font-size:12px; color:#8c8c9e; max-width:300px;">В таблице public.videos сейчас ${lastSupabaseRemoteCount} записей.</div>`;
+        feed.innerHTML = `
+          <div class="friends-empty-box">
+            <div style="font-size:40px;">🎬</div>
+            <div style="font-size:15px; font-weight:700; color:#fff;">${feedMode === 'following' ? 'Нет видео от подписок' : 'Лента пока пуста'}</div>
+            <div style="font-size:13px;">${feedMode === 'following' ? 'Подпишитесь на пользователей или переключитесь на общую ленту.' : 'Нажмите «+», чтобы опубликовать видео, или обновите ленту.'}</div>
+            ${errHint}
+            <button type="button" class="follow-btn" onclick="fetchSupabaseVideos()">Обновить ленту</button>
+          </div>
+        `;
+        return;
+      }
+
+      feed.innerHTML = listToShow.map(v => `
+        <div class="post${v.videoUrl ? ' is-loading' : ''}" data-id="${escapeAttr(v.id)}">
+          ${v.videoUrl
+            ? `<video src="${escapeAttr(buildFastVideoSrc(v.videoUrl))}" loop playsinline webkit-playsinline ${isMuted ? 'muted' : ''} preload="auto"></video>`
+            : `<canvas id="canvas-${escapeAttr(v.id)}" width="430" height="800"></canvas>`
+          }
+          <div class="loading-badge" id="loading-${escapeAttr(v.id)}">Буферизация...</div>
+          <div class="video-error-badge">Видео не загрузилось</div>
+          <div class="pause-badge" id="pause-${escapeAttr(v.id)}">▶</div>
+          <div class="overlay">
+            <div class="author" style="pointer-events:auto; cursor:pointer; display:inline-block;" onclick="openFriendProfile('${escapeJsSingle(v.author)}')">${escapeHtml(v.author)}</div>
+            <div class="desc">${escapeHtml(v.desc)}</div>
+          </div>
+          <div class="sidebar">
+            <div class="action" onclick="toggleLike('${escapeJsSingle(v.id)}')">
+              <div class="icon ${v.liked ? 'liked' : ''}" id="like-icon-${escapeAttr(v.id)}">♥</div>
+              <span id="like-count-${escapeAttr(v.id)}">${Number(v.likes) || 0}</span>
+            </div>
+            <div class="action" onclick="openComments('${escapeJsSingle(v.id)}')">
+              <div class="icon">💬</div>
+              <span id="comm-count-${escapeAttr(v.id)}">${(v.comments || []).length}</span>
+            </div>
+            <div class="action" onclick="sharePost('${escapeJsSingle(v.id)}')">
+              <div class="icon">↗</div>
+              <span>${currentLang === 'uk' ? 'Поділ.' : 'Подел.'}</span>
+            </div>
+          </div>
+        </div>
+      `).join("");
+
+      document.querySelectorAll(".post").forEach(post => {
+        const id = post.dataset.id;
+        const videoEl = post.querySelector("video");
+        const canvasEl = post.querySelector("canvas");
+        const mediaEl = videoEl || canvasEl;
+        const pauseBadge = document.getElementById(`pause-${id}`);
+
+        if (canvasEl) {
+          animStates[id] = { playing: false, t: Math.random() * 100 };
+        }
+
+        let lastTap = 0;
+        let singleTapTimer = null;
+
+        if (videoEl) {
+          const hideLoader = () => post.classList.remove("is-loading");
+          const showLoader = () => {
+            if (!videoEl.error) post.classList.add("is-loading");
+          };
+          // Metadata alone does not mean that iPhone Safari has decoded a frame.
+          videoEl.addEventListener("loadeddata", hideLoader, { once: true });
+          videoEl.addEventListener("canplay", hideLoader);
+          videoEl.addEventListener("playing", hideLoader);
+          videoEl.addEventListener("waiting", showLoader);
+          videoEl.addEventListener("stalled", showLoader);
+          videoEl.addEventListener("error", () => {
+            post.classList.remove("is-loading");
+          });
+          attachVideoErrorHandler(videoEl, post);
+        }
+
+        if (!mediaEl) return;
+        mediaEl.addEventListener("click", (e) => {
+          const now = Date.now();
+          if (now - lastTap < 280) {
+            clearTimeout(singleTapTimer);
+            const item = videos.find(v => String(v.id) === String(id));
+            if (item && !item.liked) toggleLike(id);
+            spawnHeart(post, e.offsetX, e.offsetY);
+          } else {
+            singleTapTimer = setTimeout(() => {
+              if (videoEl) {
+                if (videoEl.paused) {
+                  videoEl.muted = isMuted;
+                  videoEl.play().catch(() => {});
+                  if (pauseBadge) pauseBadge.style.display = "none";
+                } else {
+                  videoEl.pause();
+                  if (pauseBadge) pauseBadge.style.display = "block";
+                }
+              } else if (canvasEl) {
+                animStates[id].playing = !animStates[id].playing;
+                if (pauseBadge) pauseBadge.style.display = animStates[id].playing ? "none" : "block";
+              }
+            }, 260);
+          }
+          lastTap = now;
+        });
+      });
+
+      const allPostEls = [...document.querySelectorAll(".post")];
+      warmUpUpcomingVideos(0);
+
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          const id = entry.target.dataset.id;
+          const postIdx = allPostEls.indexOf(entry.target);
+          const videoEl = entry.target.querySelector("video");
+          const pauseBadge = document.getElementById(`pause-${id}`);
+          if (entry.isIntersecting) {
+            registerView(id);
+            if (postIdx >= 0) warmUpUpcomingVideos(postIdx);
+            if (videoEl) {
+              videoEl.preload = "auto";
+              videoEl.muted = isMuted;
+              if (videoEl.readyState < 2) entry.target.classList.add("is-loading");
+              const playPromise = videoEl.play();
+              if (playPromise && typeof playPromise.catch === "function") {
+                playPromise.catch(() => {
+                  // iOS may reject an unmuted autoplay attempt; retry muted.
+                  videoEl.muted = true;
+                  const soundBtn = document.getElementById('globalSoundBtn');
+                  if (soundBtn) soundBtn.textContent = '🔇';
+                  videoEl.play().catch(() => {});
+                });
+              }
+            } else if (animStates[id]) {
+              animStates[id].playing = true;
+            }
+            if (pauseBadge) pauseBadge.style.display = "none";
+          } else {
+            if (videoEl) {
+              // Pause off-screen videos but keep their position; resetting to 0
+              // causes a visible black flash when the feed observer toggles.
+              videoEl.pause();
+            } else if (animStates[id]) {
+              animStates[id].playing = false;
+            }
+          }
+        });
+      }, { root: feed, threshold: 0.65 });
+
+      feed.querySelectorAll(".post").forEach(p => observer.observe(p));
+    }
+
+    async function registerView(id) {
+      if (viewedSession.has(String(id))) return;
+      viewedSession.add(String(id));
+      const item = videos.find(v => String(v.id) === String(id));
+      if (!item) return;
+      item.views = (item.views || 0) + 1;
+
+      if (supabaseClient && item.isRemote) {
+        try {
+          await supabaseClient.from('videos').update({ views: item.views }).eq('id', item.id);
+        } catch (e) {}
+      }
+    }
+
+    function switchProfileTab(tabKey, el) {
+      activeProfileTab = tabKey;
+      document.querySelectorAll('.p-tab').forEach(t => t.classList.remove('active'));
+      if (el) el.classList.add('active');
+      renderProfileGrid();
+    }
+
+    function renderProfileGrid() {
+      const grid = document.getElementById("profileGrid");
+      const currentHandleNorm = normalizeHandle(document.getElementById("displayHandle")?.textContent || '');
+      const currentEmailPrefixNorm = currentUser && currentUser.email ? normalizeHandle('@' + currentUser.email.split('@')[0]) : '';
+      const myId = currentUser ? String(currentUser.id) : '';
+
+      const myVideos = videos.filter(v => {
+        if (v.isUserUploaded) return true;
+        if (myId && v.userId && String(v.userId) === myId) return true;
+        const aNorm = normalizeHandle(v.author || '');
+        if (!aNorm) return false;
+        return (currentHandleNorm && aNorm === currentHandleNorm) || (currentEmailPrefixNorm && aNorm === currentEmailPrefixNorm);
+      });
+
+      let displayVideos = [];
+      if (activeProfileTab === 'my') {
+        displayVideos = myVideos;
+      } else if (activeProfileTab === 'liked') {
+        displayVideos = videos.filter(v => v.liked);
+      }
+
+      if (displayVideos.length === 0) {
+        const emptyText = activeProfileTab === 'liked'
+          ? (currentLang === 'uk' ? 'Ви ще не вподобали жодного відео' : 'Вы ещё не лайкнули ни одного видео')
+          : (currentLang === 'uk' ? 'У цьому розділі поки порожньо' : 'В этом разделе пока пусто');
+        grid.innerHTML = `<div class="empty-grid">${escapeHtml(emptyText)}</div>`;
+      } else {
+        grid.innerHTML = displayVideos.map(v => `
+          <div class="grid-item" onclick="openVideoFromProfile('${escapeJsSingle(v.id)}')">
+            ${v.videoUrl
+              ? `<video src="${escapeAttr(buildFastVideoSrc(v.videoUrl))}" muted playsinline preload="metadata"></video>`
+              : `<div class="grid-thumb" style="background: linear-gradient(135deg, ${escapeAttr(v.colors[0])}, ${escapeAttr(v.colors[1])}, ${escapeAttr(v.colors[2])}); display:flex; align-items:center; justify-content:center; padding:8px; text-align:center; font-size:11px; color:#fff; font-weight:600;">${escapeHtml(String(v.desc || '').slice(0, 35))}</div>`
+            }
+            ${v.pinned && activeProfileTab === 'my' ? `<div class="pin-badge">Закріплено</div>` : ""}
+            <button type="button" class="grid-del-btn" title="Удалить видео" aria-label="Удалить видео" onclick="event.stopPropagation(); deleteVideo('${escapeJsSingle(v.id)}');">✕</button>
+            <div class="views-badge">▷ ${Number(v.views || v.likes) || 0}</div>
+          </div>
+        `).join("");
+      }
+
+      const totalLikes = myVideos.reduce((acc, v) => acc + (Number(v.likes) || 0), 0);
+      document.getElementById("totalLikes").textContent = totalLikes;
+    }
+
+    let activeProfileViewerId = null;
+
+    function toggleProfileViewerSound() {
+      isMuted = !isMuted;
+      const gBtn = document.getElementById('globalSoundBtn');
+      const pvBtn = document.getElementById('pvSoundBtn');
+      if (gBtn) gBtn.textContent = isMuted ? '🔇' : '🔊';
+      if (pvBtn) pvBtn.textContent = isMuted ? '🔇' : '🔊';
+      const pvVid = document.querySelector('#pvMediaWrap video');
+      if (pvVid) pvVid.muted = isMuted;
+    }
+
+    function renderProfileViewerSidebar(item) {
+      const sb = document.getElementById('pvSidebar');
+      if (!sb || !item) return;
+      sb.innerHTML = `
+        <div class="action" onclick="toggleLike('${escapeJsSingle(item.id)}'); renderProfileViewerSidebar(videos.find(v => String(v.id) === String('${escapeJsSingle(item.id)}')) || item);">
+          <div class="icon ${item.liked ? 'liked' : ''}">♥</div>
+          <span>${Number(item.likes) || 0}</span>
+        </div>
+        <div class="action" onclick="openComments('${escapeJsSingle(item.id)}')">
+          <div class="icon">💬</div>
+          <span id="pv-comm-count-${escapeAttr(item.id)}">${(item.comments || []).length}</span>
+        </div>
+        <div class="action" onclick="sharePost('${escapeJsSingle(item.id)}')">
+          <div class="icon">↗</div>
+          <span>${currentLang === 'uk' ? 'Поділ.' : 'Подел.'}</span>
+        </div>
+      `;
+    }
+
+    function openVideoFromProfile(id) {
+      const item = videos.find(v => String(v.id) === String(id));
+      const modal = document.getElementById('profileVideoModal');
+      const wrap = document.getElementById('pvMediaWrap');
+      if (!item || !modal || !wrap) return;
+
+      activeProfileViewerId = item.id;
+      document.querySelectorAll('video').forEach(v => v.pause());
+
+      document.getElementById('pvAuthor').textContent = item.author || '@user';
+      document.getElementById('pvDesc').textContent = item.desc || '';
+      const pvBtn = document.getElementById('pvSoundBtn');
+      if (pvBtn) pvBtn.textContent = isMuted ? '🔇' : '🔊';
+
+      if (item.videoUrl) {
+        wrap.innerHTML = `<video id="pvVideoEl" src="${escapeAttr(buildFastVideoSrc(item.videoUrl))}" loop playsinline autoplay ${isMuted ? 'muted' : ''} preload="auto"></video>`;
+        const vEl = document.getElementById('pvVideoEl');
+        if (vEl) {
+          attachVideoErrorHandler(vEl, modal);
+          vEl.addEventListener('click', () => {
+            if (vEl.paused) vEl.play().catch(() => {});
+            else vEl.pause();
+          });
+          vEl.play().catch(() => {
+            isMuted = true;
+            vEl.muted = true;
+            if (pvBtn) pvBtn.textContent = '🔇';
+            vEl.play().catch(() => {});
+          });
+        }
+      } else {
+        wrap.innerHTML = `<canvas id="pvCanvasEl" width="430" height="800"></canvas>`;
+        animStates['pv_' + item.id] = { playing: true, t: 0 };
+        const ctx = document.getElementById('pvCanvasEl').getContext('2d');
+        const grad = ctx.createLinearGradient(0, 0, 430, 800);
+        grad.addColorStop(0, item.colors[0] || '#111');
+        grad.addColorStop(0.5, item.colors[1] || '#fe2c55');
+        grad.addColorStop(1, item.colors[2] || '#25f4ee');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 430, 800);
+      }
+
+      renderProfileViewerSidebar(item);
+      modal.classList.add('open');
+    }
+
+    function closeProfileVideoModal() {
+      const modal = document.getElementById('profileVideoModal');
+      const wrap = document.getElementById('pvMediaWrap');
+      const vEl = wrap ? wrap.querySelector('video') : null;
+      if (vEl) {
+        try { vEl.pause(); } catch (e) {}
+      }
+      if (wrap) wrap.innerHTML = '';
+      activeProfileViewerId = null;
+      if (modal) modal.classList.remove('open');
+    }
+
+    function animateAll() {
+      videos.forEach(v => {
+        if (v.videoUrl) return;
+        const state = animStates[v.id];
+        if (!state || !state.playing) return;
+        state.t += 0.03;
+        const canvas = document.getElementById(`canvas-${v.id}`);
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+        const w = canvas.width, h = canvas.height;
+
+        const grad = ctx.createLinearGradient(0, 0, w, h);
+        grad.addColorStop(0, v.colors[0]);
+        grad.addColorStop(0.5 + 0.3 * Math.sin(state.t), v.colors[1]);
+        grad.addColorStop(1, v.colors[2]);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+      });
+      requestAnimationFrame(animateAll);
+    }
+
+    function applyBannerVisual() {
+      const bannerEl = document.getElementById('profileBanner');
+      if (!bannerEl) return;
+      if (pendingBannerDataUrl && /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(pendingBannerDataUrl)) {
+        bannerEl.style.backgroundImage = `linear-gradient(180deg, rgba(0,0,0,0.22), rgba(0,0,0,0.45)), url("${pendingBannerDataUrl.replace(/"/g, '%22').replace(/\n/g, '')}")`;
+        bannerEl.style.backgroundSize = 'cover';
+        bannerEl.style.backgroundPosition = 'center';
+      }
+    }
+
+    const followsMeHandles = new Set();
+    const followedHandles = new Set(JSON.parse(localStorage.getItem('tt_followed_handles') || '[]'));
+    let currentLang = localStorage.getItem('tt_lang') || 'ru';
+
+    const I18N = {
+      ru: {
+        following: "Подписки",
+        followers: "Подписчики (взаимно)",
+        likes: "Лайки",
+        navHome: "Главная",
+        navFriends: "Друзья",
+        navInbox: "Входящие",
+        navProfile: "Профиль",
+        modeFollowing: "Подписки",
+        modeForYou: "Для вас",
+        searchPlaceholder: "Поиск видео и людей...",
+        peopleFilterPlaceholder: "Найти людей или авторов (@ник, имя)...",
+        close: "Закрыть",
+        subscribe: "Подписаться",
+        subscribed: "Подписан",
+        mutual: "Взаимно",
+        settings: "Настройки",
+        resetPass: "🔑 Сбросить пароль через Email",
+        signOut: "🚪 Выйти из аккаунта",
+        editProfileBtn: "✏️ Ник / Статус / Аватар",
+        settingsBtn: "⚙️ Настройки",
+        followingModalTitle: "Подписки (на кого вы подписаны)",
+        mutualModalTitle: "Подписчики (взаимные подписки)",
+        emptyMutual: "Пока нет взаимных подписок.",
+        emptyFollowing: "Вы пока ни на кого не подписаны.",
+        inboxTitle: "Входящие",
+        inboxDesc: "Здесь появятся уведомления о новых подписках и реакциях.",
+        commentsTitle: "Комментарии",
+        commentPlaceholder: "Добавить комментарий...",
+        commentSend: "Отпр.",
+        uploadTitle: "Опубликовать видео",
+        uploadFileLabel: "Нажмите, чтобы выбрать видео (MP4/WebM)",
+        uploadAuthorLabel: "Автор",
+        uploadDescLabel: "Описание и хэштеги",
+        publishBtn: "Опубликовать",
+        editProfileTitle: "Редактирование профиля",
+        saveProfileBtn: "Сохранить изменения"
+      },
+      uk: {
+        following: "Слідкування",
+        followers: "Слідкувачі (взаємно)",
+        likes: "Уподобайки",
+        navHome: "Головна",
+        navFriends: "Друзі",
+        navInbox: "Вхідні",
+        navProfile: "Профіль",
+        modeFollowing: "Слідкування",
+        modeForYou: "Для тебе",
+        searchPlaceholder: "Пошук відео та людей...",
+        peopleFilterPlaceholder: "Знайти людей або авторів (@нік, ім'я)...",
+        close: "Закрити",
+        subscribe: "Підписатися",
+        subscribed: "Підписаний",
+        mutual: "Взаємно",
+        settings: "Налаштування",
+        resetPass: "🔑 Скинути пароль через Email",
+        signOut: "🚪 Вийти з акаунта",
+        editProfileBtn: "✏️ Нік / Статус / Аватар",
+        settingsBtn: "⚙️ Налаштування",
+        followingModalTitle: "Слідкування (на кого ви підписані)",
+        mutualModalTitle: "Слідкувачі (взаємні підписки)",
+        emptyMutual: "Поки немає взаємних підписок.",
+        emptyFollowing: "Ви поки ні на кого не підписані.",
+        inboxTitle: "Вхідні",
+        inboxDesc: "Тут з'являться сповіщення про нові підписки та реакції.",
+        commentsTitle: "Коментарі",
+        commentPlaceholder: "Додати коментар...",
+        commentSend: "Надісл.",
+        uploadTitle: "Опублікувати відео",
+        uploadFileLabel: "Натисніть, щоб обрати відео (MP4/WebM)",
+        uploadAuthorLabel: "Автор",
+        uploadDescLabel: "Опис та хештеги",
+        publishBtn: "Опублікувати",
+        editProfileTitle: "Редагування профілю",
+        saveProfileBtn: "Зберегти зміни"
+      }
+    };
+
+    function t(key) {
+      return (I18N[currentLang] && I18N[currentLang][key]) || I18N.ru[key] || key;
+    }
+
+    function applyLanguageTexts() {
+      document.documentElement.lang = currentLang;
+      const btnRu = document.getElementById('langBtnRu');
+      const btnUk = document.getElementById('langBtnUk');
+      if (btnRu) btnRu.classList.toggle('active', currentLang === 'ru');
+      if (btnUk) btnUk.classList.toggle('active', currentLang === 'uk');
+
+      const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      setText('lblFollowing', t('following'));
+      setText('lblFollowers', t('followers'));
+      setText('lblLikes', t('likes'));
+      setText('modeFollowingBtn', t('modeFollowing'));
+      setText('modeForYouBtn', t('modeForYou'));
+      setText('settingsTitle', t('settings'));
+      setText('resetPassBtn', t('resetPass'));
+      setText('signOutBtn', t('signOut'));
+      setText('inboxTitle', t('inboxTitle'));
+      setText('inboxDesc', t('inboxDesc'));
+      setText('commentsModalTitle', t('commentsTitle'));
+      setText('commentSendBtn', t('commentSend'));
+      setText('uploadModalTitle', t('uploadTitle'));
+      setText('fileLabel', t('uploadFileLabel'));
+      setText('uploadAuthorLabel', t('uploadAuthorLabel'));
+      setText('uploadDescLabel', t('uploadDescLabel'));
+      setText('publishBtn', t('publishBtn'));
+      setText('editProfileTitle', t('editProfileTitle'));
+      setText('saveProfileBtn', t('saveProfileBtn'));
+
+      const cInp = document.getElementById('commentText');
+      if (cInp) cInp.placeholder = t('commentPlaceholder');
+
+      const navLabels = document.querySelectorAll('.navbar .nav-btn span');
+      if (navLabels.length >= 4) {
+        navLabels[0].textContent = t('navHome');
+        navLabels[1].textContent = t('navFriends');
+        navLabels[2].textContent = t('navInbox');
+        navLabels[3].textContent = t('navProfile');
+      }
+
+      const pills = document.querySelectorAll('.profile-header .action-pills .pill');
+      if (pills.length >= 2) {
+        pills[0].textContent = t('editProfileBtn');
+        pills[1].textContent = t('settingsBtn');
+      }
+
+      document.querySelectorAll('.search-close-link').forEach(btn => {
+        btn.textContent = t('close');
+      });
+
+      const sInp = document.getElementById('searchInput');
+      if (sInp) sInp.placeholder = t('searchPlaceholder');
+
+      const pInp = document.getElementById('peopleFilterInput');
+      if (pInp) pInp.placeholder = t('peopleFilterPlaceholder');
+
+      updateSocialStats();
+      renderPeopleList();
+      renderSearchResults();
+    }
+
+    function setAppLanguage(lang) {
+      currentLang = (lang === 'uk') ? 'uk' : 'ru';
+      localStorage.setItem('tt_lang', currentLang);
+      applyLanguageTexts();
+      if (supabaseClient && currentUser) {
+        supabaseClient.from('profiles').upsert({
+          id: currentUser.id,
+          email: currentUser.email || '',
+          handle: document.getElementById('displayHandle').textContent || '@user',
+          display_name: document.getElementById('displayName').textContent || 'User',
+          lang: currentLang,
+          updated_at: new Date().toISOString()
+        }).catch(() => {});
+      }
+    }
+
+    function getMutualHandles() {
+      return [...followedHandles].filter(h => followsMeHandles.has(h));
+    }
+
+    function updateSocialStats() {
+      const fCountEl = document.getElementById('followingCount');
+      const mCountEl = document.getElementById('mutualCount');
+      if (fCountEl) fCountEl.textContent = String(followedHandles.size);
+      if (mCountEl) mCountEl.textContent = String(getMutualHandles().length);
+    }
+
+    function saveFollowedHandles() {
+      localStorage.setItem('tt_followed_handles', JSON.stringify([...followedHandles]));
+    }
+
+    async function loadRealSocialData() {
+      if (!supabaseClient) return;
+      try {
+        const { data: profilesData, error: profErr } = await supabaseClient
+          .from('profiles')
+          .select('id, email, handle, display_name, status_text, bio, avatar_text, avatar_url');
+
+        if (!profErr && Array.isArray(profilesData)) {
+          realProfilesCache = profilesData;
+        }
+
+        const { data: followsData, error: folErr } = await supabaseClient
+          .from('follows')
+          .select('follower_id, following_handle');
+
+        if (!folErr && Array.isArray(followsData)) {
+          followedHandles.clear();
+          followsMeHandles.clear();
+
+          const myId = currentUser ? currentUser.id : null;
+          const myHandle = (document.getElementById('displayHandle')?.textContent || '').trim().toLowerCase();
+          const myEmailPrefix = currentUser && currentUser.email ? ('@' + currentUser.email.split('@')[0].toLowerCase()) : '';
+
+          followsData.forEach(row => {
+            if (myId && row.follower_id === myId && row.following_handle) {
+              const rawTarget = String(row.following_handle).trim();
+              const matchedProf = realProfilesCache.find(p =>
+                String(p.handle || '').trim().toLowerCase() === rawTarget.toLowerCase() ||
+                (p.email && ('@' + p.email.split('@')[0].toLowerCase()) === rawTarget.toLowerCase())
+              );
+              const canonicalHandle = matchedProf && matchedProf.handle
+                ? matchedProf.handle
+                : (rawTarget.startsWith('@') ? rawTarget : '@' + rawTarget);
+              followedHandles.add(canonicalHandle);
+            }
+            if (myId && row.follower_id !== myId && row.following_handle) {
+              const targetNorm = String(row.following_handle).trim().toLowerCase();
+              const targetWithAt = targetNorm.startsWith('@') ? targetNorm : '@' + targetNorm;
+              const matchesMe =
+                (myHandle && (targetNorm === myHandle || targetWithAt === myHandle)) ||
+                (myEmailPrefix && (targetNorm === myEmailPrefix || targetWithAt === myEmailPrefix));
+
+              if (matchesMe) {
+                const senderProfile = realProfilesCache.find(p => p.id === row.follower_id);
+                if (senderProfile) {
+                  const senderHandle = senderProfile.handle || (senderProfile.email ? '@' + senderProfile.email.split('@')[0] : '@' + String(row.follower_id).slice(0, 6));
+                  followsMeHandles.add(senderHandle);
+                } else {
+                  followsMeHandles.add('@user_' + String(row.follower_id).slice(0, 6));
+                }
+              }
+            }
+          });
+
+          saveFollowedHandles();
+          updateSocialStats();
+        }
+
+        renderPeopleList();
+        renderSearchResults();
+        if (document.getElementById('view-friends')?.classList.contains('active')) {
+          renderFriendsFeed();
+        }
+      } catch (err) {
+        console.warn('Real social data load error:', err);
+      }
+    }
+
+    function getPeopleDirectory() {
+      const myId = currentUser ? currentUser.id : null;
+      const myHandle = (document.getElementById('displayHandle')?.textContent || '').trim().toLowerCase();
+      const myEmailPrefix = currentUser && currentUser.email ? ('@' + currentUser.email.split('@')[0].toLowerCase()) : '';
+      const map = new Map();
+
+      realProfilesCache.forEach(p => {
+        if (myId && p.id === myId) return;
+        const rawHandle = (p.handle || (p.email ? '@' + p.email.split('@')[0] : '')).trim();
+        if (!rawHandle) return;
+        const handle = rawHandle.startsWith('@') ? rawHandle : '@' + rawHandle;
+        if (myHandle && handle.toLowerCase() === myHandle) return;
+        if (myEmailPrefix && handle.toLowerCase() === myEmailPrefix) return;
+
+        const name = (p.display_name || handle.replace(/^@/, '')).trim() || 'Пользователь';
+        const initials = (p.avatar_text || name.slice(0, 2).toUpperCase() || 'US').slice(0, 4);
+
+        map.set(handle.toLowerCase(), {
+          id: p.id,
+          handle,
+          name,
+          role: (p.bio || p.status_text || 'Пользователь').trim(),
+          initials,
+          avatarUrl: p.avatar_url || ''
+        });
+      });
+
+      videos.forEach(v => {
+        const rawHandle = String(v.author || '').trim();
+        if (!rawHandle) return;
+        const handle = rawHandle.startsWith('@') ? rawHandle : '@' + rawHandle;
+        if (myHandle && handle.toLowerCase() === myHandle) return;
+        const key = handle.toLowerCase();
+        if (!map.has(key)) {
+          const clean = handle.replace(/^@/, '');
+          map.set(key, {
+            id: null,
+            handle,
+            name: clean || 'Автор',
+            role: 'Автор видео',
+            initials: (clean.slice(0, 2) || 'US').toUpperCase(),
+            avatarUrl: ''
+          });
+        }
+      });
+
+      return [...map.values()];
+    }
+
+    async function toggleFollowUser(handle) {
+      if (!handle) return;
+      const alreadyFollowing = followedHandles.has(handle);
+
+      if (alreadyFollowing) {
+        followedHandles.delete(handle);
+      } else {
+        followedHandles.add(handle);
+      }
+      saveFollowedHandles();
+      updateSocialStats();
+      renderPeopleList();
+      renderSearchResults();
+      if (feedMode === 'following') renderFeed();
+      if (document.getElementById('view-friends')?.classList.contains('active')) {
+        renderFriendsFeed();
+      }
+
+      if (supabaseClient && currentUser) {
+        try {
+          if (alreadyFollowing) {
+            await supabaseClient
+              .from('follows')
+              .delete()
+              .eq('follower_id', currentUser.id)
+              .eq('following_handle', handle);
+          } else {
+            const { error: fErr } = await supabaseClient
+              .from('follows')
+              .upsert({
+                follower_id: currentUser.id,
+                following_handle: handle
+              }, { onConflict: 'follower_id,following_handle' });
+            if (fErr) {
+              await supabaseClient
+                .from('follows')
+                .insert({
+                  follower_id: currentUser.id,
+                  following_handle: handle
+                });
+            }
+          }
+          await loadRealSocialData();
+        } catch (err) {
+          console.warn('Follow sync error:', err);
+        }
+      }
+    }
+
+    function openSocialListModal(kind) {
+      const titleEl = document.getElementById('socialModalTitle');
+      const listEl = document.getElementById('socialModalList');
+      if (!titleEl || !listEl) return;
+
+      const allPeople = getPeopleDirectory();
+      const targetSet = (kind === 'mutual') ? new Set(getMutualHandles()) : followedHandles;
+      titleEl.textContent = (kind === 'mutual') ? t('mutualModalTitle') : t('followingModalTitle');
+
+      const items = allPeople.filter(p => targetSet.has(p.handle));
+      if (items.length === 0) {
+        listEl.innerHTML = `<div style="text-align:center; color:#888; padding:24px 12px; font-size:13px;">${escapeHtml(kind === 'mutual' ? t('emptyMutual') : t('emptyFollowing'))}</div>`;
+      } else {
+        listEl.innerHTML = items.map(p => {
+          const isSub = followedHandles.has(p.handle);
+          const isMutual = followedHandles.has(p.handle) && followsMeHandles.has(p.handle);
+          const avaHtml = (p.avatarUrl && /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(p.avatarUrl))
+            ? `<img src="${escapeAttr(p.avatarUrl)}" style="width:100%;height:100%;object-fit:cover;">`
+            : escapeHtml(p.initials);
+          return `
+            <div class="person-card">
+              <div class="person-main" style="cursor:pointer;" onclick="closeModal('socialModal'); openFriendProfile('${escapeJsSingle(p.handle)}');">
+                <div class="person-ava">${avaHtml}</div>
+                <div style="min-width:0;">
+                  <div class="person-name">${escapeHtml(p.name)}${isMutual ? `<span class="mutual-tag">${escapeHtml(t('mutual'))}</span>` : ''}</div>
+                  <div class="person-handle">${escapeHtml(p.handle)}</div>
+                  <div class="person-sub">${escapeHtml(p.role)}</div>
+                </div>
+              </div>
+              <button type="button" class="follow-btn ${isSub ? 'following' : ''}" onclick="toggleFollowUser('${escapeJsSingle(p.handle)}'); openSocialListModal('${escapeJsSingle(kind)}');">
+                ${escapeHtml(isSub ? t('subscribed') : t('subscribe'))}
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('socialModal').classList.add('open');
+    }
+
+    function renderPeopleList() {
+      const container = document.getElementById("peopleList");
+      if (!container) return;
+      const filterEl = document.getElementById("peopleFilterInput");
+      const q = (filterEl ? filterEl.value : "").trim().toLowerCase();
+
+      const mutualSet = new Set(getMutualHandles());
+      const allPeople = getPeopleDirectory().filter(p =>
+        !q ||
+        p.name.toLowerCase().includes(q) ||
+        p.handle.toLowerCase().includes(q) ||
+        p.role.toLowerCase().includes(q)
+      );
+
+      const friendsOnly = allPeople.filter(p => mutualSet.has(p.handle));
+      const others = allPeople.filter(p => !mutualSet.has(p.handle));
+
+      const renderCard = (p) => {
+        const isSub = followedHandles.has(p.handle);
+        const isMutual = followedHandles.has(p.handle) && followsMeHandles.has(p.handle);
+        const avaHtml = (p.avatarUrl && /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(p.avatarUrl))
+          ? `<img src="${escapeAttr(p.avatarUrl)}" style="width:100%;height:100%;object-fit:cover;">`
+          : escapeHtml(p.initials);
+        return `
+          <div class="person-card">
+            <div class="person-main" style="cursor:pointer;" onclick="openFriendProfile('${escapeJsSingle(p.handle)}')">
+              <div class="person-ava">${avaHtml}</div>
+              <div style="min-width:0;">
+                <div class="person-name">${escapeHtml(p.name)}${isMutual ? `<span class="mutual-tag">${escapeHtml(t('mutual'))}</span>` : ''}</div>
+                <div class="person-handle">${escapeHtml(p.handle)}</div>
+                <div class="person-sub">${escapeHtml(p.role)}</div>
+              </div>
+            </div>
+            <button type="button" class="follow-btn ${isSub ? 'following' : ''}" onclick="toggleFollowUser('${escapeJsSingle(p.handle)}')">
+              ${escapeHtml(isSub ? t('subscribed') : t('subscribe'))}
+            </button>
+          </div>
+        `;
+      };
+
+      const friendsHtml = friendsOnly.length > 0
+        ? friendsOnly.map(renderCard).join("")
+        : `<div style="text-align:center; color:#888; padding:18px 12px; font-size:13px;">${currentLang === 'uk' ? 'У списку друзів поки немає взаємних друзів.' : 'В списке друзей пока нет взаимных друзей.'}</div>`;
+
+      const othersHtml = others.length > 0
+        ? `<div style="font-size:12px; font-weight:700; color:#8c8c9e; margin:12px 2px 4px;">${currentLang === 'uk' ? 'Користувачі з бази' : 'Пользователи из базы'}</div>` + others.map(renderCard).join("")
+        : `<div style="text-align:center; color:#888; padding:18px 12px; font-size:13px;">${currentLang === 'uk' ? 'Інших користувачів поки немає.' : 'Других пользователей пока нет.'}</div>`;
+
+      container.innerHTML = `
+        <div style="font-size:12px; font-weight:700; color:#25f4ee; margin:2px 2px 4px;">${currentLang === 'uk' ? 'Друзі (взаємні)' : 'Друзья (взаимные)'}</div>
+        ${friendsHtml}
+        ${othersHtml}
+      `;
+    }
+
+    let currentOpenedFriendHandle = null;
+
+    function openFriendProfile(handle) {
+      if (!handle) return;
+      currentOpenedFriendHandle = handle;
+      const person = getPeopleDirectory().find(p => p.handle.toLowerCase() === handle.toLowerCase()) || {
+        handle,
+        name: handle.replace(/^@/, ""),
+        role: "Пользователь",
+        initials: handle.replace(/^@/, "").slice(0, 2).toUpperCase() || "US",
+        avatarUrl: ""
+      };
+
+      const userVideos = videos.filter(v => String(v.author || '').toLowerCase() === person.handle.toLowerCase());
+      const userLikes = userVideos.reduce((sum, v) => sum + (Number(v.likes) || 0), 0);
+      const isSub = followedHandles.has(person.handle);
+
+      document.getElementById('fpName').textContent = person.name;
+      document.getElementById('fpHandle').textContent = person.handle;
+      const fpAva = document.getElementById('fpAvatar');
+      if (person.avatarUrl && /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(person.avatarUrl)) {
+        fpAva.innerHTML = `<img src="${escapeAttr(person.avatarUrl)}" style="width:100%;height:100%;object-fit:cover;">`;
+      } else {
+        fpAva.textContent = person.initials;
+      }
+      document.getElementById('fpFollowingNum').textContent = isSub ? '1' : '0';
+      document.getElementById('fpMutualNum').textContent = followsMeHandles.has(person.handle) ? '1' : '0';
+      document.getElementById('fpLikesNum').textContent = String(userLikes);
+      document.getElementById('fpBio').textContent = person.role;
+      document.getElementById('fpLblFollowing').textContent = t('following');
+      document.getElementById('fpLblFollowers').textContent = t('followers');
+      document.getElementById('fpLblLikes').textContent = t('likes');
+      document.getElementById('fpGridTitle').textContent = (currentLang === 'uk' ? 'Відео ' : 'Видео ') + person.name;
+
+      const subBtn = document.getElementById('fpSubBtn');
+      subBtn.textContent = isSub ? t('subscribed') : t('subscribe');
+      subBtn.classList.toggle('following', isSub);
+
+      const gridEl = document.getElementById('fpVideoGrid');
+      if (userVideos.length === 0) {
+        gridEl.innerHTML = `<div class="empty-grid">${currentLang === 'uk' ? 'У користувача ще немає відео' : 'У пользователя пока нет видео'}</div>`;
+      } else {
+        gridEl.innerHTML = userVideos.map(v => `
+          <div class="grid-item" onclick="closeFriendProfile(); openVideoFromProfile('${escapeJsSingle(v.id)}')">
+            ${v.videoUrl
+              ? `<video src="${escapeAttr(buildFastVideoSrc(v.videoUrl))}" muted playsinline preload="metadata" onloadeddata="try{if(this.currentTime<0.05)this.currentTime=0.1;}catch(e){}"></video>`
+              : `<div class="grid-thumb" style="background: linear-gradient(135deg, ${escapeAttr(v.colors[0])}, ${escapeAttr(v.colors[1])}, ${escapeAttr(v.colors[2])}); display:flex; align-items:center; justify-content:center; padding:8px; text-align:center; font-size:11px; color:#fff; font-weight:600;">${escapeHtml(String(v.desc || '').slice(0, 35))}</div>`
+            }
+            <div class="views-badge">▷ ${Number(v.views || v.likes) || 0}</div>
+          </div>
+        `).join("");
+      }
+
+      document.getElementById('friendProfileModal').classList.add('open');
+    }
+
+    function closeFriendProfile() {
+      const el = document.getElementById('friendProfileModal');
+      if (el) el.classList.remove('open');
+    }
+
+    function toggleFollowFromFriendProfile() {
+      if (!currentOpenedFriendHandle) return;
+      toggleFollowUser(currentOpenedFriendHandle);
+      openFriendProfile(currentOpenedFriendHandle);
+    }
+
+    function openSearchModal() {
+      const modal = document.getElementById("searchModal");
+      if (!modal) return;
+      loadRealSocialData();
+      modal.classList.add("open");
+      renderSearchResults();
+      setTimeout(() => {
+        const inp = document.getElementById("searchInput");
+        if (inp) inp.focus();
+      }, 60);
+    }
+
+    function closeSearchModal() {
+      const modal = document.getElementById("searchModal");
+      if (modal) modal.classList.remove("open");
+    }
+
+    function renderSearchResults() {
+      const listEl = document.getElementById('searchResultsList');
+      const inp = document.getElementById('searchInput');
+      if (!listEl || !inp) return;
+
+      const q = inp.value.trim().toLowerCase();
+      const matchedPeople = getPeopleDirectory().filter(p =>
+        !q ||
+        p.name.toLowerCase().includes(q) ||
+        p.handle.toLowerCase().includes(q) ||
+        p.role.toLowerCase().includes(q)
+      );
+
+      const matchedVideos = q
+        ? videos.filter(v =>
+            String(v.author || '').toLowerCase().includes(q) ||
+            String(v.desc || '').toLowerCase().includes(q)
+          )
+        : videos;
+
+      if (matchedPeople.length === 0 && matchedVideos.length === 0) {
+        listEl.innerHTML = `<div style="text-align:center; color:#888; padding:32px 12px; font-size:13px;">Ничего не найдено</div>`;
+        return;
+      }
+
+      const peopleHtml = matchedPeople.map(p => {
+        const isSub = followedHandles.has(p.handle);
+        const avaHtml = (p.avatarUrl && /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(p.avatarUrl))
+          ? `<img src="${escapeAttr(p.avatarUrl)}" style="width:100%;height:100%;object-fit:cover;">`
+          : escapeHtml(p.initials);
+        return `
+          <div class="person-card">
+            <div class="person-main" style="cursor:pointer;" onclick="closeSearchModal(); openFriendProfile('${escapeJsSingle(p.handle)}');">
+              <div class="person-ava">${avaHtml}</div>
+              <div>
+                <div class="person-name">${escapeHtml(p.name)}</div>
+                <div class="person-handle">${escapeHtml(p.handle)}</div>
+              </div>
+            </div>
+            <button type="button" class="follow-btn ${isSub ? 'following' : ''}" onclick="toggleFollowUser('${escapeJsSingle(p.handle)}')">
+              ${escapeHtml(isSub ? t('subscribed') : t('subscribe'))}
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      const videosHtml = matchedVideos.map(v => `
+        <div class="search-card" onclick="closeSearchModal(); openVideoFromProfile('${escapeJsSingle(v.id)}')">
+          <div>
+            <div class="search-card-author">${escapeHtml(v.author)}</div>
+            <div class="search-card-desc">${escapeHtml(v.desc)}</div>
+            <div class="search-card-meta">♥ ${Number(v.likes) || 0} · 💬 ${(v.comments || []).length} · ▷ ${Number(v.views || v.likes) || 0}</div>
+          </div>
+          <div style="font-size:18px; color:#aaa;">›</div>
+        </div>
+      `).join('');
+
+      listEl.innerHTML = `
+        <div style="font-size:12px; font-weight:700; color:#9c9cb0; margin:2px 2px 4px;">${currentLang === 'uk' ? 'Люди' : 'Люди'}</div>
+        ${peopleHtml || '<div style="color:#777; font-size:12px; padding:6px;">Пользователи не найдены</div>'}
+        <div style="font-size:12px; font-weight:700; color:#9c9cb0; margin:10px 2px 4px;">${currentLang === 'uk' ? 'Відео' : 'Видео'}</div>
+        ${videosHtml || '<div style="color:#777; font-size:12px; padding:6px;">Видео не найдены</div>'}
+      `;
+    }
+
+    function playActiveHomeVideo() {
+      const feed = document.getElementById("feed");
+      const homeView = document.getElementById("view-home");
+      if (!feed || !homeView || !homeView.classList.contains("active")) return;
+      const posts = [...feed.querySelectorAll(".post")];
+      if (!posts.length) return;
+
+      const feedRect = feed.getBoundingClientRect();
+      let activePost = posts[0];
+      let bestOverlap = -1;
+
+      posts.forEach(p => {
+        const r = p.getBoundingClientRect();
+        const overlap = Math.max(0, Math.min(r.bottom, feedRect.bottom) - Math.max(r.top, feedRect.top));
+        if (overlap > bestOverlap) {
+          bestOverlap = overlap;
+          activePost = p;
+        }
+      });
+
+      posts.forEach(p => {
+        const v = p.querySelector("video");
+        if (!v) return;
+        if (p === activePost) {
+          v.preload = "auto";
+          v.muted = isMuted;
+          if (v.readyState === 0) {
+            try { v.load(); } catch (e) {}
+          }
+          const pr = v.play();
+          if (pr && typeof pr.then === "function") {
+            pr.then(() => {
+              p.classList.remove("is-loading");
+            }).catch(() => {
+              isMuted = true;
+              v.muted = true;
+              const sBtn = document.getElementById("globalSoundBtn");
+              if (sBtn) sBtn.textContent = "🔇";
+              v.play().then(() => p.classList.remove("is-loading")).catch(() => {});
+            });
+          }
+        } else {
+          v.pause();
+        }
+      });
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+
+      document.getElementById(`view-${tab}`).classList.add("active");
+      const activeBtn = document.querySelector(`.nav-btn[data-tab="${tab}"]`);
+      if (activeBtn) activeBtn.classList.add("active");
+
+      const navbar = document.getElementById("navbar");
+      if (tab === "profile") {
+        navbar.classList.add("light");
+        applyBannerVisual();
+        renderProfileGrid();
+        loadRealSocialData();
+        document.querySelectorAll("video").forEach(v => v.pause());
+      } else {
+        navbar.classList.remove("light");
+      }
+      if (tab === "home") {
+        setTimeout(() => playActiveHomeVideo(), 60);
+      }
+      if (tab === "friends") {
+        loadRealSocialData();
+        renderFriendsFeed();
+        renderPeopleList();
+      }
+    }
+
+    async function toggleLike(id) {
+      const targetId = String(id);
+      const item = videos.find(v => String(v.id) === targetId);
+      if (!item) return;
+      item.liked = !item.liked;
+      item.likes = Math.max(0, (Number(item.likes) || 0) + (item.liked ? 1 : -1));
+      if (item.liked && item.likes < 1) item.likes = 1;
+
+      if (item.liked) {
+        savedLikedIds.add(targetId);
+        if (item.videoUrl) savedLikedUrls.add(String(item.videoUrl).trim());
+      } else {
+        savedLikedIds.delete(targetId);
+        if (item.videoUrl) savedLikedUrls.delete(String(item.videoUrl).trim());
+      }
+      saveLikedIds();
+      saveLikedUrls();
+      saveLocalLikeCount(targetId, item.likes, item.videoUrl);
+      if (!item.isRemote) {
+        saveLocalVideoItem(item);
+      }
+
+      document.querySelectorAll('.post, .friends-post').forEach(postEl => {
+        if (String(postEl.dataset.id || postEl.dataset.fid || '') === targetId) {
+          const iconEl = postEl.querySelector('.sidebar .action .icon');
+          const countEl = postEl.querySelectorAll('.sidebar .action span')[0];
+          if (iconEl) iconEl.classList.toggle('liked', item.liked);
+          if (countEl) countEl.textContent = String(item.likes);
+        }
+      });
+      renderProfileGrid();
+
+      const isNumericDbId = typeof item.id === 'number' || /^\d+$/.test(String(item.id));
+      if (supabaseClient && item.isRemote && isNumericDbId) {
+        try {
+          const { error: updErr } = await supabaseClient.from('videos').update({ likes: item.likes }).eq('id', Number(item.id));
+          if (updErr) lastLikeSyncError = updErr.message || 'RLS на videos.update';
+          else lastLikeSyncError = '';
+          if (currentUser) {
+            if (item.liked) {
+              const { error: likeInsErr } = await supabaseClient.from('video_likes').upsert({ user_id: currentUser.id, video_id: String(item.id) });
+              if (likeInsErr) {
+                await supabaseClient.from('video_likes').upsert({ user_id: currentUser.id, video_id: Number(item.id) });
+              }
+            } else {
+              await supabaseClient.from('video_likes').delete().eq('user_id', currentUser.id).eq('video_id', String(item.id));
+              await supabaseClient.from('video_likes').delete().eq('user_id', currentUser.id).eq('video_id', Number(item.id));
+            }
+          }
+        } catch (err) {
+          lastLikeSyncError = err && err.message ? err.message : 'Сбой сохранения лайка';
+          console.warn("Like sync error:", err);
+        }
+      }
+    }
+
+    let pendingDeleteId = null;
+    async function deleteVideo(id) {
+      const targetId = String(id);
+      const item = videos.find(v => String(v.id) === targetId);
+      if (!item) return;
+
+      if (pendingDeleteId !== targetId) {
+        pendingDeleteId = targetId;
+        showToast(currentLang === 'uk' ? 'Натисніть 🗑 ще раз для видалення' : 'Нажмите 🗑 ещё раз для удаления');
+        setTimeout(() => {
+          if (pendingDeleteId === targetId) pendingDeleteId = null;
+        }, 3500);
+        return;
+      }
+      pendingDeleteId = null;
+
+      videos = videos.filter(v => String(v.id) !== targetId);
+
+      try {
+        const savedLocal = loadLocalSavedVideos().filter(v => String(v.id) !== targetId);
+        localStorage.setItem(LOCAL_VIDEOS_KEY, JSON.stringify(savedLocal));
+        savedLikedIds.delete(targetId);
+        if (item.videoUrl) savedLikedUrls.delete(String(item.videoUrl).trim());
+        saveLikedIds();
+        saveLikedUrls();
+        const countsMap = loadLocalLikeCounts();
+        delete countsMap[targetId];
+        if (item.videoUrl) delete countsMap[String(item.videoUrl).trim()];
+        localStorage.setItem(LOCAL_LIKE_COUNTS_KEY, JSON.stringify(countsMap));
+      } catch (e) {}
+
+      if (supabaseClient) {
+        try {
+          const isNumericDbId = typeof item.id === 'number' || /^\d+$/.test(String(item.id));
+          if (item.isRemote && isNumericDbId) {
+            await supabaseClient.from('videos').delete().eq('id', Number(item.id));
+          }
+          let filePath = item.storagePath || '';
+          if (!filePath && item.videoUrl && item.videoUrl.includes('/storage/v1/object/public/videos/')) {
+            const parts = item.videoUrl.split('/storage/v1/object/public/videos/');
+            if (parts[1]) {
+              filePath = decodeURIComponent(parts[1].split('?')[0]);
+            }
+          }
+          if (filePath) {
+            await supabaseClient.storage.from('videos').remove([filePath]);
+          }
+        } catch (err) {
+          console.warn('Delete remote warning:', err);
+        }
+      }
+
+      showToast(currentLang === 'uk' ? 'Відео видалено' : 'Видео удалено');
+      renderFeed();
+      renderProfileGrid();
+      renderSearchResults();
+      if (document.getElementById('view-friends')?.classList.contains('active')) {
+        renderFriendsFeed();
+      }
+    }
+
+    function spawnHeart(container, x, y) {
+      const heart = document.createElement("div");
+      heart.className = "heart-anim";
+      heart.textContent = "♥";
+      heart.style.left = `${x - 42}px`;
+      heart.style.top = `${y - 42}px`;
+      container.appendChild(heart);
+      setTimeout(() => heart.remove(), 700);
+    }
+
+    async function openComments(id) {
+      activePostId = id;
+      const item = videos.find(v => String(v.id) === String(id));
+      const list = document.getElementById("commentsList");
+      document.getElementById("commentsModal").classList.add("open");
+
+      if (supabaseClient && item && item.isRemote) {
+        list.innerHTML = "<div style='color:#777'>Загрузка комментариев...</div>";
+        try {
+          const { data, error } = await supabaseClient
+            .from('comments')
+            .select('*')
+            .eq('video_id', item.id)
+            .order('created_at', { ascending: true });
+
+          if (!error && data) {
+            item.comments = data.map(c => ({ author: c.author || '@user', text: c.text }));
+            const countEl = document.getElementById(`comm-count-${id}`);
+            if (countEl) countEl.textContent = item.comments.length;
+          }
+        } catch (e) {}
+      }
+
+      renderCommentsList(item);
+    }
+
+    function renderCommentsList(item) {
+      const list = document.getElementById("commentsList");
+      if (!item || !item.comments.length) {
+        list.innerHTML = `<div style='color:#777'>${currentLang === 'uk' ? 'Поки немає коментарів. Будьте першим!' : 'Пока нет комментариев. Будьте первым!'}</div>`;
+        return;
+      }
+      list.innerHTML = item.comments.map(c => {
+        const author = typeof c === 'string' ? '@user' : c.author;
+        const text = typeof c === 'string' ? c : c.text;
+        return `<div class="comment-item"><div class="comment-meta"><b>${escapeHtml(author)}</b></div><div>${escapeHtml(text)}</div></div>`;
+      }).join("");
+      list.scrollTop = list.scrollHeight;
+    }
+
+    async function addComment() {
+      const input = document.getElementById("commentText");
+      const text = input.value.trim();
+      if (!text || !activePostId) return;
+      const item = videos.find(v => String(v.id) === String(activePostId));
+      if (!item) return;
+
+      const author = document.getElementById("displayHandle").textContent || "@user";
+      item.comments.push({ author, text });
+      input.value = "";
+      const countEl = document.getElementById(`comm-count-${activePostId}`);
+      if (countEl) countEl.textContent = item.comments.length;
+      renderCommentsList(item);
+
+      if (supabaseClient && item.isRemote) {
+        try {
+          await supabaseClient.from('comments').insert([
+            { video_id: item.id, user_id: currentUser ? currentUser.id : null, author, text }
+          ]);
+        } catch (err) {
+          console.warn("Comment save error:", err);
+        }
+      }
+    }
+
+    function sharePost(id) {
+      const url = `${window.location.origin}${window.location.pathname}#video-${encodeURIComponent(String(id))}`;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(url).catch(() => {});
+      }
+      showToast(currentLang === 'uk' ? 'Посилання скопійовано' : 'Ссылка скопирована');
+    }
+
+    function openUpload() {
+      document.getElementById("uploadStatus").textContent = "";
+      document.getElementById("uploadModal").classList.add("open");
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove("open");
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        ["commentsModal", "editProfileModal", "settingsModal", "socialModal", "uploadModal"].forEach(closeModal);
+        closeSearchModal();
+        closeFriendsDirectoryModal();
+        closeFriendProfile();
+        closeProfileVideoModal();
+      }
+    });
+
+    function handleFileSelect(input) {
+      if (input.files && input.files[0]) {
+        document.getElementById("fileLabel").textContent = (currentLang === 'uk' ? "Обрано: " : "Выбрано: ") + input.files[0].name;
+      }
+    }
+
+    async function publishVideo() {
+      const fileInput = document.getElementById("videoFile");
+      const defaultAuthor = document.getElementById("displayHandle").textContent || "@user";
+      const author = document.getElementById("uploadAuthor").value.trim() || defaultAuthor;
+      const desc = document.getElementById("uploadDesc").value.trim() || "Новое видео 🔥 #fyp";
+      const statusEl = document.getElementById("uploadStatus");
+      const btn = document.getElementById("publishBtn");
+
+      if (!fileInput.files || !fileInput.files[0]) {
+        statusEl.style.color = "#fe2c55";
+        statusEl.textContent = "Пожалуйста, выберите видеофайл!";
+        return;
+      }
+
+      const file = fileInput.files[0];
+      const lowerName = (file.name || '').toLowerCase();
+      const isMov = lowerName.endsWith('.mov') || lowerName.endsWith('.m4v') || (file.type || '').includes('quicktime');
+      if (isMov) {
+        statusEl.style.color = "#fe2c55";
+        statusEl.textContent = "Формат .mov не поддерживается — выберите MP4 (H.264) или WebM.";
+        btn.disabled = false;
+        return;
+      }
+      if (file.type && !/^(video\/(mp4|webm|ogg))$/.test(file.type)) {
+        statusEl.style.color = "#ff9a44";
+        statusEl.textContent = "Внимание: формат " + file.type + " может не играть в браузере. Лучше MP4 (H.264).";
+      }
+      btn.disabled = true;
+      statusEl.style.color = "#25f4ee";
+      statusEl.textContent = "Загрузка видео...";
+
+      let finalVideoUrl = URL.createObjectURL(file);
+      let uploadedStoragePath = '';
+      let insertedId = Date.now();
+      let isRemote = false;
+
+      if (supabaseClient) {
+        try {
+          const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+          const fileName = `${Date.now()}_${safeName}`;
+          const { error: uploadError } = await supabaseClient.storage
+            .from('videos')
+            .upload(fileName, file, { cacheControl: '3600', upsert: false });
+
+          if (!uploadError) {
+            uploadedStoragePath = fileName;
+            const { data: pubUrl } = supabaseClient.storage.from('videos').getPublicUrl(fileName);
+            if (pubUrl && pubUrl.publicUrl) {
+              finalVideoUrl = pubUrl.publicUrl;
+              let { data: insertedRows, error: dbErr } = await supabaseClient
+                .from('videos')
+                .insert([{
+                  user_id: currentUser ? currentUser.id : null,
+                  author,
+                  description: desc,
+                  video_url: finalVideoUrl,
+                  storage_path: uploadedStoragePath,
+                  likes: 0,
+                  views: 1
+                }])
+                .select();
+
+              if (dbErr) {
+                const retryRes = await supabaseClient
+                  .from('videos')
+                  .insert([{
+                    user_id: currentUser ? currentUser.id : null,
+                    author,
+                    description: desc,
+                    video_url: finalVideoUrl,
+                    likes: 0,
+                    views: 1
+                  }])
+                  .select();
+                if (!retryRes.error) {
+                  insertedRows = retryRes.data;
+                  dbErr = null;
+                }
+              }
+
+              if (!dbErr && insertedRows && insertedRows[0]) {
+                insertedId = insertedRows[0].id;
+                isRemote = true;
+                statusEl.style.color = "#25f4ee";
+                statusEl.textContent = "Успешно сохранено в Supabase!";
+              } else {
+                statusEl.style.color = "#ff9a44";
+                statusEl.textContent = "Файл загружен в Storage, но запись в БД не создана: " + (dbErr ? dbErr.message : "проверьте SQL в Настройках");
+              }
+            }
+          } else {
+            const errMsg = uploadError.message || "доступ запрещён";
+            statusEl.style.color = "#fe2c55";
+            statusEl.textContent = "Storage: " + errMsg + ". Видео показано временно (blob:).";
+          }
+        } catch (err) {
+          console.warn("Supabase upload fallback:", err);
+          statusEl.style.color = "#fe2c55";
+          statusEl.textContent = "Сбой загрузки: " + (err && err.message ? err.message : "ошибка сети");
+        }
+      }
+
+      savedLikedIds.delete(String(insertedId));
+      saveLikedIds();
+
+      const newPost = {
+        id: insertedId,
+        author,
+        desc,
+        videoUrl: finalVideoUrl,
+        storagePath: uploadedStoragePath,
+        colors: ["#000", "#fe2c55", "#25f4ee"],
+        likes: 0,
+        views: 1,
+        pinned: false,
+        liked: false,
+        isRemote,
+        isUserUploaded: true,
+        isBlob: !String(finalVideoUrl).startsWith('http'),
+        userId: currentUser ? currentUser.id : null,
+        comments: []
+      };
+
+      if (finalVideoUrl.startsWith('http')) {
+        saveLocalVideoItem(newPost);
+      }
+
+      videos = [newPost, ...videos.filter(v => String(v.id) !== String(newPost.id))];
+      feedMode = 'foryou';
+      const forYouBtn = document.getElementById('modeForYouBtn');
+      const followingBtn = document.getElementById('modeFollowingBtn');
+      if (forYouBtn) forYouBtn.classList.add('active');
+      if (followingBtn) followingBtn.classList.remove('active');
+
+      renderFeed();
+      renderProfileGrid();
+      renderSearchResults();
+
+      setTimeout(() => {
+        btn.disabled = false;
+        fileInput.value = "";
+        document.getElementById("fileLabel").textContent = t('uploadFileLabel');
+        document.getElementById("uploadDesc").value = "";
+        closeModal("uploadModal");
+        switchTab("home");
+      }, 700);
+    }
+
+    async function syncUserDatabaseState() {
+      if (!supabaseClient || !currentUser) return;
+
+      try {
+        let profile = null;
+        try {
+          const profRes = await supabaseClient
+            .from('profiles')
+            .select('*')
+            .eq('id', currentUser.id)
+            .maybeSingle();
+          if (!profRes.error) profile = profRes.data;
+        } catch (e) {}
+
+        if (profile) {
+          localStorage.setItem('tt_custom_handle', profile.handle || ('@' + (currentUser.email || 'user').split('@')[0]));
+          localStorage.setItem('tt_custom_name', profile.display_name || (currentUser.email || 'User').split('@')[0]);
+          localStorage.setItem('tt_custom_status', profile.status_text || 'Що в тебе на думці...');
+          if (profile.bio) {
+            localStorage.setItem('tt_profile_bio', profile.bio);
+            document.getElementById('profileBio').textContent = profile.bio;
+          }
+          if (profile.avatar_text) localStorage.setItem('tt_custom_avatar_text', profile.avatar_text);
+          if (profile.avatar_url) {
+            pendingAvatarDataUrl = profile.avatar_url;
+            localStorage.setItem('tt_avatar_img', profile.avatar_url);
+          }
+          if (profile.banner_url) {
+            pendingBannerDataUrl = profile.banner_url;
+            localStorage.setItem('tt_banner_img', profile.banner_url);
+            applyBannerVisual();
+          }
+          if (profile.lang === 'ru' || profile.lang === 'uk') {
+            currentLang = profile.lang;
+            localStorage.setItem('tt_lang', currentLang);
+            applyLanguageTexts();
+          }
+          applyUserProfile(currentUser);
+        } else {
+          await supabaseClient.from('profiles').upsert({
+            id: currentUser.id,
+            email: currentUser.email || '',
+            handle: document.getElementById('displayHandle').textContent || '@user',
+            display_name: document.getElementById('displayName').textContent || 'User',
+            status_text: document.getElementById('statusBubble').textContent || 'Що в тебе на думці...',
+            bio: document.getElementById('profileBio').textContent || 'Целуй эКраН поКа oN-Line ✓',
+            avatar_text: localStorage.getItem('tt_custom_avatar_text') || 'US',
+            lang: currentLang
+          });
+        }
+
+        const { data: likeRows, error: likeErr } = await supabaseClient
+          .from('video_likes')
+          .select('video_id')
+          .eq('user_id', currentUser.id);
+
+        if (!likeErr && Array.isArray(likeRows) && likeRows.length > 0) {
+          likeRows.forEach(r => savedLikedIds.add(String(r.video_id)));
+          saveLikedIds();
+          videos.forEach(v => {
+            if (savedLikedIds.has(String(v.id))) {
+              v.liked = true;
+              if ((Number(v.likes) || 0) < 1) v.likes = 1;
+            }
+          });
+          renderProfileGrid();
+        }
+      } catch (err) {
+        console.warn('Database sync notice:', err);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      ['authEmail', 'authPassword', 'authHandle'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener('keydown', (ev) => {
+            if (ev.key === 'Enter') {
+              ev.preventDefault();
+              submitAuth();
+            }
+          });
+        }
+      });
+    });
+    initAuthGuard();
+  </script>
+</body>
+</html>
