@@ -32,30 +32,29 @@
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: opacity 0.4s ease, visibility 0.4s ease;
+    transition: opacity 0.35s ease, visibility 0.35s ease;
   }
   .splash-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
   .holo-logo {
-    position: relative;
-    font-size: 72px;
+    font-size: 74px;
     font-weight: 900;
     color: #fff;
     text-shadow: -3px 0 #25f4ee, 3px 0 #fe2c55;
-    animation: holoPulse 1.5s infinite alternate;
+    animation: holoPulse 1.4s infinite alternate;
   }
   @keyframes holoPulse {
     0% { transform: scale(0.95); text-shadow: -4px 0 #25f4ee, 4px 0 #fe2c55; }
-    100% { transform: scale(1.05); text-shadow: 4px 0 #25f4ee, -4px 0 #fe2c55; }
+    100% { transform: scale(1.06); text-shadow: 4px 0 #25f4ee, -4px 0 #fe2c55; }
   }
   .splash-title { font-size: 24px; font-weight: 800; margin-top: 12px; letter-spacing: 1px; }
   .splash-hint { margin-top: 24px; font-size: 14px; color: #aaa; animation: blink 1.4s infinite; }
   @keyframes blink { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
 
-  /* Вкладки экранов */
-  .screen { flex: 1; width: 100%; overflow: hidden; display: none; flex-direction: column; }
+  /* Экраны */
+  .screen { flex: 1; width: 100%; overflow: hidden; display: none; flex-direction: column; position: relative; }
   .screen.active { display: flex; }
 
-  /* Лента видео */
+  /* Лента */
   .feed {
     flex: 1;
     width: 100%;
@@ -91,7 +90,7 @@
     position: absolute;
     top: 16px;
     right: 16px;
-    background: rgba(0,0,0,0.55);
+    background: rgba(0,0,0,0.6);
     backdrop-filter: blur(6px);
     border: 1px solid rgba(255,255,255,0.2);
     color: #fff;
@@ -108,7 +107,7 @@
     left: 14px;
     right: 78px;
     z-index: 10;
-    text-shadow: 0 1px 4px rgba(0,0,0,0.9);
+    text-shadow: 0 1px 4px rgba(0,0,0,0.95);
   }
   .author { font-weight: 700; font-size: 16px; margin-bottom: 6px; cursor: pointer; }
   .caption { font-size: 14px; line-height: 1.35; word-break: break-word; }
@@ -178,14 +177,13 @@
     background: #000;
     z-index: 10;
   }
-  .profile-topbar-title { font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 4px; }
+  .profile-topbar-title { font-weight: 700; font-size: 16px; }
   .top-icon-btn { background: none; border: none; color: #fff; font-size: 20px; cursor: pointer; padding: 4px; }
 
   .profile-header { display: flex; flex-direction: column; align-items: center; padding: 20px 16px 14px; }
-  .profile-avatar-wrap { position: relative; width: 92px; height: 92px; margin-bottom: 10px; }
   .profile-avatar {
-    width: 100%;
-    height: 100%;
+    width: 92px;
+    height: 92px;
     border-radius: 50%;
     background: linear-gradient(135deg, #25f4ee, #fe2c55);
     display: flex;
@@ -193,10 +191,9 @@
     justify-content: center;
     font-size: 38px;
     font-weight: bold;
-    overflow: hidden;
+    margin-bottom: 10px;
     border: 2px solid #222;
   }
-  .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
   .profile-username { font-size: 15px; font-weight: 600; color: #eee; margin-bottom: 4px; }
   .profile-email { font-size: 12px; color: #888; margin-bottom: 14px; }
 
@@ -210,13 +207,12 @@
     background: #1f1f1f;
     color: #fff;
     border: none;
-    padding: 10px 18px;
+    padding: 10px 16px;
     border-radius: 8px;
     font-size: 14px;
     font-weight: 600;
     cursor: pointer;
   }
-  .p-btn:active { background: #2c2c2c; }
   .profile-bio { font-size: 13px; color: #ccc; text-align: center; max-width: 280px; line-height: 1.4; }
 
   .profile-tabs {
@@ -338,7 +334,7 @@
     background: #181818;
     border-radius: 18px 18px 0 0;
     padding: 20px 18px calc(20px + env(safe-area-inset-bottom));
-    max-height: 85%;
+    max-height: 88%;
     display: flex;
     flex-direction: column;
     gap: 14px;
@@ -402,7 +398,7 @@
     cursor: pointer;
   }
   .auth-tab.active { background: #383838; color: #fff; }
-  .status-msg { font-size: 13px; padding: 10px; border-radius: 8px; display: none; line-height: 1.4; }
+  .status-msg { font-size: 13px; padding: 10px; border-radius: 8px; display: none; line-height: 1.4; word-break: break-word; }
   .status-msg.error { display: block; background: rgba(254,44,85,0.2); color: #ff7590; border: 1px solid #fe2c55; }
   .status-msg.success { display: block; background: rgba(37,244,238,0.15); color: #25f4ee; border: 1px solid #25f4ee; }
 
@@ -429,7 +425,7 @@
     <div class="feed" id="feed"></div>
   </div>
 
-  <!-- Экран 2: Личный профиль -->
+  <!-- Экран 2: Профиль -->
   <div class="screen profile-screen" id="profileScreen">
     <div class="profile-topbar">
       <button class="top-icon-btn" onclick="handleUploadClick()">＋</button>
@@ -437,20 +433,16 @@
       <button class="top-icon-btn" onclick="openAuthOrLogout()">⚙️</button>
     </div>
 
-    <!-- Блок для неавторизованного пользователя -->
     <div id="guestProfileBox" style="padding: 40px 20px; text-align: center; display: none;">
       <div style="font-size: 54px; margin-bottom: 12px;">👤</div>
       <h3 style="margin-bottom: 8px;">Войдите в аккаунт</h3>
-      <p style="color: #888; font-size: 14px; margin-bottom: 20px;">Зарегистрируйтесь по Email с подтверждением, чтобы публиковать видео, создавать профиль и оставлять комментарии.</p>
+      <p style="color: #888; font-size: 14px; margin-bottom: 20px;">Зарегистрируйтесь по Email с подтверждением, чтобы публиковать видео и вести свой профиль.</p>
       <button class="primary-btn" style="width: 100%;" onclick="openModal('authModal')">Войти или зарегистрироваться</button>
     </div>
 
-    <!-- Блок для авторизованного пользователя -->
     <div id="userProfileBox">
       <div class="profile-header">
-        <div class="profile-avatar-wrap">
-          <div class="profile-avatar" id="profileAvatar">😎</div>
-        </div>
+        <div class="profile-avatar" id="profileAvatar">😎</div>
         <div class="profile-username" id="profileUsername">@user</div>
         <div class="profile-email" id="profileEmail">user@example.com</div>
 
@@ -486,7 +478,7 @@
     </div>
   </div>
 
-  <!-- Нижняя панель навигации -->
+  <!-- Нижняя панель -->
   <div class="bottom-nav">
     <button class="nav-item active" id="navHome" onclick="switchScreen('home')">
       <span>🏠</span>
@@ -516,14 +508,12 @@
 
       <div id="authStatus" class="status-msg"></div>
 
-      <input type="text" id="authUsername" placeholder="Придумайте никнейм (например, @alex)" style="display:none;">
+      <input type="text" id="authUsername" placeholder="Никнейм (например, @alex)" style="display:none;">
       <input type="email" id="authEmail" placeholder="Ваш Email">
       <input type="password" id="authPassword" placeholder="Пароль (минимум 6 символов)">
 
       <button class="primary-btn" id="authSubmitBtn" onclick="submitAuth()">Войти</button>
-      <p style="font-size: 12px; color: #888; text-align: center;">
-        При регистрации на указанный Email придёт письмо со ссылкой для подтверждения аккаунта.
-      </p>
+      <button class="secondary-btn" id="resendBtn" style="display:none;" onclick="resendConfirmation()">Отправить письмо повторно</button>
     </div>
   </div>
 
@@ -663,6 +653,7 @@
     document.getElementById("tabRegister").classList.toggle("active", mode === "register");
     document.getElementById("authUsername").style.display = mode === "register" ? "block" : "none";
     document.getElementById("authSubmitBtn").textContent = mode === "login" ? "Войти" : "Зарегистрироваться";
+    document.getElementById("resendBtn").style.display = "none";
     hideStatus("authStatus");
   }
 
@@ -686,7 +677,7 @@
         email,
         password,
         options: {
-          emailRedirectTo: window.location.href.split("#")[0],
+          emailRedirectTo: window.location.origin + window.location.pathname,
           data: {
             username: username,
             full_name: username.replace("@", ""),
@@ -699,7 +690,8 @@
       if (error) {
         showStatus("authStatus", "Ошибка: " + error.message, "error");
       } else if (data.user && !data.session) {
-        showStatus("authStatus", "Письмо отправлено на " + email + "! Перейдите по ссылке в письме для подтверждения почты.", "success");
+        showStatus("authStatus", "Письмо отправлено на " + email + "! Проверьте почту и папку «Спам», затем перейдите по ссылке.", "success");
+        document.getElementById("resendBtn").style.display = "block";
       } else {
         closeModal("authModal");
       }
@@ -708,10 +700,28 @@
       btn.disabled = false;
       if (error) {
         showStatus("authStatus", "Ошибка входа: " + error.message, "error");
+        if (error.message.toLowerCase().includes("confirm")) {
+          document.getElementById("resendBtn").style.display = "block";
+        }
       } else {
         closeModal("authModal");
       }
     }
+  }
+
+  async function resendConfirmation() {
+    const email = document.getElementById("authEmail").value.trim();
+    if (!email) {
+      showStatus("authStatus", "Введите ваш Email выше.", "error");
+      return;
+    }
+    const { error } = await sb.auth.resend({
+      type: "signup",
+      email: email,
+      options: { emailRedirectTo: window.location.origin + window.location.pathname }
+    });
+    if (error) showStatus("authStatus", "Ошибка повторной отправки: " + error.message, "error");
+    else showStatus("authStatus", "Новое письмо отправлено на " + email + "!", "success");
   }
 
   async function logoutUser() {
@@ -871,7 +881,7 @@
       await loadVideos();
       switchScreen("home");
     } catch (err) {
-      showStatus("uploadStatus", "Ошибка загрузки: " + (err.message || "проверьте бакет 'videos' в Supabase"), "error");
+      showStatus("uploadStatus", "Ошибка: " + (err.message || "выполните SQL-запрос для таблицы и бакета videos в Supabase"), "error");
     } finally {
       btn.disabled = false;
       btn.textContent = "Опубликовать в облако";
