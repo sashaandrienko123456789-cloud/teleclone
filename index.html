@@ -5,55 +5,307 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>TikTok Clone</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  body { background: #000; color: #fff; display: flex; justify-content: center; height: 100vh; overflow: hidden; }
-  .app-container { position: relative; width: 100%; max-width: 430px; height: 100vh; background: #111; overflow: hidden; box-shadow: 0 0 25px rgba(255,255,255,0.1); }
-  
-  /* Лента */
-  .feed { width: 100%; height: calc(100vh - 60px); overflow-y: scroll; scroll-snap-type: y mandatory; scrollbar-width: none; }
-  .feed::-webkit-scrollbar { display: none; }
-  
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    background: #000;
+    color: #fff;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+  }
+
+  .app-container {
+    position: relative;
+    width: 100%;
+    max-width: 430px;
+    height: 100%;
+    height: 100dvh;
+    background: #111;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 0 25px rgba(255,255,255,0.1);
+  }
+
+  /* Лента занимает всё доступное пространство над нижней панелью */
+  .feed {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    overflow-y: auto;
+    scroll-snap-type: y mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .feed::-webkit-scrollbar {
+    display: none;
+  }
+
   /* Карточка видео */
-  .video-card { position: relative; width: 100%; height: 100%; scroll-snap-align: start; background: #000; display: flex; align-items: center; justify-content: center; }
-  video { width: 100%; height: 100%; object-fit: cover; cursor: pointer; }
-  .play-icon { position: absolute; font-size: 60px; color: rgba(255,255,255,0.8); pointer-events: none; opacity: 0; transition: 0.2s; }
-  .video-card.paused .play-icon { opacity: 1; }
+  .video-card {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    background: #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    cursor: pointer;
+    display: block;
+  }
+
+  .play-icon {
+    position: absolute;
+    font-size: 60px;
+    color: rgba(255,255,255,0.85);
+    pointer-events: none;
+    opacity: 0;
+    transition: 0.2s;
+    text-shadow: 0 2px 10px rgba(0,0,0,0.6);
+  }
+  .video-card.paused .play-icon {
+    opacity: 1;
+  }
 
   /* Описание и автор */
-  .video-info { position: absolute; bottom: 20px; left: 15px; right: 80px; z-index: 10; text-shadow: 1px 1px 3px rgba(0,0,0,0.8); }
-  .author { font-weight: 700; font-size: 16px; margin-bottom: 6px; }
-  .caption { font-size: 14px; line-height: 1.3; }
+  .video-info {
+    position: absolute;
+    bottom: 20px;
+    left: 15px;
+    right: 80px;
+    z-index: 10;
+    text-shadow: 1px 1px 4px rgba(0,0,0,0.9);
+    pointer-events: none;
+  }
+  .author {
+    font-weight: 700;
+    font-size: 16px;
+    margin-bottom: 6px;
+  }
+  .caption {
+    font-size: 14px;
+    line-height: 1.35;
+  }
 
   /* Боковая панель действий */
-  .sidebar { position: absolute; right: 12px; bottom: 25px; display: flex; flex-direction: column; align-items: center; gap: 18px; z-index: 10; }
-  .action-btn { display: flex; flex-direction: column; align-items: center; background: none; border: none; color: #fff; cursor: pointer; font-size: 12px; gap: 4px; }
-  .icon-circle { width: 45px; height: 45px; border-radius: 50%; background: rgba(255,255,255,0.15); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; font-size: 22px; transition: transform 0.15s; }
-  .action-btn:active .icon-circle { transform: scale(0.9); }
-  .liked .icon-circle { color: #fe2c55; }
+  .sidebar {
+    position: absolute;
+    right: 12px;
+    bottom: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    z-index: 15;
+  }
+  .action-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: none;
+    border: none;
+    color: #fff;
+    cursor: pointer;
+    font-size: 12px;
+    gap: 4px;
+    text-shadow: 1px 1px 3px rgba(0,0,0,0.8);
+  }
+  .icon-circle {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: rgba(30,30,30,0.65);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    transition: transform 0.15s;
+  }
+  .action-btn:active .icon-circle {
+    transform: scale(0.9);
+  }
+  .liked .icon-circle {
+    color: #fe2c55;
+  }
 
-  /* Нижняя навигация */
-  .bottom-nav { position: absolute; bottom: 0; width: 100%; height: 60px; background: #000; border-top: 1px solid #222; display: flex; justify-content: space-around; align-items: center; z-index: 20; }
-  .nav-item { background: none; border: none; color: #888; font-size: 12px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
-  .nav-item.active { color: #fff; font-weight: 600; }
-  .upload-btn { width: 44px; height: 30px; background: linear-gradient(90deg, #25f4ee 0%, #fff 50%, #fe2c55 100%); border-radius: 8px; display: flex; align-items: center; justify-content: center; cursor: pointer; border: none; }
-  .upload-btn span { background: #fff; color: #000; width: 38px; height: 26px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: bold; }
+  /* Нижняя навигация зафиксирована в потоке flex-контейнера */
+  .bottom-nav {
+    flex-shrink: 0;
+    width: 100%;
+    height: 60px;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: #000;
+    border-top: 1px solid #222;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    z-index: 25;
+  }
+  .nav-item {
+    background: none;
+    border: none;
+    color: #999;
+    font-size: 11px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    cursor: pointer;
+    padding: 4px 12px;
+  }
+  .nav-item.active {
+    color: #fff;
+    font-weight: 600;
+  }
+  .nav-icon {
+    font-size: 18px;
+  }
+  .upload-btn {
+    width: 46px;
+    height: 30px;
+    background: linear-gradient(90deg, #25f4ee 0%, #fff 50%, #fe2c55 100%);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border: none;
+  }
+  .upload-btn span {
+    background: #fff;
+    color: #000;
+    width: 40px;
+    height: 26px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    font-weight: bold;
+    line-height: 1;
+  }
 
   /* Модальные окна */
-  .modal { position: absolute; inset: 0; background: rgba(0,0,0,0.85); z-index: 30; display: none; flex-direction: column; justify-content: flex-end; }
-  .modal.open { display: flex; }
-  .modal-content { background: #1a1a1a; border-radius: 16px 16px 0 0; padding: 20px; max-height: 75%; display: flex; flex-direction: column; gap: 15px; }
-  .modal-header { display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 16px; border-bottom: 1px solid #333; padding-bottom: 10px; }
-  .close-btn { background: none; border: none; color: #fff; font-size: 22px; cursor: pointer; }
-  
-  /* Комментарии */
-  .comments-list { overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 12px; min-height: 150px; }
-  .comment-item { background: #262626; padding: 10px; border-radius: 8px; font-size: 14px; }
-  .comment-author { font-weight: bold; font-size: 12px; color: #aaa; margin-bottom: 3px; }
-  .comment-form { display: flex; gap: 8px; }
-  input[type="text"], textarea { width: 100%; background: #2a2a2a; border: 1px solid #444; color: #fff; padding: 10px; border-radius: 8px; outline: none; }
-  .primary-btn { background: #fe2c55; color: #fff; border: none; padding: 10px 16px; border-radius: 8px; font-weight: bold; cursor: pointer; }
-  .empty-state { text-align: center; color: #777; margin-top: 40px; padding: 20px; }
-  .demo-placeholder { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px; background: linear-gradient(135deg, #1e1e2f 0%, #121212 100%); }
+  .modal {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 50;
+    display: none;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+  .modal.open {
+    display: flex;
+  }
+  .modal-content {
+    background: #1a1a1a;
+    border-radius: 16px 16px 0 0;
+    padding: 20px;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    max-height: 80%;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: bold;
+    font-size: 16px;
+    border-bottom: 1px solid #333;
+    padding-bottom: 10px;
+  }
+  .close-btn {
+    background: none;
+    border: none;
+    color: #fff;
+    font-size: 24px;
+    cursor: pointer;
+    line-height: 1;
+  }
+
+  /* Комментарии и формы */
+  .comments-list {
+    overflow-y: auto;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 140px;
+  }
+  .comment-item {
+    background: #262626;
+    padding: 10px;
+    border-radius: 8px;
+    font-size: 14px;
+  }
+  .comment-author {
+    font-weight: bold;
+    font-size: 12px;
+    color: #aaa;
+    margin-bottom: 3px;
+  }
+  .comment-form {
+    display: flex;
+    gap: 8px;
+  }
+  input[type="text"], textarea, input[type="file"] {
+    width: 100%;
+    background: #2a2a2a;
+    border: 1px solid #444;
+    color: #fff;
+    padding: 10px;
+    border-radius: 8px;
+    outline: none;
+    font-size: 14px;
+  }
+  .primary-btn {
+    background: #fe2c55;
+    color: #fff;
+    border: none;
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-weight: bold;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .empty-state {
+    text-align: center;
+    color: #888;
+    margin-top: 40%;
+    padding: 20px;
+  }
+  .demo-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 30px;
+  }
 </style>
 </head>
 <body>
@@ -64,14 +316,16 @@
 
   <!-- Нижнее меню -->
   <div class="bottom-nav">
-    <button class="nav-item active" onclick="renderFeed()">
-      <span>🏠</span>Главная
+    <button class="nav-item active" onclick="scrollToTop()">
+      <span class="nav-icon">🏠</span>
+      <span>Главная</span>
     </button>
-    <button class="upload-btn" onclick="openModal('uploadModal')">
+    <button class="upload-btn" onclick="openModal('uploadModal')" title="Загрузить видео">
       <span>+</span>
     </button>
     <button class="nav-item" onclick="clearAllVideos()">
-      <span>🗑️</span>Очистить
+      <span class="nav-icon">🗑️</span>
+      <span>Сброс</span>
     </button>
   </div>
 
@@ -84,7 +338,7 @@
       </div>
       <input type="file" id="videoFile" accept="video/*">
       <input type="text" id="authorInput" placeholder="Ваш никнейм (например, @alex)" value="@user">
-      <textarea id="captionInput" rows="3" placeholder="Добавьте описание и #хэштеги..."></textarea>
+      <textarea id="captionInput" rows="2" placeholder="Добавьте описание и #хэштеги..."></textarea>
       <button class="primary-btn" onclick="uploadVideo()">Опубликовать</button>
     </div>
   </div>
@@ -109,7 +363,7 @@
   let db;
   let currentVideoId = null;
 
-  const request = indexedDB.open("TikTokCloneDB", 1);
+  const request = indexedDB.open("TikTokCloneDB_v2", 1);
   request.onupgradeneeded = (e) => {
     db = e.target.result;
     db.createObjectStore("videos", { keyPath: "id", autoIncrement: true });
@@ -127,14 +381,26 @@
       if (countReq.result === 0) {
         const demos = [
           {
-            isPlaceholder: true,
-            title: "Добро пожаловать в клон TikTok!",
-            subtitle: "Нажмите кнопку «+» внизу экрана, чтобы загрузить любое видео с вашего телефона или компьютера.",
+            bg: "linear-gradient(135deg, #2b1055 0%, #7597de 100%)",
+            icon: "🚀",
+            title: "Карточка №2 — Свайп работает!",
+            subtitle: "Потяните вниз, чтобы вернуться наверх, или нажмите «+» внизу для загрузки своего видео.",
+            author: "@creator_pro",
+            caption: "Вторая карточка для проверки скролла вверх и вниз ⬆️⬇️ #тест #лента",
+            likes: 85,
+            liked: false,
+            comments: []
+          },
+          {
+            bg: "linear-gradient(135deg, #1e1e2f 0%, #fe2c55 150%)",
+            icon: "🎬",
+            title: "Добро пожаловать! Листай вверх ⬆️",
+            subtitle: "Свайпните экран вверх, чтобы перейти к следующему посту, или нажмите «+» внизу, чтобы загрузить своё видео.",
             author: "@welcome_bot",
-            caption: "Все видео, лайки и комментарии сохраняются прямо в вашем браузере 🎬 #старт #tiktokclone",
+            caption: "Нажми «+» на нижней панели, выбери ролик из галереи — он появится в этой ленте! #tiktokclone",
             likes: 142,
             liked: false,
-            comments: [{ author: "@maria", text: "Круто, загрузка работает!" }]
+            comments: [{ author: "@maria", text: "Теперь всё листается и панель видна!" }]
           }
         ];
         const writeTx = db.transaction("videos", "readwrite");
@@ -174,10 +440,10 @@
           `;
         } else {
           mediaHtml = `
-            <div class="demo-placeholder">
-              <div style="font-size: 48px; margin-bottom: 16px;">📱</div>
-              <h2 style="margin-bottom: 10px; font-size: 20px;">${escapeHtml(video.title || "Демо-карточка")}</h2>
-              <p style="color: #bbb; font-size: 14px; max-width: 280px;">${escapeHtml(video.subtitle || "")}</p>
+            <div class="demo-placeholder" style="background: ${video.bg || '#1a1a2e'};">
+              <div style="font-size: 54px; margin-bottom: 16px;">${video.icon || '📱'}</div>
+              <h2 style="margin-bottom: 12px; font-size: 20px;">${escapeHtml(video.title || "Демо-карточка")}</h2>
+              <p style="color: #eee; font-size: 14px; max-width: 280px; line-height: 1.4;">${escapeHtml(video.subtitle || "")}</p>
             </div>
           `;
         }
@@ -267,7 +533,12 @@
       document.getElementById("captionInput").value = "";
       closeModal("uploadModal");
       renderFeed();
+      scrollToTop();
     };
+  }
+
+  function scrollToTop() {
+    document.getElementById("feed").scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function toggleLike(id, btn) {
