@@ -797,7 +797,12 @@
   <div class="modal" id="uploadModal">
     <div class="modal-content">
       <div class="modal-header"><span>Опубликовать видео</span><button class="close-btn" onclick="cancelUploadAndClose()">&times;</button></div>
-      <input type="file" id="videoFile" accept="video/*,video/mp4,video/quicktime,video/webm" onchange="inspectSelectedVideoFile(event)">
+      <div class="auth-switch-tabs" style="margin-bottom:4px;">
+        <button class="auth-tab active" id="uploadModeFileTab" onclick="setUploadSourceMode('file')">Из файла</button>
+        <button class="auth-tab" id="uploadModeUrlTab" onclick="setUploadSourceMode('url')">По ссылке</button>
+      </div>
+      <div id="uploadFilePanel" style="display:flex; flex-direction:column; gap:8px;">
+        <input type="file" id="videoFile" accept="video/*,video/mp4,video/quicktime,video/webm" onchange="inspectSelectedVideoFile(event)">
       <div id="videoCheckBox" style="display:none; background:#232328; border:1px solid #383842; border-radius:10px; padding:10px 12px; font-size:12.5px; line-height:1.4; flex-direction:column; gap:8px;">
         <div id="videoCheckSummary" style="color:#e5e5ea; font-weight:600;">Проверка файла...</div>
         <div id="videoCheckHint" style="color:#a0a0ab; font-size:11.5px;"></div>
@@ -814,6 +819,12 @@
             <div id="transcodeProgressBar" style="width:0%; height:100%; background:linear-gradient(90deg, #25f4ee, #fe2c55); transition:width 0.15s ease;"></div>
           </div>
         </div>
+      </div>
+      </div>
+      <div id="uploadUrlPanel" style="display:none; flex-direction:column; gap:8px;">
+        <div class="field-label">Прямая ссылка на видео (MP4 / WebM)</div>
+        <input type="text" id="videoUrlInput" placeholder="https://example.com/video.mp4" oninput="onDirectVideoUrlInput()">
+        <div id="videoUrlHint" style="font-size:11.5px; color:#a0a0ab; line-height:1.35;">Вставьте прямую ссылку на совместимый MP4-файл (H.264 + AAC).</div>
       </div>
       <textarea id="captionInput" rows="2" placeholder="Описание и #хэштеги..."></textarea>
       <button class="primary-btn" id="publishBtn" onclick="uploadVideo()">Опубликовать в облако</button>
@@ -1568,6 +1579,53 @@
 
   let selectedVideoAnalysis = null;
   let activeTranscodeAbort = null;
+  let uploadSourceMode = "file";
+
+  function setUploadSourceMode(mode) {
+    uploadSourceMode = mode === "url" ? "url" : "file";
+    const fileTab = document.getElementById("uploadModeFileTab");
+    const urlTab = document.getElementById("uploadModeUrlTab");
+    const filePanel = document.getElementById("uploadFilePanel");
+    const urlPanel = document.getElementById("uploadUrlPanel");
+    const btn = document.getElementById("publishBtn");
+
+    if (fileTab) fileTab.classList.toggle("active", uploadSourceMode === "file");
+    if (urlTab) urlTab.classList.toggle("active", uploadSourceMode === "url");
+    if (filePanel) filePanel.style.display = uploadSourceMode === "file" ? "flex" : "none";
+    if (urlPanel) urlPanel.style.display = uploadSourceMode === "url" ? "flex" : "none";
+
+    if (btn) {
+      if (uploadSourceMode === "url") {
+        btn.disabled = false;
+        btn.textContent = "Опубликовать по ссылке";
+      } else {
+        btn.textContent = "Опубликовать в облако";
+        btn.disabled = Boolean(selectedVideoAnalysis && !selectedVideoAnalysis.probe?.canDecode);
+      }
+    }
+  }
+
+  function onDirectVideoUrlInput() {
+    const val = (document.getElementById("videoUrlInput")?.value || "").trim();
+    const hint = document.getElementById("videoUrlHint");
+    if (!hint) return;
+    if (!val) {
+      hint.style.color = "#a0a0ab";
+      hint.textContent = "Вставьте прямую ссылку на совместимый MP4-файл (H.264 + AAC).";
+      return;
+    }
+    const looksDirect = /^https?:\/\//i.test(val);
+    if (!looksDirect) {
+      hint.style.color = "#ff6b86";
+      hint.textContent = "Ссылка должна начинаться с https:// или http://";
+    } else if (/\.mp4(\?|$)/i.test(val)) {
+      hint.style.color = "#25f4ee";
+      hint.textContent = "Похоже на прямую ссылку на MP4 — ролик опубликуется сразу без загрузки файла в Storage.";
+    } else {
+      hint.style.color = "#face15";
+      hint.textContent = "Убедитесь, что ссылка ведёт напрямую на видеофайл MP4, а не на страницу просмотра.";
+    }
+  }
 
   function resetUploadModalState() {
     selectedVideoAnalysis = null;
@@ -1581,6 +1639,9 @@
     if (prog) prog.style.display = "none";
     const bar = document.getElementById("transcodeProgressBar");
     if (bar) bar.style.width = "0%";
+    const urlInp = document.getElementById("videoUrlInput");
+    if (urlInp) urlInp.value = "";
+    setUploadSourceMode("file");
     const btn = document.getElementById("publishBtn");
     if (btn) {
       btn.disabled = false;
@@ -1904,8 +1965,56 @@
     });
   }
 
+  async function insertVideoRecordToDb(videoUrl, captionText) {
+    const basePayload = {
+      video_url: videoUrl,
+      author: userProfile.handle,
+      caption: captionText,
+      likes: 0,
+      comments: []
+    };
+    let dbErr = null;
+    if (userProfile.avatar) {
+      const resWithAvatar = await sb.from("videos").insert([{ ...basePayload, avatar_url: userProfile.avatar }]);
+      if (resWithAvatar.error) {
+        const resFallback = await sb.from("videos").insert([basePayload]);
+        dbErr = resFallback.error;
+      }
+    } else {
+      const resPlain = await sb.from("videos").insert([basePayload]);
+      dbErr = resPlain.error;
+    }
+    if (dbErr) throw dbErr;
+  }
+
   async function uploadVideo() {
     if (!sb) return alert("Нет подключения к облаку.");
+    const btn = document.getElementById("publishBtn");
+    const captionText = document.getElementById("captionInput").value.trim();
+
+    if (uploadSourceMode === "url") {
+      const directUrl = (document.getElementById("videoUrlInput")?.value || "").trim();
+      if (!/^https?:\/\//i.test(directUrl)) {
+        return alert("Введите корректную прямую ссылку на видео (https://...)");
+      }
+      btn.disabled = true;
+      btn.textContent = "Публикация...";
+      try {
+        await insertVideoRecordToDb(directUrl, captionText);
+        addNotification("🎬", `Ваше видео опубликовано от имени ${userProfile.handle}`);
+        document.getElementById("captionInput").value = "";
+        resetUploadModalState();
+        closeModal("uploadModal");
+        await loadVideosFromCloud();
+      } catch (e) {
+        alert("Ошибка: " + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Опубликовать по ссылке";
+      }
+      return;
+    }
+
     const fileInput = document.getElementById("videoFile");
     const file = fileInput.files?.[0];
     if (!file) return alert("Выберите видео!");
@@ -1930,28 +2039,33 @@
       let contentType = file.type || (ext === "mp4" ? "video/mp4" : "application/octet-stream");
 
       if (shouldTranscode) {
-        progWrap.style.display = "flex";
-        progLabel.textContent = "Перекодирование в MP4...";
-        progPct.textContent = "0%";
-        progBar.style.width = "0%";
-        btn.textContent = "Перекодирование 0%...";
+        try {
+          progWrap.style.display = "flex";
+          progLabel.textContent = "Перекодирование в MP4...";
+          progPct.textContent = "0%";
+          progBar.style.width = "0%";
+          btn.textContent = "Перекодирование 0%...";
 
-        const transcoded = await transcodeVideoToCompatibleMp4(file, (pct) => {
-          progPct.textContent = `${pct}%`;
-          progBar.style.width = `${pct}%`;
-          btn.textContent = `Перекодирование ${pct}%...`;
-        });
+          const transcoded = await transcodeVideoToCompatibleMp4(file, (pct) => {
+            progPct.textContent = `${pct}%`;
+            progBar.style.width = `${pct}%`;
+            btn.textContent = `Перекодирование ${pct}%...`;
+          });
 
-        progLabel.textContent = "Проверка готового MP4...";
-        const verifyResult = await probeVideoElementDecode(transcoded.blob);
-        if (!verifyResult.canDecode) {
-          throw new Error("Перекодированный файл не прошёл проверку воспроизведения.");
+          progLabel.textContent = "Проверка готового MP4...";
+          const verifyResult = await probeVideoElementDecode(transcoded.blob);
+          if (!verifyResult.canDecode) {
+            throw new Error("Перекодированный файл не прошёл проверку воспроизведения.");
+          }
+
+          uploadPayloadBlob = transcoded.blob;
+          ext = transcoded.ext;
+          contentType = transcoded.contentType;
+          progLabel.textContent = `Готово (${formatBytesMb(uploadPayloadBlob.size)})`;
+        } catch (transcodeErr) {
+          console.warn("Авто-перекодирование пропущено, грузим исходный файл:", transcodeErr);
+          progLabel.textContent = "Загружаем исходный файл без перекодирования...";
         }
-
-        uploadPayloadBlob = transcoded.blob;
-        ext = transcoded.ext;
-        contentType = transcoded.contentType;
-        progLabel.textContent = `Готово (${formatBytesMb(uploadPayloadBlob.size)})`;
       }
 
       const fileName = `${currentUser.id}_${Date.now()}.${ext}`;
@@ -1963,25 +2077,7 @@
       });
       if (upErr) throw upErr;
       const { data: urlData } = sb.storage.from("videos").getPublicUrl(fileName);
-      const basePayload = {
-        video_url: urlData.publicUrl,
-        author: userProfile.handle,
-        caption: document.getElementById("captionInput").value.trim(),
-        likes: 0,
-        comments: []
-      };
-      let dbErr = null;
-      if (userProfile.avatar) {
-        const resWithAvatar = await sb.from("videos").insert([{ ...basePayload, avatar_url: userProfile.avatar }]);
-        if (resWithAvatar.error) {
-          const resFallback = await sb.from("videos").insert([basePayload]);
-          dbErr = resFallback.error;
-        }
-      } else {
-        const resPlain = await sb.from("videos").insert([basePayload]);
-        dbErr = resPlain.error;
-      }
-      if (dbErr) throw dbErr;
+      await insertVideoRecordToDb(urlData.publicUrl, captionText);
       addNotification("🎬", `Ваше видео опубликовано от имени ${userProfile.handle}`);
       fileInput.value = "";
       document.getElementById("captionInput").value = "";
