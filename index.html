@@ -4,6 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#09090b"><title>TeleClone — короткие видео</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/tus-js-client@4/dist/tus.min.js"></script>
 <style>
 :root{color-scheme:dark;--bg:#09090b;--panel:#151519;--muted:#a1a1aa;--line:#29292f;--pink:#fe2c55;--cyan:#25f4ee}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font:15px/1.4 Inter,system-ui,-apple-system,Segoe UI,sans-serif}button,input,textarea{font:inherit}button{cursor:pointer;color:inherit;border:0} .hidden{display:none!important}
@@ -72,7 +73,83 @@ async function openComments(id){$('modalTitle').textContent='Комментар�
 }
 $('modalClose').onclick=()=>$('modal').classList.add('hidden');$('modal').onclick=e=>{if(e.target===$('modal'))$('modal').classList.add('hidden')};
 $('videoFile').onchange=()=>{let f=$('videoFile').files[0];$('fileInfo').textContent=f?`${f.name} · ${(f.size/1024/1024).toFixed(1)} МБ`:''};
-$('publish').onclick=async()=>{let file=$('videoFile').files[0];if(!file)return toast('Выбери видео');if(!file.type.startsWith('video/'))return toast('Это не видео');if(file.size>250*1024*1024)return toast('Максимальный размер файла — 250 МБ');$('publish').disabled=true;$('uploadStatus').textContent='Загружаем видео…';try{let ext=(file.name.split('.').pop()||'mp4').toLowerCase().replace(/[^a-z0-9]/g,'');let path=`${user.id}/${crypto.randomUUID()}.${ext}`;let {error:upErr}=await db.storage.from('videos').upload(path,file,{contentType:file.type,upsert:false});if(upErr)throw upErr;$('uploadProgress').style.width='75%';let {data:{publicUrl}}=db.storage.from('videos').getPublicUrl(path);let {error}=await db.from('videos').insert({user_id:user.id,video_url:publicUrl,storage_path:path,caption:$('videoCaption').value.trim(),tags:$('videoTags').value.trim()});if(error)throw error;$('uploadProgress').style.width='100%';$('uploadStatus').textContent='Опубликовано!';$('videoFile').value='';$('videoCaption').value='';$('videoTags').value='';toast('Видео опубликовано');showPage('feedPage')}catch(e){$('uploadStatus').textContent='Ошибка: '+e.message;toast(e.message)}finally{$('publish').disabled=false}};
+async function uploadVideoToStorage(file,path,onProgress){
+  const contentType = file.type || (/\.(mov)$/i.test(file.name) ? 'video/quicktime' : 'video/mp4');
+  // Small clips use the standard Storage API. Larger clips use resumable TUS upload.
+  if(file.size <= 6 * 1024 * 1024){
+    const {error} = await db.storage.from('videos').upload(path,file,{contentType,cacheControl:'3600',upsert:false});
+    if(error) throw error;
+    onProgress(90);
+    return;
+  }
+  if(!window.tus || !window.tus.Upload) throw new Error('Не загрузился модуль resumable upload. Обнови страницу и попробуй снова.');
+  const {data:{session},error:sessionError} = await db.auth.getSession();
+  if(sessionError) throw sessionError;
+  if(!session?.access_token) throw new Error('Сессия истекла. Выйди и войди снова.');
+  await new Promise((resolve,reject)=>{
+    const upload = new tus.Upload(file,{
+      endpoint: SUPABASE_URL + '/storage/v1/upload/resumable',
+      retryDelays:[0,1000,3000,5000,10000,20000],
+      headers:{authorization:'Bearer '+session.access_token, apikey:SUPABASE_KEY},
+      uploadDataDuringCreation:true,
+      removeFingerprintOnSuccess:true,
+      chunkSize:6*1024*1024,
+      metadata:{bucketName:'videos',objectName:path,contentType,cacheControl:'3600'},
+      onError:reject,
+      onProgress:(sent,total)=>onProgress(Math.min(90,Math.round(sent/total*90))),
+      onSuccess:resolve
+    });
+    upload.start();
+  });
+}
+$('publish').onclick=async()=>{
+  const file=$('videoFile').files[0];
+  if(!file)return toast('Сначала выбери видео');
+  const ext=(file.name.split('.').pop()||'mp4').toLowerCase().replace(/[^a-z0-9]/g,'');
+  const allowed=['mp4','mov','m4v','webm'];
+  if(!allowed.includes(ext))return toast('Формат не поддерживается. Используй MP4, MOV или WebM.');
+  if(file.size>250*1024*1024)return toast('Максимальный размер файла — 250 МБ');
+  if(!user)return toast('Войди в аккаунт перед публикацией');
+  $('publish').disabled=true;
+  $('uploadStatus').textContent='Подготавливаем загрузку…';
+  $('uploadProgress').style.width='0%';
+  let path=null, uploaded=false;
+  try{
+    const {data:{session},error:sessionError}=await db.auth.getSession();
+    if(sessionError)throw sessionError;
+    if(!session?.access_token)throw new Error('Нет активной сессии. Перезайди в аккаунт.');
+    path=`${user.id}/${crypto.randomUUID()}.${ext}`;
+    $('uploadStatus').textContent='Загружаем видео в хранилище… Не закрывай страницу.';
+    await uploadVideoToStorage(file,path,p=>{
+      $('uploadProgress').style.width=p+'%';
+      $('uploadStatus').textContent=`Загрузка видео: ${p}%`;
+    });
+    uploaded=true;
+    const {data:{publicUrl}}=db.storage.from('videos').getPublicUrl(path);
+    $('uploadStatus').textContent='Сохраняем публикацию…';
+    $('uploadProgress').style.width='95%';
+    const {error:insertError}=await db.from('videos').insert({
+      user_id:user.id,video_url:publicUrl,storage_path:path,
+      caption:$('videoCaption').value.trim(),tags:$('videoTags').value.trim()
+    });
+    if(insertError)throw new Error('Файл загружен, но запись в таблицу videos не сохранилась: '+insertError.message+'. Проверь SQL-схему и RLS.');
+    $('uploadProgress').style.width='100%';
+    $('uploadStatus').textContent='Видео опубликовано!';
+    $('videoFile').value='';$('videoCaption').value='';$('videoTags').value='';
+    toast('Видео опубликовано');
+    showPage('feedPage');
+  }catch(e){
+    // Avoid leaving an orphaned Storage object when the database insert fails.
+    if(uploaded&&path){
+      const {error:removeError}=await db.storage.from('videos').remove([path]);
+      if(removeError)console.warn('Cleanup failed:',removeError.message);
+    }
+    const msg=e?.message||String(e);
+    $('uploadStatus').textContent='Ошибка загрузки: '+msg;
+    toast(msg);
+    console.error('TeleClone upload error:',e);
+  }finally{$('publish').disabled=false}
+};
 async function loadProfile(id){activeProfile=id;showPageProfile();let [{data:p,error},{data:vs},{data:f1},{data:f2}] = await Promise.all([db.from('profiles').select('*').eq('id',id).single(),db.from('videos').select('*').eq('user_id',id).order('created_at',{ascending:false}),db.from('follows').select('*',{count:'exact',head:true}).eq('following_id',id),db.from('follows').select('*',{count:'exact',head:true}).eq('follower_id',id)]);if(error){$('profileContent').innerHTML='<div class="empty">Профиль не найден</div>';return}let {data:follow}=await db.from('follows').select('follower_id').eq('follower_id',user.id).eq('following_id',id).maybeSingle();let own=id===user.id;
  $('profileContent').innerHTML=`<div class="profile-head"><img class="bigavatar" src="${esc(avatar(p))}"><div><h2 style="margin:0">@${esc(p.username)}</h2><div class="muted">${esc(p.bio||'')}</div></div></div><div class="stats"><div><strong>${vs?.length||0}</strong><span class="muted">Видео</span></div><div><strong>${f1?.count||0}</strong><span class="muted">Подписчики</span></div><div><strong>${f2?.count||0}</strong><span class="muted">Подписки</span></div></div>${own?'<button id="editProfile" class="secondary">Редактировать профиль</button>':'<button id="followBtn" class="primary">'+(follow?'Вы подписаны':'Подписаться')+'</button>'}<h3>Видео</h3><div class="gridvideos">${(vs||[]).map(v=>`<video src="${esc(v.video_url)}" muted playsinline controls preload="metadata"></video>`).join('')}</div>`;
  if(!own)$('followBtn').onclick=async()=>{if(follow){let {error}=await db.from('follows').delete().eq('follower_id',user.id).eq('following_id',id);if(error)return toast(error.message)}else{let {error}=await db.from('follows').insert({follower_id:user.id,following_id:id});if(error)return toast(error.message)}loadProfile(id)};
