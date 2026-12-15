@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>TikTok Clone</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   * {
     box-sizing: border-box;
@@ -183,23 +184,32 @@
   }
   .video-card.paused .play-icon { opacity: 1; }
 
-  .sound-badge {
+  .top-controls {
     position: absolute;
     top: 16px;
+    left: 16px;
     right: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 20;
+    pointer-events: none;
+  }
+
+  .cloud-badge, .sound-badge {
+    pointer-events: auto;
     background: rgba(0, 0, 0, 0.65);
     backdrop-filter: blur(6px);
-    border: 1px solid rgba(255,255,255,0.25);
+    border: 1px solid rgba(255,255,255,0.2);
     color: #fff;
-    padding: 8px 14px;
+    padding: 7px 12px;
     border-radius: 20px;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 600;
     cursor: pointer;
-    z-index: 20;
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
   }
 
   .video-info {
@@ -269,7 +279,7 @@
   .liked .icon-circle { color: #fe2c55; }
   .bookmarked .icon-circle { color: #face15; }
 
-  /* ================= ТОЧНЫЙ ПРОФИЛЬ TIKTOK ================= */
+  /* ================= ЛИЧНЫЙ ПРОФИЛЬ TIKTOK ================= */
   .profile-screen {
     background: #121212;
     overflow-y: auto;
@@ -277,7 +287,6 @@
   }
   .profile-screen::-webkit-scrollbar { display: none; }
 
-  /* Верхняя шапка профиля */
   .profile-top-bar {
     position: sticky;
     top: 0;
@@ -317,7 +326,6 @@
     cursor: pointer;
   }
 
-  /* Блок аватара и инфо */
   .profile-header {
     display: flex;
     flex-direction: column;
@@ -374,7 +382,6 @@
     margin-bottom: 16px;
   }
 
-  /* Счетчики */
   .stats-row {
     display: flex;
     align-items: center;
@@ -404,7 +411,6 @@
     background: #2b2b2b;
   }
 
-  /* Кнопки действий под счетчиками как в TikTok */
   .profile-actions {
     display: flex;
     align-items: center;
@@ -439,7 +445,6 @@
     align-items: center;
     justify-content: center;
   }
-  .prof-icon-btn:active { background: #333; }
 
   .profile-bio {
     font-size: 13.5px;
@@ -459,7 +464,6 @@
     cursor: pointer;
   }
 
-  /* 4 вкладки профиля как в TikTok: Публикации / Приватные / Избранное / Лайки */
   .profile-tabs {
     display: flex;
     border-top: 1px solid #222;
@@ -493,7 +497,6 @@
     background: #fff;
   }
 
-  /* Сетка видео 3xN с закрепленными постами и просмотрами */
   .video-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -512,29 +515,6 @@
     height: 100%;
     object-fit: cover;
     pointer-events: none;
-  }
-  .grid-demo-thumb {
-    width: 100%;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 8px;
-    text-align: center;
-    font-size: 11px;
-  }
-  .pinned-badge {
-    position: absolute;
-    top: 5px;
-    left: 5px;
-    background: #fe2c55;
-    color: #fff;
-    font-size: 10px;
-    font-weight: 700;
-    padding: 2px 6px;
-    border-radius: 3px;
-    z-index: 4;
   }
   .grid-views {
     position: absolute;
@@ -718,32 +698,23 @@
     cursor: pointer;
   }
   .primary-btn:disabled { background: #555; cursor: not-allowed; }
-  .danger-btn {
-    background: #2c161a;
-    color: #fe2c55;
-    border: 1px solid #fe2c55;
-    padding: 10px 16px;
-    border-radius: 8px;
-    font-weight: 600;
-    font-size: 13px;
-    cursor: pointer;
-    margin-top: 6px;
-  }
   .empty-state {
     text-align: center;
     color: #888;
-    margin-top: 40%;
+    margin-top: 38%;
     padding: 20px;
+    line-height: 1.5;
   }
-  .demo-placeholder {
-    width: 100%;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 30px;
+  .sql-box {
+    background: #111;
+    border: 1px solid #333;
+    border-radius: 8px;
+    padding: 10px;
+    font-family: monospace;
+    font-size: 11px;
+    color: #25f4ee;
+    white-space: pre-wrap;
+    user-select: all;
   }
 </style>
 </head>
@@ -765,9 +736,10 @@
 
   <!-- ЭКРАН 1: ГЛАВНАЯ ЛЕНТА -->
   <div class="screen active" id="homeScreen">
-    <button class="sound-badge" id="soundToggle" onclick="toggleGlobalMute()">
-      🔊 Звук вкл.
-    </button>
+    <div class="top-controls">
+      <div class="cloud-badge" id="cloudStatusBadge" onclick="loadCloudVideos()">☁️ Синхронизация...</div>
+      <button class="sound-badge" id="soundToggle" onclick="toggleGlobalMute()">🔊 Звук вкл.</button>
+    </div>
     <div class="feed" id="feed"></div>
   </div>
 
@@ -822,13 +794,10 @@
       <div class="profile-bio" id="profBio" onclick="openEditProfile()"></div>
     </div>
 
-    <!-- 4 вкладки профиля как в TikTok -->
+    <!-- 3 вкладки профиля -->
     <div class="profile-tabs">
-      <button class="tab-btn active" id="tabMine" onclick="switchProfileTab('mine')" title="Публикации">
+      <button class="tab-btn active" id="tabMine" onclick="switchProfileTab('mine')" title="Мои публикации">
         ▦
-      </button>
-      <button class="tab-btn" id="tabPrivate" onclick="switchProfileTab('private')" title="Приватные видео">
-        🔒
       </button>
       <button class="tab-btn" id="tabBookmarked" onclick="switchProfileTab('bookmarked')" title="Избранное">
         🔖
@@ -838,7 +807,6 @@
       </button>
     </div>
 
-    <!-- Сетка видео 3xN -->
     <div class="video-grid" id="profileGrid"></div>
   </div>
 
@@ -857,20 +825,16 @@
     </button>
   </div>
 
-  <!-- Окно загрузки видео -->
+  <!-- Окно загрузки видео в облако Supabase -->
   <div class="modal" id="uploadModal">
     <div class="modal-content">
       <div class="modal-header">
-        <span>Опубликовать видео</span>
+        <span>Опубликовать видео в облако</span>
         <button class="close-btn" onclick="closeModal('uploadModal')">&times;</button>
       </div>
       <input type="file" id="videoFile" accept="video/*">
       <textarea id="captionInput" rows="2" placeholder="Добавьте описание и #хэштеги..."></textarea>
-      <label class="checkbox-row">
-        <input type="checkbox" id="privateCheckbox">
-        <span>🔒 Приватное видео (только в моём профиле)</span>
-      </label>
-      <button class="primary-btn" id="publishBtn" onclick="uploadVideo()">Опубликовать</button>
+      <button class="primary-btn" id="publishBtn" onclick="uploadVideoToCloud()">Опубликовать для всех</button>
     </div>
   </div>
 
@@ -888,7 +852,6 @@
       <div class="field-label">Описание (био)</div>
       <textarea id="editBioInput" rows="3" placeholder="Добавьте описание профиля..."></textarea>
       <button class="primary-btn" onclick="saveProfile()">Сохранить</button>
-      <button class="danger-btn" onclick="clearAllVideos()">Сбросить все видео в приложении</button>
     </div>
   </div>
 
@@ -902,25 +865,61 @@
       <div class="comments-list" id="commentsList"></div>
       <div class="comment-form">
         <input type="text" id="commentInput" placeholder="Написать комментарий...">
-        <button class="primary-btn" onclick="addComment()">➤</button>
+        <button class="primary-btn" id="sendCommentBtn" onclick="addCloudComment()">➤</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Окно подсказки настройки Supabase (если таблица/бакет еще не созданы) -->
+  <div class="modal" id="setupHelpModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <span>Завершите настройку Supabase (1 мин)</span>
+        <button class="close-btn" onclick="closeModal('setupHelpModal')">&times;</button>
+      </div>
+      <p style="font-size: 13px; color: #ddd; line-height: 1.4;">
+        Подключение к <b>ikgysyopckdiluxolhty.supabase.co</b> установлено, но нужно создать таблицу и хранилище:
+      </p>
+      <p style="font-size: 12.5px; color: #aaa;">1. В разделе <b>Storage</b> создайте публичный бакет с именем <b>videos</b> (включите <i>Public bucket</i> и разрешите загрузку в Policies).</p>
+      <p style="font-size: 12.5px; color: #aaa;">2. В разделе <b>SQL Editor</b> выполните этот код:</p>
+      <div class="sql-box">create table if not exists videos (
+  id bigint generated by default as identity primary key,
+  video_url text not null,
+  author text default '@user',
+  caption text,
+  likes int default 0,
+  comments jsonb default '[]'::jsonb,
+  created_at timestamp with time zone default now()
+);
+alter table videos enable row level security;
+create policy "Public access" on videos for all using (true) with check (true);
+insert into storage.buckets (id, name, public) values ('videos', 'videos', true) on conflict do nothing;
+create policy "Public Storage" on storage.objects for all using (bucket_id = 'videos') with check (bucket_id = 'videos');</div>
+      <button class="primary-btn" onclick="closeModal('setupHelpModal'); loadCloudVideos();">Проверить подключение</button>
     </div>
   </div>
 </div>
 
 <script>
-  let db;
+  // Подключение к вашему проекту Supabase
+  const SUPABASE_URL = "https://ikgysyopckdiluxolhty.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_ZCVgo-1wMJqtLQFFWDgWEA_lRP37B0u";
+  const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  let cloudVideos = [];
   let currentVideoId = null;
   let isGlobalMuted = false;
   let appEntered = false;
   let activeScreen = "home";
   let currentProfileTab = "mine";
-  let activeObjectUrls = [];
-  let gridObjectUrls = [];
+
+  // Локальные отметки лайков и закладок текущего устройства
+  let likedIds = JSON.parse(localStorage.getItem("tt_liked_ids") || "[]");
+  let bookmarkedIds = JSON.parse(localStorage.getItem("tt_bookmarked_ids") || "[]");
 
   let userProfile = JSON.parse(localStorage.getItem("tiktok_clone_profile") || "null") || {
     name: "Мой профиль",
-    handle: "@user",
+    handle: "@user_" + Math.floor(100 + Math.random() * 900),
     bio: "",
     avatar: null,
     following: 12,
@@ -932,16 +931,10 @@
     renderProfileHeader();
   }
 
-  const request = indexedDB.open("TikTokCloneDB_v3", 1);
-  request.onupgradeneeded = (e) => {
-    db = e.target.result;
-    db.createObjectStore("videos", { keyPath: "id", autoIncrement: true });
-  };
-  request.onsuccess = (e) => {
-    db = e.target.result;
+  window.addEventListener("DOMContentLoaded", () => {
     renderProfileHeader();
-    initDemoData();
-  };
+    loadCloudVideos();
+  });
 
   function enterAppWithSound() {
     if (appEntered) return;
@@ -989,155 +982,286 @@
     }
   }
 
-  function initDemoData() {
-    const tx = db.transaction("videos", "readonly");
-    const store = tx.objectStore("videos");
-    const countReq = store.count();
-    countReq.onsuccess = () => {
-      if (countReq.result === 0) {
-        const demos = [
-          {
-            bg: "linear-gradient(135deg, #1e1e2f 0%, #fe2c55 150%)",
-            icon: "🎬",
-            title: "Добро пожаловать!",
-            subtitle: "Нажмите «+» внизу, чтобы загрузить своё видео, или откройте «Профиль» справа внизу.",
-            author: "@welcome_bot",
-            isOwn: false,
-            isPrivate: false,
-            pinned: false,
-            bookmarked: false,
-            views: 1240,
-            caption: "Загрузи видео через «+» — оно появится в твоём личном профиле! #tiktokclone",
-            likes: 142,
-            liked: false,
-            comments: []
-          }
-        ];
-        const writeTx = db.transaction("videos", "readwrite");
-        const writeStore = writeTx.objectStore("videos");
-        demos.forEach(d => writeStore.add(d));
-        writeTx.oncomplete = () => renderFeed();
-      } else {
-        renderFeed();
-      }
-    };
+  /* ================= ЗАГРУЗКА ДАННЫХ ИЗ SUPABASE ================= */
+  async function loadCloudVideos() {
+    const badge = document.getElementById("cloudStatusBadge");
+    badge.textContent = "☁️ Обновление...";
+
+    const { data, error } = await supabaseClient
+      .from("videos")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      console.error("Supabase error:", error);
+      badge.textContent = "⚠️ Настройте БД";
+      badge.onclick = () => openModal("setupHelpModal");
+      document.getElementById("feed").innerHTML = `
+        <div class="empty-state">
+          База данных Supabase подключена, но таблица <b>videos</b> ещё не создана.<br><br>
+          <button class="primary-btn" onclick="openModal('setupHelpModal')">Показать SQL-код для запуска</button>
+        </div>`;
+      return;
+    }
+
+    badge.textContent = `☁️ Онлайн (${data.length})`;
+    badge.onclick = () => loadCloudVideos();
+    cloudVideos = data || [];
+    renderFeed();
+    if (activeScreen === "profile") renderProfileScreen();
   }
 
   function renderFeed() {
-    activeObjectUrls.forEach(u => URL.revokeObjectURL(u));
-    activeObjectUrls = [];
-
     const feed = document.getElementById("feed");
     feed.innerHTML = "";
-    const tx = db.transaction("videos", "readonly");
-    const store = tx.objectStore("videos");
-    const req = store.getAll();
 
-    req.onsuccess = () => {
-      // В общей ленте показываем только публичные видео
-      const videos = req.result.reverse().filter(v => !v.isPrivate);
-      if (videos.length === 0) {
-        feed.innerHTML = `<div class="empty-state">Лента пуста.<br>Нажмите <b>+</b> внизу экрана, чтобы загрузить видео!</div>`;
-        updateSoundButton();
+    if (cloudVideos.length === 0) {
+      feed.innerHTML = `<div class="empty-state">В облаке пока нет видео.<br>Нажмите <b>+</b> внизу экрана, чтобы загрузить первое видео для всех!</div>`;
+      updateSoundButton();
+      return;
+    }
+
+    cloudVideos.forEach((video, index) => {
+      const card = document.createElement("div");
+      card.className = "video-card";
+      card.dataset.videoId = video.id;
+
+      const videoEl = document.createElement("video");
+      videoEl.muted = isGlobalMuted;
+      videoEl.loop = true;
+      videoEl.playsInline = true;
+      videoEl.setAttribute("playsinline", "");
+      videoEl.setAttribute("webkit-playsinline", "");
+      videoEl.preload = "auto";
+      videoEl.onclick = () => togglePlay(videoEl);
+
+      videoEl.addEventListener("playing", () => card.classList.remove("paused"));
+      videoEl.addEventListener("pause", () => {
+        if (isCardVisible(card) && appEntered && activeScreen === "home") {
+          card.classList.add("paused");
+        }
+      });
+
+      const playIcon = document.createElement("div");
+      playIcon.className = "play-icon";
+      playIcon.textContent = "▶";
+
+      card.appendChild(videoEl);
+      card.appendChild(playIcon);
+
+      videoEl.src = video.video_url;
+      videoEl.load();
+
+      if (appEntered && activeScreen === "home" && index === 0) {
+        videoEl.addEventListener("loadeddata", () => {
+          videoEl.play().catch(() => {});
+        }, { once: true });
+      }
+
+      const displayAuthor = video.author || "@user";
+      const isMine = displayAuthor === userProfile.handle;
+      const avatarInner = (isMine && userProfile.avatar)
+        ? `<img src="${userProfile.avatar}" alt="A">`
+        : escapeHtml((displayAuthor.replace("@", "").charAt(0) || "U").toUpperCase());
+
+      const isLiked = likedIds.includes(video.id);
+      const isBookmarked = bookmarkedIds.includes(video.id);
+      const commentsArr = Array.isArray(video.comments) ? video.comments : [];
+
+      const infoDiv = document.createElement("div");
+      infoDiv.className = "video-info";
+      infoDiv.innerHTML = `
+        <div class="author">${escapeHtml(displayAuthor)}</div>
+        <div class="caption">${escapeHtml(video.caption || "")}</div>
+      `;
+
+      const sidebarDiv = document.createElement("div");
+      sidebarDiv.className = "sidebar";
+      sidebarDiv.innerHTML = `
+        <div class="sidebar-avatar" onclick="switchScreen('profile')" title="Профиль">${avatarInner}</div>
+        <button class="action-btn ${isLiked ? 'liked' : ''}" onclick="toggleCloudLike(${video.id}, this)">
+          <div class="icon-circle">♥</div>
+          <span>${video.likes || 0}</span>
+        </button>
+        <button class="action-btn" onclick="openComments(${video.id})">
+          <div class="icon-circle">💬</div>
+          <span>${commentsArr.length}</span>
+        </button>
+        <button class="action-btn ${isBookmarked ? 'bookmarked' : ''}" onclick="toggleBookmark(${video.id}, this)">
+          <div class="icon-circle">🔖</div>
+          <span>В избр.</span>
+        </button>
+        <button class="action-btn" onclick="shareVideo()">
+          <div class="icon-circle">↗</div>
+          <span>Поделиться</span>
+        </button>
+      `;
+
+      card.appendChild(infoDiv);
+      card.appendChild(sidebarDiv);
+      feed.appendChild(card);
+    });
+
+    updateSoundButton();
+    setupObserver();
+  }
+
+  /* ================= ЗАГРУЗКА ВИДЕО В SUPABASE STORAGE ================= */
+  async function uploadVideoToCloud() {
+    const fileInput = document.getElementById("videoFile");
+    const publishBtn = document.getElementById("publishBtn");
+    const caption = document.getElementById("captionInput").value.trim() || "Новое видео";
+
+    if (!fileInput.files || fileInput.files.length === 0) {
+      alert("Выберите видеофайл с устройства!");
+      return;
+    }
+
+    const file = fileInput.files[0];
+    publishBtn.disabled = true;
+    publishBtn.textContent = "Загрузка в облако...";
+
+    try {
+      const ext = file.name.split(".").pop() || "mp4";
+      const fileName = `${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${ext}`;
+
+      // 1. Загружаем видеофайл в бакет videos
+      const { error: uploadError } = await supabaseClient.storage
+        .from("videos")
+        .upload(fileName, file, { contentType: file.type || "video/mp4" });
+
+      if (uploadError) {
+        console.error("Storage upload error:", uploadError);
+        alert("Ошибка загрузки файла в Storage: " + uploadError.message);
+        openModal("setupHelpModal");
+        publishBtn.disabled = false;
+        publishBtn.textContent = "Опубликовать для всех";
         return;
       }
 
-      videos.forEach((video, index) => {
-        const card = document.createElement("div");
-        card.className = "video-card";
-        card.dataset.videoId = video.id;
+      // 2. Получаем публичную ссылку на видео
+      const { data: urlData } = supabaseClient.storage
+        .from("videos")
+        .getPublicUrl(fileName);
 
-        if (video.buffer || video.blob) {
-          const blob = video.buffer
-            ? new Blob([video.buffer], { type: video.mimeType || "video/mp4" })
-            : video.blob;
+      const publicUrl = urlData.publicUrl;
 
-          const videoSrc = URL.createObjectURL(blob);
-          activeObjectUrls.push(videoSrc);
+      // 3. Сохраняем запись в таблицу videos
+      const { error: dbError } = await supabaseClient
+        .from("videos")
+        .insert([{
+          video_url: publicUrl,
+          author: userProfile.handle,
+          caption: caption,
+          likes: 0,
+          comments: []
+        }]);
 
-          const videoEl = document.createElement("video");
-          videoEl.muted = isGlobalMuted;
-          videoEl.loop = true;
-          videoEl.playsInline = true;
-          videoEl.setAttribute("playsinline", "");
-          videoEl.setAttribute("webkit-playsinline", "");
-          videoEl.preload = "auto";
-          videoEl.onclick = () => togglePlay(videoEl);
+      if (dbError) {
+        console.error("DB insert error:", dbError);
+        alert("Ошибка записи в базу данных: " + dbError.message);
+        openModal("setupHelpModal");
+        publishBtn.disabled = false;
+        publishBtn.textContent = "Опубликовать для всех";
+        return;
+      }
 
-          videoEl.addEventListener("playing", () => card.classList.remove("paused"));
-          videoEl.addEventListener("pause", () => {
-            if (isCardVisible(card) && appEntered && activeScreen === "home") {
-              card.classList.add("paused");
-            }
-          });
+      fileInput.value = "";
+      document.getElementById("captionInput").value = "";
+      publishBtn.disabled = false;
+      publishBtn.textContent = "Опубликовать для всех";
+      closeModal("uploadModal");
 
-          const playIcon = document.createElement("div");
-          playIcon.className = "play-icon";
-          playIcon.textContent = "▶";
+      await loadCloudVideos();
+      switchScreen("home");
+      document.getElementById("feed").scrollTo({ top: 0, behavior: "smooth" });
+    } catch (err) {
+      alert("Сбой при загрузке: " + err.message);
+      publishBtn.disabled = false;
+      publishBtn.textContent = "Опубликовать для всех";
+    }
+  }
 
-          card.appendChild(videoEl);
-          card.appendChild(playIcon);
+  /* ================= ЛАЙКИ И КОММЕНТАРИИ В SUPABASE ================= */
+  async function toggleCloudLike(id, btn) {
+    const video = cloudVideos.find(v => v.id === id);
+    if (!video) return;
 
-          videoEl.src = videoSrc;
-          videoEl.load();
+    const alreadyLiked = likedIds.includes(id);
+    if (alreadyLiked) {
+      likedIds = likedIds.filter(item => item !== id);
+      video.likes = Math.max(0, (video.likes || 0) - 1);
+    } else {
+      likedIds.push(id);
+      video.likes = (video.likes || 0) + 1;
+    }
 
-          if (appEntered && activeScreen === "home" && index === 0) {
-            videoEl.addEventListener("loadeddata", () => {
-              videoEl.play().catch(() => {});
-            }, { once: true });
-          }
-        } else {
-          card.innerHTML = `
-            <div class="demo-placeholder" style="background: ${video.bg || '#1a1a2e'};">
-              <div style="font-size: 54px; margin-bottom: 16px;">${video.icon || '📱'}</div>
-              <h2 style="margin-bottom: 12px; font-size: 20px;">${escapeHtml(video.title || "Демо-карточка")}</h2>
-              <p style="color: #eee; font-size: 14px; max-width: 280px; line-height: 1.4;">${escapeHtml(video.subtitle || "")}</p>
-            </div>
-          `;
-        }
+    localStorage.setItem("tt_liked_ids", JSON.stringify(likedIds));
+    btn.classList.toggle("liked", !alreadyLiked);
+    btn.querySelector("span").textContent = video.likes;
 
-        const displayAuthor = video.isOwn ? userProfile.handle : video.author;
-        const avatarInner = (video.isOwn && userProfile.avatar)
-          ? `<img src="${userProfile.avatar}" alt="A">`
-          : escapeHtml((displayAuthor.replace("@", "").charAt(0) || "U").toUpperCase());
+    await supabaseClient
+      .from("videos")
+      .update({ likes: video.likes })
+      .eq("id", id);
+  }
 
-        const infoDiv = document.createElement("div");
-        infoDiv.className = "video-info";
-        infoDiv.innerHTML = `
-          <div class="author">${escapeHtml(displayAuthor)}</div>
-          <div class="caption">${escapeHtml(video.caption)}</div>
-        `;
+  function toggleBookmark(id, btn) {
+    const alreadyBookmarked = bookmarkedIds.includes(id);
+    if (alreadyBookmarked) {
+      bookmarkedIds = bookmarkedIds.filter(item => item !== id);
+    } else {
+      bookmarkedIds.push(id);
+    }
+    localStorage.setItem("tt_bookmarked_ids", JSON.stringify(bookmarkedIds));
+    btn.classList.toggle("bookmarked", !alreadyBookmarked);
+  }
 
-        const sidebarDiv = document.createElement("div");
-        sidebarDiv.className = "sidebar";
-        sidebarDiv.innerHTML = `
-          <div class="sidebar-avatar" onclick="switchScreen('profile')" title="Профиль">${avatarInner}</div>
-          <button class="action-btn ${video.liked ? 'liked' : ''}" onclick="toggleLike(${video.id}, this)">
-            <div class="icon-circle">♥</div>
-            <span>${video.likes}</span>
-          </button>
-          <button class="action-btn" onclick="openComments(${video.id})">
-            <div class="icon-circle">💬</div>
-            <span>${video.comments.length}</span>
-          </button>
-          <button class="action-btn ${video.bookmarked ? 'bookmarked' : ''}" onclick="toggleBookmark(${video.id}, this)">
-            <div class="icon-circle">🔖</div>
-            <span>В избр.</span>
-          </button>
-          <button class="action-btn" onclick="shareVideo()">
-            <div class="icon-circle">↗</div>
-            <span>Поделиться</span>
-          </button>
-        `;
+  function openComments(id) {
+    currentVideoId = id;
+    const video = cloudVideos.find(v => v.id === id);
+    if (!video) return;
 
-        card.appendChild(infoDiv);
-        card.appendChild(sidebarDiv);
-        feed.appendChild(card);
-      });
+    const commentsArr = Array.isArray(video.comments) ? video.comments : [];
+    const list = document.getElementById("commentsList");
+    document.getElementById("commentsTitle").textContent = `Комментарии (${commentsArr.length})`;
 
-      updateSoundButton();
-      setupObserver();
-    };
+    list.innerHTML = commentsArr.length === 0
+      ? `<div style="color:#777; text-align:center; margin-top:20px;">Пока нет комментариев. Будьте первым!</div>`
+      : commentsArr.map(c => `<div class="comment-item"><div class="comment-author">${escapeHtml(c.author)}</div><div>${escapeHtml(c.text)}</div></div>`).join("");
+
+    openModal("commentsModal");
+  }
+
+  async function addCloudComment() {
+    const input = document.getElementById("commentInput");
+    const sendBtn = document.getElementById("sendCommentBtn");
+    const text = input.value.trim();
+    if (!text || !currentVideoId) return;
+
+    const video = cloudVideos.find(v => v.id === currentVideoId);
+    if (!video) return;
+
+    sendBtn.disabled = true;
+    const updatedComments = [...(Array.isArray(video.comments) ? video.comments : []), {
+      author: userProfile.handle,
+      text: text
+    }];
+
+    const { error } = await supabaseClient
+      .from("videos")
+      .update({ comments: updatedComments })
+      .eq("id", currentVideoId);
+
+    sendBtn.disabled = false;
+    if (!error) {
+      video.comments = updatedComments;
+      input.value = "";
+      openComments(currentVideoId);
+      renderFeed();
+    } else {
+      alert("Не удалось отправить комментарий");
+    }
   }
 
   /* ================= ЛОГИКА ПРОФИЛЯ ================= */
@@ -1206,7 +1330,7 @@
     userProfile.bio = newBio;
     persistProfile();
     closeModal("editProfileModal");
-    renderFeed();
+    renderProfileScreen();
   }
 
   function shareProfile() {
@@ -1216,161 +1340,96 @@
 
   function switchProfileTab(tab) {
     currentProfileTab = tab;
-    ["tabMine", "tabPrivate", "tabBookmarked", "tabLiked"].forEach(id => {
+    ["tabMine", "tabBookmarked", "tabLiked"].forEach(id => {
       document.getElementById(id).classList.remove("active");
     });
-    const map = { mine: "tabMine", private: "tabPrivate", bookmarked: "tabBookmarked", liked: "tabLiked" };
+    const map = { mine: "tabMine", bookmarked: "tabBookmarked", liked: "tabLiked" };
     document.getElementById(map[tab]).classList.add("active");
     renderProfileScreen();
   }
 
   function renderProfileScreen() {
     renderProfileHeader();
-    gridObjectUrls.forEach(u => URL.revokeObjectURL(u));
-    gridObjectUrls = [];
+    const myVideos = cloudVideos.filter(v => v.author === userProfile.handle);
+    const totalLikes = myVideos.reduce((acc, v) => acc + (v.likes || 0), 0);
+    document.getElementById("statLikes").textContent = totalLikes;
 
-    const tx = db.transaction("videos", "readonly");
-    const store = tx.objectStore("videos");
-    store.getAll().onsuccess = (e) => {
-      const allVideos = e.target.result.reverse();
+    let listToShow = [];
+    if (currentProfileTab === "mine") {
+      listToShow = myVideos;
+    } else if (currentProfileTab === "bookmarked") {
+      listToShow = cloudVideos.filter(v => bookmarkedIds.includes(v.id));
+    } else if (currentProfileTab === "liked") {
+      listToShow = cloudVideos.filter(v => likedIds.includes(v.id));
+    }
 
-      const myAllVideos = allVideos.filter(v => v.isOwn === true);
-      const totalLikes = myAllVideos.reduce((acc, v) => acc + (v.likes || 0), 0);
-      document.getElementById("statLikes").textContent = totalLikes;
+    const grid = document.getElementById("profileGrid");
+    grid.innerHTML = "";
 
-      let listToShow = [];
-      if (currentProfileTab === "mine") {
-        listToShow = myAllVideos.filter(v => !v.isPrivate);
-        // Закрепленные ролики ставим первыми
-        listToShow.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
-      } else if (currentProfileTab === "private") {
-        listToShow = myAllVideos.filter(v => v.isPrivate === true);
-      } else if (currentProfileTab === "bookmarked") {
-        listToShow = allVideos.filter(v => v.bookmarked === true);
-      } else if (currentProfileTab === "liked") {
-        listToShow = allVideos.filter(v => v.liked === true);
+    if (listToShow.length === 0) {
+      const emptyMessages = {
+        mine: "Опубликуйте своё первое видео в облако,<br>нажав на кнопку <b>+</b> внизу экрана",
+        bookmarked: "Сохраняйте интересные видео кнопкой 🔖 в ленте",
+        liked: "Видео, которым вы поставили ♥, появятся здесь"
+      };
+      grid.innerHTML = `<div class="grid-empty">${emptyMessages[currentProfileTab]}</div>`;
+      return;
+    }
+
+    listToShow.forEach(video => {
+      const item = document.createElement("div");
+      item.className = "grid-item";
+
+      const vid = document.createElement("video");
+      vid.src = video.video_url + "#t=0.1";
+      vid.muted = true;
+      vid.preload = "metadata";
+      item.appendChild(vid);
+
+      const viewsBadge = document.createElement("div");
+      viewsBadge.className = "grid-views";
+      viewsBadge.innerHTML = `♥ ${video.likes || 0}`;
+      item.appendChild(viewsBadge);
+
+      if (video.author === userProfile.handle) {
+        const topTools = document.createElement("div");
+        topTools.className = "grid-actions-top";
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "grid-mini-btn";
+        delBtn.innerHTML = "✕";
+        delBtn.title = "Удалить видео";
+        delBtn.onclick = (ev) => {
+          ev.stopPropagation();
+          deleteCloudVideo(video.id);
+        };
+        topTools.appendChild(delBtn);
+        item.appendChild(topTools);
       }
 
-      const grid = document.getElementById("profileGrid");
-      grid.innerHTML = "";
-
-      if (listToShow.length === 0) {
-        const emptyMessages = {
-          mine: "Опубликуйте своё первое видео,<br>нажав на кнопку <b>+</b> внизу экрана",
-          private: "Здесь хранятся ваши приватные видео 🔒<br>Отметьте «Приватное видео» при загрузке",
-          bookmarked: "Сохраняйте интересные видео кнопкой 🔖 в ленте",
-          liked: "Видео, которым вы поставили ♥, появятся здесь"
-        };
-        grid.innerHTML = `<div class="grid-empty">${emptyMessages[currentProfileTab]}</div>`;
-        return;
-      }
-
-      listToShow.forEach(video => {
-        const item = document.createElement("div");
-        item.className = "grid-item";
-
-        if (video.buffer || video.blob) {
-          const blob = video.buffer
-            ? new Blob([video.buffer], { type: video.mimeType || "video/mp4" })
-            : video.blob;
-          const url = URL.createObjectURL(blob);
-          gridObjectUrls.push(url);
-
-          const vid = document.createElement("video");
-          vid.src = url + "#t=0.1";
-          vid.muted = true;
-          vid.preload = "metadata";
-          item.appendChild(vid);
-        } else {
-          item.innerHTML = `<div class="grid-demo-thumb" style="background: ${video.bg || '#222'};">${escapeHtml(video.title || "Видео")}</div>`;
-        }
-
-        if (video.pinned && currentProfileTab === "mine") {
-          const pinTag = document.createElement("div");
-          pinTag.className = "pinned-badge";
-          pinTag.textContent = "Закреплено";
-          item.appendChild(pinTag);
-        }
-
-        const viewsCount = video.views || (video.likes * 12 + 1);
-        const viewsBadge = document.createElement("div");
-        viewsBadge.className = "grid-views";
-        viewsBadge.innerHTML = `▷ ${viewsCount}`;
-        item.appendChild(viewsBadge);
-
-        if (video.isOwn) {
-          const topTools = document.createElement("div");
-          topTools.className = "grid-actions-top";
-
-          if (currentProfileTab === "mine") {
-            const pinBtn = document.createElement("button");
-            pinBtn.className = "grid-mini-btn";
-            pinBtn.innerHTML = "📌";
-            pinBtn.title = video.pinned ? "Открепить" : "Закрепить";
-            pinBtn.onclick = (ev) => {
-              ev.stopPropagation();
-              togglePinVideo(video.id);
-            };
-            topTools.appendChild(pinBtn);
-          }
-
-          const delBtn = document.createElement("button");
-          delBtn.className = "grid-mini-btn";
-          delBtn.innerHTML = "✕";
-          delBtn.title = "Удалить";
-          delBtn.onclick = (ev) => {
-            ev.stopPropagation();
-            deleteSingleVideo(video.id);
-          };
-          topTools.appendChild(delBtn);
-
-          item.appendChild(topTools);
-        }
-
-        item.onclick = () => {
-          if (video.isPrivate) {
-            alert("Это приватное видео. Чтобы открыть его в общей ленте, снимите отметку приватности.");
-            return;
-          }
-          openVideoInFeed(video.id);
-        };
-        grid.appendChild(item);
-      });
-    };
+      item.onclick = () => openVideoInFeed(video.id);
+      grid.appendChild(item);
+    });
   }
 
-  function togglePinVideo(id) {
-    const tx = db.transaction("videos", "readwrite");
-    const store = tx.objectStore("videos");
-    store.get(id).onsuccess = (e) => {
-      const data = e.target.result;
-      data.pinned = !data.pinned;
-      store.put(data);
-      tx.oncomplete = () => renderProfileScreen();
-    };
+  async function deleteCloudVideo(id) {
+    if (!confirm("Удалить это видео для всех пользователей?")) return;
+    const { error } = await supabaseClient.from("videos").delete().eq("id", id);
+    if (!error) {
+      await loadCloudVideos();
+      renderProfileScreen();
+    }
   }
 
   function openVideoInFeed(videoId) {
     switchScreen("home");
     setTimeout(() => {
       const targetCard = document.querySelector(`.video-card[data-video-id="${videoId}"]`);
-      if (targetCard) {
-        targetCard.scrollIntoView({ behavior: "instant" });
-      }
+      if (targetCard) targetCard.scrollIntoView({ behavior: "instant" });
     }, 50);
   }
 
-  function deleteSingleVideo(id) {
-    if (!confirm("Удалить это видео?")) return;
-    const tx = db.transaction("videos", "readwrite");
-    tx.objectStore("videos").delete(id);
-    tx.oncomplete = () => {
-      renderFeed();
-      renderProfileScreen();
-    };
-  }
-
-  /* ================= ОБЩИЕ ФУНКЦИИ ================= */
+  /* ================= ПЛЕЕР И УПРАВЛЕНИЕ ================= */
   function isCardVisible(card) {
     const feed = document.getElementById("feed");
     const feedRect = feed.getBoundingClientRect();
@@ -1441,150 +1500,15 @@
     }
   }
 
-  async function uploadVideo() {
-    const fileInput = document.getElementById("videoFile");
-    const publishBtn = document.getElementById("publishBtn");
-    const caption = document.getElementById("captionInput").value.trim() || "Новое видео";
-    const isPrivate = document.getElementById("privateCheckbox").checked;
-
-    if (!fileInput.files || fileInput.files.length === 0) {
-      alert("Выберите видеофайл с устройства!");
-      return;
-    }
-
-    const file = fileInput.files[0];
-    publishBtn.disabled = true;
-    publishBtn.textContent = "Загрузка...";
-
-    try {
-      const arrayBuffer = await file.arrayBuffer();
-
-      const newVideo = {
-        buffer: arrayBuffer,
-        mimeType: file.type || "video/mp4",
-        author: userProfile.handle,
-        isOwn: true,
-        isPrivate: isPrivate,
-        pinned: false,
-        bookmarked: false,
-        views: 1,
-        caption: caption,
-        likes: 0,
-        liked: false,
-        comments: []
-      };
-
-      const tx = db.transaction("videos", "readwrite");
-      tx.objectStore("videos").add(newVideo);
-      tx.oncomplete = () => {
-        fileInput.value = "";
-        document.getElementById("captionInput").value = "";
-        document.getElementById("privateCheckbox").checked = false;
-        publishBtn.disabled = false;
-        publishBtn.textContent = "Опубликовать";
-        closeModal("uploadModal");
-        renderFeed();
-        if (isPrivate) {
-          switchScreen("profile");
-          switchProfileTab("private");
-        } else if (activeScreen === "profile") {
-          renderProfileScreen();
-        } else {
-          document.getElementById("feed").scrollTo({ top: 0, behavior: "smooth" });
-        }
-      };
-      tx.onerror = () => {
-        alert("Ошибка сохранения видео в память браузера.");
-        publishBtn.disabled = false;
-        publishBtn.textContent = "Опубликовать";
-      };
-    } catch (err) {
-      alert("Не удалось прочитать файл. Попробуйте другой ролик.");
-      publishBtn.disabled = false;
-      publishBtn.textContent = "Опубликовать";
-    }
-  }
-
-  function toggleLike(id, btn) {
-    const tx = db.transaction("videos", "readwrite");
-    const store = tx.objectStore("videos");
-    const req = store.get(id);
-    req.onsuccess = () => {
-      const data = req.result;
-      data.liked = !data.liked;
-      data.likes += data.liked ? 1 : -1;
-      store.put(data);
-      btn.classList.toggle("liked", data.liked);
-      btn.querySelector("span").textContent = data.likes;
-    };
-  }
-
-  function toggleBookmark(id, btn) {
-    const tx = db.transaction("videos", "readwrite");
-    const store = tx.objectStore("videos");
-    const req = store.get(id);
-    req.onsuccess = () => {
-      const data = req.result;
-      data.bookmarked = !data.bookmarked;
-      store.put(data);
-      btn.classList.toggle("bookmarked", data.bookmarked);
-    };
-  }
-
-  function openComments(id) {
-    currentVideoId = id;
-    const tx = db.transaction("videos", "readonly");
-    tx.objectStore("videos").get(id).onsuccess = (e) => {
-      const video = e.target.result;
-      const list = document.getElementById("commentsList");
-      document.getElementById("commentsTitle").textContent = `Комментарии (${video.comments.length})`;
-      list.innerHTML = video.comments.length === 0
-        ? `<div style="color:#777; text-align:center; margin-top:20px;">Пока нет комментариев</div>`
-        : video.comments.map(c => `<div class="comment-item"><div class="comment-author">${escapeHtml(c.author)}</div><div>${escapeHtml(c.text)}</div></div>`).join("");
-      openModal("commentsModal");
-    };
-  }
-
-  function addComment() {
-    const input = document.getElementById("commentInput");
-    const text = input.value.trim();
-    if (!text || !currentVideoId) return;
-
-    const tx = db.transaction("videos", "readwrite");
-    const store = tx.objectStore("videos");
-    store.get(currentVideoId).onsuccess = (e) => {
-      const video = e.target.result;
-      video.comments.push({ author: userProfile.handle, text: text });
-      store.put(video);
-      tx.oncomplete = () => {
-        input.value = "";
-        openComments(currentVideoId);
-        renderFeed();
-      };
-    };
-  }
-
   function shareVideo() {
     navigator.clipboard?.writeText(window.location.href);
-    alert("Ссылка скопирована!");
-  }
-
-  function clearAllVideos() {
-    if (confirm("Удалить все загруженные видео и сбросить ленту?")) {
-      const tx = db.transaction("videos", "readwrite");
-      tx.objectStore("videos").clear();
-      tx.oncomplete = () => {
-        closeModal("editProfileModal");
-        initDemoData();
-        if (activeScreen === "profile") renderProfileScreen();
-      };
-    }
+    alert("Ссылка на сайт скопирована!");
   }
 
   function openModal(id) { document.getElementById(id).classList.add("open"); }
   function closeModal(id) { document.getElementById(id).classList.remove("open"); }
   function escapeHtml(str) {
-    return str.replace(/[&<>'"]/g, tag => ({ '&': '&', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag]));
+    return String(str).replace(/[&<>'"]/g, tag => ({ '&': '&', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag]));
   }
 </script>
 </body>
