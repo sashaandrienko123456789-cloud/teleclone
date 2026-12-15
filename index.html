@@ -48,6 +48,7 @@
   .sidebar { position: absolute; right: 10px; bottom: 18px; display: flex; flex-direction: column; align-items: center; gap: 15px; z-index: 15; }
   .avatar-follow-wrap { position: relative; width: 48px; height: 48px; margin-bottom: 8px; }
   .sidebar-avatar { width: 48px; height: 48px; border-radius: 50%; border: 2px solid #fff; background: #262626; overflow: hidden; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px; cursor: pointer; }
+  .sidebar-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .follow-plus-btn { position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%); width: 22px; height: 22px; border-radius: 50%; background: #fe2c55; color: #fff; border: 1.5px solid #000; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; cursor: pointer; transition: 0.2s; line-height: 1; }
   .follow-plus-btn.following { background: #fff; color: #fe2c55; font-size: 12px; }
 
@@ -422,6 +423,13 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    overflow: hidden;
+  }
+  .tt-person-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
   }
   .tt-person-info { min-width: 0; flex: 1; }
   .tt-person-handle {
@@ -788,8 +796,25 @@
   <!-- Загрузка видео -->
   <div class="modal" id="uploadModal">
     <div class="modal-content">
-      <div class="modal-header"><span>Опубликовать видео</span><button class="close-btn" onclick="closeModal('uploadModal')">&times;</button></div>
-      <input type="file" id="videoFile" accept="video/*">
+      <div class="modal-header"><span>Опубликовать видео</span><button class="close-btn" onclick="cancelUploadAndClose()">&times;</button></div>
+      <input type="file" id="videoFile" accept="video/*,video/mp4,video/quicktime,video/webm" onchange="inspectSelectedVideoFile(event)">
+      <div id="videoCheckBox" style="display:none; background:#232328; border:1px solid #383842; border-radius:10px; padding:10px 12px; font-size:12.5px; line-height:1.4; flex-direction:column; gap:8px;">
+        <div id="videoCheckSummary" style="color:#e5e5ea; font-weight:600;">Проверка файла...</div>
+        <div id="videoCheckHint" style="color:#a0a0ab; font-size:11.5px;"></div>
+        <label id="transcodeOptionRow" style="display:flex; align-items:center; gap:8px; cursor:pointer; color:#fff; font-size:12.5px; user-select:none;">
+          <input type="checkbox" id="forceTranscodeCheck" style="width:16px; height:16px; accent-color:#fe2c55; cursor:pointer;">
+          <span>Перекодировать в стандартный MP4 (H.264 + AAC) перед отправкой</span>
+        </label>
+        <div id="transcodeProgressWrap" style="display:none; flex-direction:column; gap:5px;">
+          <div style="display:flex; justify-content:space-between; font-size:11.5px; color:#25f4ee;">
+            <span id="transcodeProgressLabel">Подготовка перекодирования...</span>
+            <span id="transcodeProgressPct">0%</span>
+          </div>
+          <div style="width:100%; height:6px; background:#141418; border-radius:999px; overflow:hidden;">
+            <div id="transcodeProgressBar" style="width:0%; height:100%; background:linear-gradient(90deg, #25f4ee, #fe2c55); transition:width 0.15s ease;"></div>
+          </div>
+        </div>
+      </div>
       <textarea id="captionInput" rows="2" placeholder="Описание и #хэштеги..."></textarea>
       <button class="primary-btn" id="publishBtn" onclick="uploadVideo()">Опубликовать в облако</button>
     </div>
@@ -873,10 +898,67 @@
     };
     userProfile = saved ? { ...defaults, ...saved } : defaults;
   }
+  function getAuthorAvatar(authorHandle, videoObj = null) {
+    if (videoObj) {
+      const direct = videoObj.avatar_url || videoObj.author_avatar || videoObj.avatar;
+      if (direct && typeof direct === "string" && direct.trim()) return direct.trim();
+    }
+    const norm = normalizeAuthorHandle(authorHandle).toLowerCase();
+    if (currentUser && userProfile?.avatar && normalizeAuthorHandle(userProfile.handle).toLowerCase() === norm) {
+      return userProfile.avatar;
+    }
+    const map = safeReadJson("tt_author_avatars", {});
+    if (map && typeof map === "object") {
+      if (map[norm]) return map[norm];
+      const noAt = norm.replace(/^@/, "");
+      if (map[noAt]) return map[noAt];
+    }
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith("tt_prof_")) {
+        const p = safeReadJson(k, null);
+        if (p && p.avatar && normalizeAuthorHandle(p.handle || "").toLowerCase() === norm) {
+          return p.avatar;
+        }
+      }
+    }
+    return "";
+  }
+
+  function saveAuthorAvatar(authorHandle, avatarDataUrl) {
+    const norm = normalizeAuthorHandle(authorHandle).toLowerCase();
+    if (!norm) return;
+    const map = safeReadJson("tt_author_avatars", {});
+    if (avatarDataUrl) map[norm] = avatarDataUrl;
+    else delete map[norm];
+    try { localStorage.setItem("tt_author_avatars", JSON.stringify(map)); } catch (_e) {}
+  }
+
+  function renderAvatarInnerHtml(authorHandle, videoObj = null) {
+    const avUrl = getAuthorAvatar(authorHandle, videoObj);
+    if (avUrl) {
+      return `<img src="${escapeHtml(avUrl)}" alt="${escapeHtml(authorHandle)}">`;
+    }
+    return escapeHtml(normalizeAuthorHandle(authorHandle).replace("@", "").charAt(0).toUpperCase() || "U");
+  }
+
+  function syncFeedAvatars() {
+    document.querySelectorAll(".video-card").forEach(card => {
+      const author = card.dataset.author || "";
+      const avEl = card.querySelector(".sidebar-avatar");
+      if (avEl && author) {
+        const vidObj = allVideosCache.find(x => String(x.id) === String(card.dataset.videoId));
+        avEl.innerHTML = renderAvatarInnerHtml(author, vidObj);
+      }
+    });
+  }
+
   function persistProfile() {
     if (!currentUser) return;
     try { localStorage.setItem("tt_prof_" + currentUser.id, JSON.stringify(userProfile)); } catch (_e) {}
+    saveAuthorAvatar(userProfile.handle, userProfile.avatar);
     renderProfileHeader();
+    syncFeedAvatars();
   }
   function addNotification(icon, text) {
     notifications.unshift({ icon, text });
@@ -897,11 +979,15 @@
     try {
       const { data } = await sb.auth.getSession();
       currentUser = data?.session?.user || null;
-      if (currentUser) loadLocalProfile();
+      if (currentUser) {
+        loadLocalProfile();
+        saveAuthorAvatar(userProfile.handle, userProfile.avatar);
+      }
     } catch (e) {
       console.warn("Session check warning:", e);
     }
     updateAuthUI();
+    syncFeedAvatars();
     try {
       sb.auth.onAuthStateChange((_e, s) => {
         currentUser = s?.user || null;
@@ -971,7 +1057,7 @@
     currentUser = null;
     updateAuthUI();
   }
-  function handleUploadClick() { if (!currentUser) return openAuthModal("login"); openModal("uploadModal"); }
+  function handleUploadClick() { if (!currentUser) return openAuthModal("login"); resetUploadModalState(); document.getElementById("videoFile").value = ""; openModal("uploadModal"); }
 
   function enterAppWithSound() {
     if (appEntered) return;
@@ -1105,15 +1191,54 @@
     return video.author === userProfile.handle;
   }
 
+  function attemptPlayVideo(v, card) {
+    if (!v || !card) return;
+    if (!appEntered || v.dataset.userPaused === "1") return;
+    if (card.dataset.isActive !== "1") return;
+    const feedEl = card.closest(".feed");
+    if (!isFeedCurrentlyVisible(feedEl)) return;
+
+    v.muted = isGlobalMuted;
+    const p = v.play();
+    if (p && typeof p.then === "function") {
+      p.then(() => {
+        if (card.dataset.isActive === "1") {
+          card.classList.remove("paused");
+        }
+      }).catch(err => {
+        if (card.dataset.isActive !== "1") return;
+        if (err && err.name === "AbortError") return;
+        // Fallback to muted playback if browser autoplay policy blocked audio
+        v.muted = true;
+        v.play().then(() => {
+          if (card.dataset.isActive === "1") card.classList.remove("paused");
+        }).catch(() => {});
+      });
+    }
+  }
+
   function renderFeedList(containerId, list, emptyHtml, isProfileMode = false) {
     const feed = document.getElementById(containerId);
+    // Cleanly release existing video decoders before replacing DOM
+    feed.querySelectorAll("video").forEach(oldV => {
+      try {
+        oldV.pause();
+        oldV.removeAttribute("src");
+        oldV.load();
+      } catch (_e) {}
+    });
     feed.innerHTML = "";
     if (list.length === 0) { feed.innerHTML = `<div class="empty-state">${emptyHtml}</div>`; return; }
 
-    list.forEach(video => {
+    list.forEach((video, idx) => {
+      const author = normalizeAuthorHandle(video.author);
+      if (video.avatar_url) saveAuthorAvatar(author, video.avatar_url);
+
       const card = document.createElement("div");
       card.className = "video-card";
       card.dataset.videoId = video.id;
+      card.dataset.author = author;
+      card.dataset.isActive = idx === 0 ? "1" : "0";
 
       const v = document.createElement("video");
       const rawVideoUrl = String(video.video_url || "").trim();
@@ -1122,18 +1247,30 @@
       v.playsInline = true;
       v.setAttribute("playsinline", "");
       v.setAttribute("webkit-playsinline", "");
-      v.preload = "metadata";
       v.dataset.src = rawVideoUrl;
-      v.src = rawVideoUrl;
       v.dataset.userPaused = "0";
+
+      // Attach src ONLY for the first two videos initially so we never saturate browser HTTP connections
+      if (idx <= 1 && rawVideoUrl) {
+        v.preload = idx === 0 ? "auto" : "metadata";
+        v.src = rawVideoUrl;
+      } else {
+        v.preload = "none";
+      }
 
       let mediaRetryCount = 0;
       let retryTimer = null;
 
-      v.addEventListener("loadeddata", () => {
+      const resumeIfActive = () => {
         const banner = card.querySelector(".video-err-banner");
         if (banner) banner.remove();
-      });
+        if (card.dataset.isActive === "1" && v.paused && v.dataset.userPaused !== "1") {
+          attemptPlayVideo(v, card);
+        }
+      };
+
+      v.addEventListener("loadeddata", resumeIfActive);
+      v.addEventListener("canplay", resumeIfActive);
 
       v.addEventListener("playing", () => {
         card.classList.remove("paused");
@@ -1153,11 +1290,8 @@
             if (!card.isConnected) return;
             v.src = rawVideoUrl;
             v.load();
-            if (appEntered && card.dataset.isActive === "1" && v.dataset.userPaused !== "1") {
-              v.muted = isGlobalMuted;
-              v.play().catch(() => {});
-            }
-          }, 260);
+            attemptPlayVideo(v, card);
+          }, 300);
           return;
         }
         if (!card.querySelector(".video-err-banner")) {
@@ -1196,13 +1330,13 @@
       playIcon.className = "play-icon";
       playIcon.textContent = "▶";
 
-      const author = normalizeAuthorHandle(video.author);
       const isFollowing = followingAuthors.includes(author);
       const isLiked = likedIds.includes(video.id);
       const isBookmarked = bookmarkedIds.includes(video.id);
       const commentsCount = normalizeCommentsArray(video.comments).length;
       const dateStr = video.created_at ? new Date(video.created_at).toLocaleDateString("ru-RU") : "";
       const safeId = escapeHtml(String(video.id));
+      const avatarHtml = renderAvatarInnerHtml(author, video);
 
       const info = document.createElement("div");
       info.className = "video-info";
@@ -1212,7 +1346,7 @@
       side.className = "sidebar";
       side.innerHTML = `
         <div class="avatar-follow-wrap">
-          <div class="sidebar-avatar" onclick="switchScreen('profile')">${escapeHtml(author.replace("@","").charAt(0).toUpperCase() || "U")}</div>
+          <div class="sidebar-avatar" onclick="filterVideosByPerson('${escapeHtml(author)}')">${avatarHtml}</div>
           ${!isProfileMode ? `<button class="follow-plus-btn ${isFollowing ? 'following' : ''}" data-author="${escapeHtml(author)}" onclick="toggleFollowAuthor(this.dataset.author, event)">${isFollowing ? '✓' : '+'}</button>` : ''}
         </div>
         <button class="action-btn ${isLiked ? 'liked' : ''}" onclick="toggleLike('${safeId}', this)">
@@ -1324,39 +1458,34 @@
       card.dataset.isActive = isCurrent ? "1" : "0";
 
       if (isCurrent) {
-        if (!v.getAttribute("src") && v.dataset.src) {
-          v.src = v.dataset.src;
+        const wantedSrc = v.dataset.src || "";
+        if (wantedSrc && v.getAttribute("src") !== wantedSrc) {
+          v.preload = "auto";
+          v.src = wantedSrc;
           v.load();
+        } else {
+          v.preload = "auto";
         }
-        v.preload = "auto";
         if (isProfileMode) {
           const vidObj = allVideosCache.find(x => String(x.id) === String(card.dataset.videoId));
           const views = (vidObj?.likes || 0) * 12 + 16;
           document.getElementById("playerViewsCount").textContent = `Просмотры: ${views}`;
         }
-        if (appEntered && isFeedCurrentlyVisible(feedEl) && v.dataset.userPaused !== "1") {
-          v.muted = isGlobalMuted;
-          card.classList.remove("paused");
-          const p = v.play();
-          if (p && typeof p.catch === "function") {
-            p.catch(() => {
-              if (card.dataset.isActive !== "1") return;
-              v.muted = true;
-              v.play().catch(() => {});
-            });
-          }
-        }
+        attemptPlayVideo(v, card);
       } else {
-        if (!v.paused) v.pause();
+        if (!v.paused) {
+          try { v.pause(); } catch (_e) {}
+        }
         if (dist === 1) {
-          if (!v.getAttribute("src") && v.dataset.src) {
-            v.src = v.dataset.src;
+          const wantedSrc = v.dataset.src || "";
+          if (wantedSrc && v.getAttribute("src") !== wantedSrc) {
+            v.preload = "metadata";
+            v.src = wantedSrc;
           }
-          v.preload = "metadata";
-        } else if (dist > 2) {
+        } else {
           if (v.getAttribute("src")) {
+            v.preload = "none";
             v.removeAttribute("src");
-            v.load();
           }
         }
       }
@@ -1384,11 +1513,12 @@
 
   function setupObserver(feedEl, isProfileMode = false) {
     if (feedEl._scrollTimer) clearTimeout(feedEl._scrollTimer);
-    if (feedEl._scrollHandler) {
-      feedEl.removeEventListener("scroll", feedEl._scrollHandler);
-    }
+    if (feedEl._scrollHandler) feedEl.removeEventListener("scroll", feedEl._scrollHandler);
+    if (feedEl._scrollEndHandler) feedEl.removeEventListener("scrollend", feedEl._scrollEndHandler);
+    if (feedEl._touchEndHandler) feedEl.removeEventListener("touchend", feedEl._touchEndHandler);
 
     const settleActiveCard = () => {
+      clearTimeout(feedEl._scrollTimer);
       const best = getMostVisibleCard(feedEl);
       if (best) activateSingleCardInFeed(feedEl, best, isProfileMode);
     };
@@ -1397,15 +1527,26 @@
       const best = getMostVisibleCard(feedEl);
       feedEl.querySelectorAll(".video-card").forEach(c => {
         if (c !== best) {
+          c.dataset.isActive = "0";
           const vid = c.querySelector("video");
-          if (vid && !vid.paused) vid.pause();
+          if (vid && !vid.paused) {
+            try { vid.pause(); } catch (_e) {}
+          }
         }
       });
       clearTimeout(feedEl._scrollTimer);
-      feedEl._scrollTimer = setTimeout(settleActiveCard, 130);
+      feedEl._scrollTimer = setTimeout(settleActiveCard, 90);
+    };
+
+    feedEl._scrollEndHandler = settleActiveCard;
+    feedEl._touchEndHandler = () => {
+      clearTimeout(feedEl._scrollTimer);
+      feedEl._scrollTimer = setTimeout(settleActiveCard, 110);
     };
 
     feedEl.addEventListener("scroll", feedEl._scrollHandler, { passive: true });
+    feedEl.addEventListener("scrollend", feedEl._scrollEndHandler, { passive: true });
+    feedEl.addEventListener("touchend", feedEl._touchEndHandler, { passive: true });
     requestAnimationFrame(settleActiveCard);
   }
 
@@ -1425,38 +1566,433 @@
     document.getElementById("soundToggle").textContent = isGlobalMuted ? "🔇 Без звука" : "🔊 Звук";
   }
 
+  let selectedVideoAnalysis = null;
+  let activeTranscodeAbort = null;
+
+  function resetUploadModalState() {
+    selectedVideoAnalysis = null;
+    if (activeTranscodeAbort) {
+      try { activeTranscodeAbort(); } catch (_e) {}
+      activeTranscodeAbort = null;
+    }
+    const box = document.getElementById("videoCheckBox");
+    if (box) box.style.display = "none";
+    const prog = document.getElementById("transcodeProgressWrap");
+    if (prog) prog.style.display = "none";
+    const bar = document.getElementById("transcodeProgressBar");
+    if (bar) bar.style.width = "0%";
+    const btn = document.getElementById("publishBtn");
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "Опубликовать в облако";
+    }
+  }
+
+  function cancelUploadAndClose() {
+    resetUploadModalState();
+    closeModal("uploadModal");
+  }
+
+  function formatBytesMb(bytes) {
+    return (bytes / (1024 * 1024)).toFixed(1) + " МБ";
+  }
+
+  async function detectMp4CodecsFromHeader(file) {
+    try {
+      const slice = await file.slice(0, Math.min(file.size, 262144)).arrayBuffer();
+      const bytes = new Uint8Array(slice);
+      let ascii = "";
+      for (let i = 0; i < bytes.length; i++) {
+        const c = bytes[i];
+        ascii += (c >= 32 && c <= 126) ? String.fromCharCode(c) : " ";
+      }
+      const hasFtyp = ascii.includes("ftyp");
+      const isHevc = ascii.includes("hvc1") || ascii.includes("hev1");
+      const isAvc = ascii.includes("avc1") || ascii.includes("avc3");
+      const isAv1 = ascii.includes("av01");
+      const isVp9 = ascii.includes("vp09");
+      const hasAac = ascii.includes("mp4a");
+      return { hasFtyp, isHevc, isAvc, isAv1, isVp9, hasAac };
+    } catch (_e) {
+      return { hasFtyp: false, isHevc: false, isAvc: false, isAv1: false, isVp9: false, hasAac: false };
+    }
+  }
+
+  function probeVideoElementDecode(blobOrFile) {
+    return new Promise(resolve => {
+      const tempUrl = URL.createObjectURL(blobOrFile);
+      const vid = document.createElement("video");
+      vid.muted = true;
+      vid.playsInline = true;
+      vid.preload = "metadata";
+      let settled = false;
+
+      const finish = (res) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        vid.pause();
+        vid.removeAttribute("src");
+        vid.load();
+        URL.revokeObjectURL(tempUrl);
+        resolve(res);
+      };
+
+      const timer = setTimeout(() => {
+        finish({ canDecode: false, errorReason: "Таймаут чтения видеопотока" });
+      }, 6000);
+
+      vid.onloadeddata = () => {
+        finish({
+          canDecode: vid.videoWidth > 0 && vid.videoHeight > 0,
+          width: vid.videoWidth || 0,
+          height: vid.videoHeight || 0,
+          duration: Number.isFinite(vid.duration) ? vid.duration : 0,
+          errorReason: (vid.videoWidth > 0 && vid.videoHeight > 0) ? "" : "В файле отсутствует видеодорожка"
+        });
+      };
+
+      vid.onerror = () => {
+        const code = vid.error?.code;
+        const msg = code === 4 ? "Формат/кодек не поддерживается браузером"
+          : code === 3 ? "Ошибка декодирования видеопотока"
+          : "Не удалось прочитать видеофайл";
+        finish({ canDecode: false, errorReason: msg });
+      };
+
+      vid.src = tempUrl;
+      vid.load();
+    });
+  }
+
+  function getSupportedMp4RecorderMime() {
+    if (typeof MediaRecorder === "undefined" || typeof MediaRecorder.isTypeSupported !== "function") {
+      return "";
+    }
+    const candidates = [
+      "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
+      "video/mp4;codecs=avc1.4D401E,mp4a.40.2",
+      "video/mp4;codecs=avc1,mp4a.40.2",
+      "video/mp4;codecs=avc1",
+      "video/mp4",
+      "video/webm;codecs=vp8,opus",
+      "video/webm"
+    ];
+    for (const mime of candidates) {
+      try {
+        if (MediaRecorder.isTypeSupported(mime)) return mime;
+      } catch (_e) {}
+    }
+    return "";
+  }
+
+  async function inspectSelectedVideoFile(event) {
+    const file = event?.target?.files?.[0];
+    const box = document.getElementById("videoCheckBox");
+    const summaryEl = document.getElementById("videoCheckSummary");
+    const hintEl = document.getElementById("videoCheckHint");
+    const forceCheck = document.getElementById("forceTranscodeCheck");
+    const optionRow = document.getElementById("transcodeOptionRow");
+    const btn = document.getElementById("publishBtn");
+
+    if (!file) {
+      resetUploadModalState();
+      return;
+    }
+
+    box.style.display = "flex";
+    summaryEl.style.color = "#e5e5ea";
+    summaryEl.textContent = "⏳ Проверка формата и декодирования видео...";
+    hintEl.textContent = `Файл: ${file.name} (${formatBytesMb(file.size)})`;
+    btn.disabled = true;
+
+    const ext = (file.name.split(".").pop() || "").toLowerCase();
+    const headerInfo = await detectMp4CodecsFromHeader(file);
+    const probe = await probeVideoElementDecode(file);
+    const recorderMime = getSupportedMp4RecorderMime();
+
+    const isMp4Container = ext === "mp4" || file.type === "video/mp4" || headerInfo.hasFtyp;
+    const isHeavyResolution = (probe.width || 0) > 1280 || (probe.height || 0) > 1920;
+    const isLargeFile = file.size > 28 * 1024 * 1024;
+    const needsTranscode = !isMp4Container || headerInfo.isHevc || headerInfo.isAv1 || headerInfo.isVp9 || isHeavyResolution || isLargeFile;
+
+    selectedVideoAnalysis = {
+      file,
+      ext,
+      headerInfo,
+      probe,
+      isMp4Container,
+      needsTranscode,
+      recorderMime
+    };
+
+    if (!probe.canDecode) {
+      summaryEl.style.color = "#ff6b86";
+      summaryEl.textContent = `❌ Ошибка файла: ${probe.errorReason}`;
+      hintEl.textContent = "Этот файл не сможет воспроизвестись в ленте (вероятно HEVC/H.265, MKV или битый поток). Пересохраните его в MP4 (H.264 + AAC) в редакторе телефона и выберите снова.";
+      optionRow.style.display = "none";
+      forceCheck.checked = false;
+      btn.disabled = true;
+      return;
+    }
+
+    const resInfo = `${probe.width}×${probe.height}${probe.duration ? ` · ${Math.round(probe.duration)}с` : ""} · ${formatBytesMb(file.size)}`;
+    optionRow.style.display = recorderMime ? "flex" : "none";
+
+    if (needsTranscode) {
+      const reasons = [];
+      if (!isMp4Container) reasons.push(`контейнер .${ext || "unknown"} вместо MP4`);
+      if (headerInfo.isHevc) reasons.push("кодек HEVC/H.265");
+      if (headerInfo.isAv1 || headerInfo.isVp9) reasons.push("нестандартный видеокодек");
+      if (isHeavyResolution) reasons.push("высокое разрешение > 1080p");
+      if (isLargeFile) reasons.push("большой размер файла");
+
+      summaryEl.style.color = "#face15";
+      summaryEl.textContent = `⚠️ Обнаружен риск ошибки (${reasons.join(", ") || "нестандартный формат"})`;
+      if (recorderMime) {
+        forceCheck.checked = true;
+        hintEl.textContent = `${resInfo}. Включено автоматическое перекодирование в совместимый MP4 перед отправкой в облако.`;
+      } else {
+        forceCheck.checked = false;
+        hintEl.textContent = `${resInfo}. Ваш браузер не поддерживает авто-перекодирование — при ошибке воспроизведения пересохраните файл в MP4 (H.264).`;
+      }
+    } else {
+      summaryEl.style.color = "#25f4ee";
+      summaryEl.textContent = "✅ Формат проверен: совместимый MP4";
+      forceCheck.checked = false;
+      hintEl.textContent = `${resInfo}. Видео готово к быстрой публикации (при желании можно включить перекодирование для сжатия).`;
+    }
+
+    btn.disabled = false;
+  }
+
+  function transcodeVideoToCompatibleMp4(file, onProgress) {
+    return new Promise((resolve, reject) => {
+      const mimeType = getSupportedMp4RecorderMime();
+      if (!mimeType) {
+        return reject(new Error("Браузер не поддерживает запись MP4/WebM через MediaRecorder."));
+      }
+
+      const sourceUrl = URL.createObjectURL(file);
+      const video = document.createElement("video");
+      video.src = sourceUrl;
+      video.playsInline = true;
+      video.muted = false;
+      video.crossOrigin = "anonymous";
+      video.preload = "auto";
+
+      let cancelled = false;
+      let recorder = null;
+      let rafId = null;
+      let audioCtx = null;
+
+      const cleanup = () => {
+        if (rafId) cancelAnimationFrame(rafId);
+        try { video.pause(); } catch (_e) {}
+        video.removeAttribute("src");
+        video.load();
+        URL.revokeObjectURL(sourceUrl);
+        if (audioCtx) {
+          try { audioCtx.close(); } catch (_e) {}
+        }
+      };
+
+      activeTranscodeAbort = () => {
+        cancelled = true;
+        if (recorder && recorder.state !== "inactive") {
+          try { recorder.stop(); } catch (_e) {}
+        }
+        cleanup();
+      };
+
+      video.onerror = () => {
+        cleanup();
+        reject(new Error("Не удалось декодировать исходный видеофайл при перекодировании."));
+      };
+
+      video.onloadedmetadata = async () => {
+        try {
+          const srcW = video.videoWidth || 720;
+          const srcH = video.videoHeight || 1280;
+          const maxLongSide = 1280;
+          const scale = Math.min(1, maxLongSide / Math.max(srcW, srcH));
+          // Ensure even dimensions required by H.264 encoders
+          const outW = Math.max(2, Math.floor((srcW * scale) / 2) * 2);
+          const outH = Math.max(2, Math.floor((srcH * scale) / 2) * 2);
+
+          const canvas = document.createElement("canvas");
+          canvas.width = outW;
+          canvas.height = outH;
+          const ctx = canvas.getContext("2d", { alpha: false });
+
+          const canvasStream = canvas.captureStream(30);
+          const combinedTracks = [...canvasStream.getVideoTracks()];
+
+          try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              audioCtx = new AudioCtx();
+              if (audioCtx.state === "suspended") await audioCtx.resume();
+              const sourceNode = audioCtx.createMediaElementSource(video);
+              const destNode = audioCtx.createMediaStreamDestination();
+              sourceNode.connect(destNode);
+              const audioTracks = destNode.stream.getAudioTracks();
+              if (audioTracks.length) combinedTracks.push(...audioTracks);
+            }
+          } catch (_audioErr) {
+            // Proceed with video track if audio capture is unavailable
+          }
+
+          const finalStream = new MediaStream(combinedTracks);
+          const chunks = [];
+          recorder = new MediaRecorder(finalStream, {
+            mimeType,
+            videoBitsPerSecond: 2_600_000,
+            audioBitsPerSecond: 128_000
+          });
+
+          recorder.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+          };
+
+          recorder.onerror = (ev) => {
+            cleanup();
+            reject(new Error(ev?.error?.message || "Ошибка перекодирования видео."));
+          };
+
+          recorder.onstop = () => {
+            cleanup();
+            activeTranscodeAbort = null;
+            if (cancelled) return reject(new Error("Перекодирование отменено."));
+            const outType = mimeType.includes("mp4") ? "video/mp4" : "video/webm";
+            const outExt = outType === "video/mp4" ? "mp4" : "webm";
+            const blob = new Blob(chunks, { type: outType });
+            if (!blob.size) return reject(new Error("Пустой результат после перекодирования."));
+            resolve({ blob, ext: outExt, contentType: outType });
+          };
+
+          const drawFrame = () => {
+            if (cancelled) return;
+            if (!video.paused && !video.ended) {
+              ctx.drawImage(video, 0, 0, outW, outH);
+              if (video.duration > 0 && typeof onProgress === "function") {
+                const pct = Math.min(99, Math.round((video.currentTime / video.duration) * 100));
+                onProgress(pct);
+              }
+              rafId = requestAnimationFrame(drawFrame);
+            }
+          };
+
+          video.onended = () => {
+            ctx.drawImage(video, 0, 0, outW, outH);
+            if (typeof onProgress === "function") onProgress(100);
+            if (recorder && recorder.state !== "inactive") {
+              setTimeout(() => {
+                try { recorder.stop(); } catch (_e) {}
+              }, 120);
+            }
+          };
+
+          recorder.start(250);
+          await video.play();
+          drawFrame();
+        } catch (err) {
+          cleanup();
+          reject(err);
+        }
+      };
+    });
+  }
+
   async function uploadVideo() {
     if (!sb) return alert("Нет подключения к облаку.");
-    const file = document.getElementById("videoFile").files?.[0];
+    const fileInput = document.getElementById("videoFile");
+    const file = fileInput.files?.[0];
     if (!file) return alert("Выберите видео!");
+
+    if (selectedVideoAnalysis && !selectedVideoAnalysis.probe?.canDecode) {
+      return alert("Этот файл не поддерживается браузером. Выберите другой файл или пересохраните его в MP4 (H.264).");
+    }
+
     const btn = document.getElementById("publishBtn");
-    btn.disabled = true; btn.textContent = "Загрузка...";
+    const shouldTranscode = Boolean(document.getElementById("forceTranscodeCheck")?.checked);
+    const progWrap = document.getElementById("transcodeProgressWrap");
+    const progLabel = document.getElementById("transcodeProgressLabel");
+    const progPct = document.getElementById("transcodeProgressPct");
+    const progBar = document.getElementById("transcodeProgressBar");
+
+    btn.disabled = true;
+    btn.textContent = "Проверка...";
+
     try {
-      const ext = (file.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "") || "mp4";
+      let uploadPayloadBlob = file;
+      let ext = (file.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "") || "mp4";
+      let contentType = file.type || (ext === "mp4" ? "video/mp4" : "application/octet-stream");
+
+      if (shouldTranscode) {
+        progWrap.style.display = "flex";
+        progLabel.textContent = "Перекодирование в MP4...";
+        progPct.textContent = "0%";
+        progBar.style.width = "0%";
+        btn.textContent = "Перекодирование 0%...";
+
+        const transcoded = await transcodeVideoToCompatibleMp4(file, (pct) => {
+          progPct.textContent = `${pct}%`;
+          progBar.style.width = `${pct}%`;
+          btn.textContent = `Перекодирование ${pct}%...`;
+        });
+
+        progLabel.textContent = "Проверка готового MP4...";
+        const verifyResult = await probeVideoElementDecode(transcoded.blob);
+        if (!verifyResult.canDecode) {
+          throw new Error("Перекодированный файл не прошёл проверку воспроизведения.");
+        }
+
+        uploadPayloadBlob = transcoded.blob;
+        ext = transcoded.ext;
+        contentType = transcoded.contentType;
+        progLabel.textContent = `Готово (${formatBytesMb(uploadPayloadBlob.size)})`;
+      }
+
       const fileName = `${currentUser.id}_${Date.now()}.${ext}`;
       btn.textContent = "Загрузка в облако...";
-      const { error: upErr } = await sb.storage.from("videos").upload(fileName, file, {
-        contentType: file.type || "video/mp4",
+      const { error: upErr } = await sb.storage.from("videos").upload(fileName, uploadPayloadBlob, {
+        contentType,
         cacheControl: "3600",
         upsert: false
       });
       if (upErr) throw upErr;
       const { data: urlData } = sb.storage.from("videos").getPublicUrl(fileName);
-      const { error: dbErr } = await sb.from("videos").insert([{
+      const basePayload = {
         video_url: urlData.publicUrl,
         author: userProfile.handle,
         caption: document.getElementById("captionInput").value.trim(),
         likes: 0,
         comments: []
-      }]);
+      };
+      let dbErr = null;
+      if (userProfile.avatar) {
+        const resWithAvatar = await sb.from("videos").insert([{ ...basePayload, avatar_url: userProfile.avatar }]);
+        if (resWithAvatar.error) {
+          const resFallback = await sb.from("videos").insert([basePayload]);
+          dbErr = resFallback.error;
+        }
+      } else {
+        const resPlain = await sb.from("videos").insert([basePayload]);
+        dbErr = resPlain.error;
+      }
       if (dbErr) throw dbErr;
       addNotification("🎬", `Ваше видео опубликовано от имени ${userProfile.handle}`);
-      document.getElementById("videoFile").value = "";
+      fileInput.value = "";
       document.getElementById("captionInput").value = "";
+      resetUploadModalState();
       closeModal("uploadModal");
       await loadVideosFromCloud();
-    } catch (e) { alert("Ошибка: " + e.message); }
-    finally { btn.disabled = false; btn.textContent = "Опубликовать в облако"; }
+    } catch (e) {
+      alert("Ошибка: " + e.message);
+      btn.disabled = false;
+      btn.textContent = "Опубликовать в облако";
+    }
   }
 
   function renderProfileHeader() {
@@ -1483,7 +2019,29 @@
   function changeAvatar(e) {
     const f = e.target.files?.[0]; if (!f) return;
     const r = new FileReader();
-    r.onload = ev => { userProfile.avatar = ev.target.result; persistProfile(); };
+    r.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const maxSide = 256;
+          const scale = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          userProfile.avatar = canvas.toDataURL("image/jpeg", 0.85);
+        } catch (_err) {
+          userProfile.avatar = ev.target.result;
+        }
+        persistProfile();
+      };
+      img.onerror = () => {
+        userProfile.avatar = ev.target.result;
+        persistProfile();
+      };
+      img.src = ev.target.result;
+    };
     r.readAsDataURL(f);
   }
   function changeBanner(e) {
@@ -1566,8 +2124,7 @@
     const feed = document.getElementById("profilePlayerFeed");
     const target = feed.children[startIdx];
     if (target) target.scrollIntoView({ behavior: "instant" });
-    const v = target?.querySelector("video");
-    if (v) { v.muted = isGlobalMuted; v.play().catch(() => {}); }
+    requestAnimationFrame(() => playVisibleVideoIn("profilePlayerFeed"));
   }
 
   function closeProfilePlayer() {
@@ -1974,11 +2531,11 @@
         <div class="tt-people-list">
           ${people.map(p => {
             const isSub = followingAuthors.includes(p.handle);
-            const initial = escapeHtml(p.handle.replace(/^@/, "").charAt(0).toUpperCase() || "U");
+            const personAvatarHtml = renderAvatarInnerHtml(p.handle);
             return `
               <div class="tt-person-row">
                 <div class="tt-person-left" onclick="filterVideosByPerson('${escapeHtml(p.handle)}')">
-                  <div class="tt-person-avatar">${initial}</div>
+                  <div class="tt-person-avatar">${personAvatarHtml}</div>
                   <div class="tt-person-info">
                     <div class="tt-person-handle">${escapeHtml(p.handle)}</div>
                     <div class="tt-person-sub">${p.videoCount} видео · ${p.likesSum} лайков</div>
@@ -2018,11 +2575,7 @@
     const targetCard = Array.from(feed.children).find(el => String(el.dataset.videoId) === String(videoId));
     if (targetCard) {
       targetCard.scrollIntoView({ behavior: "instant" });
-      const v = targetCard.querySelector("video");
-      if (v) {
-        v.muted = isGlobalMuted;
-        v.play().catch(() => {});
-      }
+      requestAnimationFrame(() => playVisibleVideoIn("feed"));
     }
   }
 
@@ -2175,11 +2728,11 @@
     } else {
       body.innerHTML = list.map(handle => {
         const isSub = followingAuthors.includes(handle);
-        const initial = escapeHtml(handle.replace(/^@/, "").charAt(0).toUpperCase() || "U");
+        const followAvatarHtml = renderAvatarInnerHtml(handle);
         return `
           <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:#242428;padding:10px 12px;border-radius:10px;">
             <div onclick="closeModal('followListModal'); applyFeedFilter('', '${escapeHtml(handle)}');" style="display:flex;align-items:center;gap:10px;cursor:pointer;min-width:0;flex:1;">
-              <div style="width:38px;height:38px;border-radius:50%;background:#121214;border:1px solid #444;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;">${initial}</div>
+              <div style="width:38px;height:38px;border-radius:50%;background:#121214;border:1px solid #444;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;overflow:hidden;">${followAvatarHtml}</div>
               <div style="font-size:14px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(handle)}</div>
             </div>
             <button onclick="toggleFollowAuthor('${escapeHtml(handle)}', event); openFollowListModal('${mode}');" style="padding:6px 12px;border-radius:6px;border:none;font-size:12.5px;font-weight:700;cursor:pointer;background:${isSub ? '#3a3a40' : '#fe2c55'};color:#fff;">
