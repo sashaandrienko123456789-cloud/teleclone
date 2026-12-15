@@ -673,6 +673,7 @@
       <h3>Войдите в аккаунт</h3>
       <p style="color:#888; font-size:13.5px;">Зарегистрируйтесь по Email, чтобы публиковать видео и добавлять друзей.</p>
       <button class="primary-btn" style="width:220px;" onclick="openAuthModal('login')">Войти или зарегистрироваться</button>
+      <div id="envDiagNote" style="font-size:11.5px; color:#777; max-width:300px; line-height:1.35;"></div>
     </div>
 
     <div id="loggedInProfileBox" style="display:none;">
@@ -1040,28 +1041,77 @@
     if (!sb || !sb.auth) return showAuthStatus("Сервис авторизации недоступен.", true);
     const email = document.getElementById("authEmailInput").value.trim();
     const password = document.getElementById("authPasswordInput").value.trim();
+    const submitBtn = document.getElementById("authSubmitBtn");
     if (!email || !email.includes("@")) return showAuthStatus("Введите корректный Email во второе поле.", true);
     if (password.length < 6) return showAuthStatus("Пароль от 6 символов.", true);
-    if (authMode === "register") {
-      let h = document.getElementById("authHandleInput").value.trim() || ("@" + email.split("@")[0]);
-      if (!h.startsWith("@")) h = "@" + h;
-      const { data, error } = await sb.auth.signUp({ email, password, options: { data: { handle: h, name: h.replace("@", "") } } });
-      if (error) return showAuthStatus("Ошибка: " + error.message, true);
-      if (data.user && !data.session) { pendingEmail = email; showOtpStep(); showAuthStatus("Код отправлен на " + email, false); }
-      else { closeModal("authModal"); switchScreen("profile"); }
-    } else {
-      const { error } = await sb.auth.signInWithPassword({ email, password });
-      if (error) return showAuthStatus("Ошибка входа: " + error.message, true);
-      closeModal("authModal"); switchScreen("profile");
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Подождите...";
+    }
+
+    try {
+      if (authMode === "register") {
+        let h = document.getElementById("authHandleInput").value.trim() || ("@" + email.split("@")[0]);
+        if (!h.startsWith("@")) h = "@" + h;
+        const { data, error } = await sb.auth.signUp({
+          email,
+          password,
+          options: { data: { handle: h, name: h.replace("@", "") } }
+        });
+        if (error) {
+          showAuthStatus("Ошибка: " + error.message, true);
+          return;
+        }
+        if (data.user && !data.session) {
+          pendingEmail = email;
+          showOtpStep();
+          showAuthStatus("Код отправлен на " + email, false);
+        } else {
+          currentUser = data?.user || null;
+          if (currentUser) loadLocalProfile();
+          updateAuthUI();
+          closeModal("authModal");
+          switchScreen("profile");
+        }
+      } else {
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) {
+          showAuthStatus("Ошибка входа: " + error.message, true);
+          return;
+        }
+        currentUser = data?.user || null;
+        if (currentUser) loadLocalProfile();
+        updateAuthUI();
+        closeModal("authModal");
+        switchScreen("profile");
+      }
+    } catch (err) {
+      const msg = err?.message || String(err);
+      showAuthStatus("Нет связи с сервером входа (" + msg + "). Проверьте интернет, VPN/блокировщик или откройте страницу по HTTP/HTTPS.", true);
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = authMode === "login" ? "Войти" : "Зарегистрироваться";
+      }
     }
   }
   async function verifyEmailCode() {
     if (!sb || !sb.auth) return;
     const token = document.getElementById("authOtpInput").value.trim();
     const email = pendingEmail || document.getElementById("authEmailInput").value.trim();
-    const { error } = await sb.auth.verifyOtp({ email, token, type: "signup" });
-    if (error) return showAuthStatus("Неверный код: " + error.message, true);
-    closeModal("authModal"); switchScreen("profile");
+    if (!token) return showAuthStatus("Введите код из письма.", true);
+    try {
+      const { data, error } = await sb.auth.verifyOtp({ email, token, type: "signup" });
+      if (error) return showAuthStatus("Неверный код: " + error.message, true);
+      currentUser = data?.user || null;
+      if (currentUser) loadLocalProfile();
+      updateAuthUI();
+      closeModal("authModal");
+      switchScreen("profile");
+    } catch (err) {
+      showAuthStatus("Ошибка проверки кода: " + (err?.message || err), true);
+    }
   }
   async function logoutUser() {
     try { if (sb && sb.auth) await sb.auth.signOut(); } catch (_e) {}
@@ -2839,6 +2889,18 @@
     }
     openModal("followListModal");
   }
+
+  (function showEnvDiagIfNeeded() {
+    const el = document.getElementById("envDiagNote");
+    if (!el) return;
+    const issues = [];
+    if (!sb) issues.push("не загрузился SDK Supabase (проверьте интернет/блокировщик)");
+    if (window.location.protocol === "file:") issues.push("открыто как file:// (лучше запускать через локальный сервер или HTTPS)");
+    if (issues.length) {
+      el.style.color = "#face15";
+      el.textContent = "Подсказка: " + issues.join("; ") + ".";
+    }
+  })();
 
   initAuth();
   loadVideosFromCloud();
