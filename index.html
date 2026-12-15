@@ -36,7 +36,6 @@
     box-shadow: 0 0 25px rgba(255,255,255,0.1);
   }
 
-  /* Лента */
   .feed {
     flex: 1;
     width: 100%;
@@ -50,7 +49,6 @@
     display: none;
   }
 
-  /* Карточка видео */
   .video-card {
     position: relative;
     width: 100%;
@@ -70,29 +68,65 @@
     object-fit: cover;
     cursor: pointer;
     display: block;
+    background: #000;
   }
 
   .play-icon {
     position: absolute;
-    font-size: 60px;
-    color: rgba(255,255,255,0.85);
+    font-size: 64px;
+    color: rgba(255,255,255,0.9);
     pointer-events: none;
     opacity: 0;
     transition: 0.2s;
-    text-shadow: 0 2px 10px rgba(0,0,0,0.6);
+    text-shadow: 0 2px 15px rgba(0,0,0,0.8);
+    z-index: 12;
   }
   .video-card.paused .play-icon {
     opacity: 1;
   }
 
-  /* Кнопка звука */
+  .tap-to-start {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(4px);
+    z-index: 18;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    cursor: pointer;
+  }
+  .video-card.blocked .tap-to-start {
+    display: flex;
+  }
+  .tap-circle {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: #fe2c55;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    box-shadow: 0 4px 20px rgba(254, 44, 85, 0.6);
+  }
+  .tap-label {
+    font-size: 14px;
+    font-weight: 600;
+    background: rgba(0,0,0,0.7);
+    padding: 6px 14px;
+    border-radius: 20px;
+  }
+
   .sound-badge {
     position: absolute;
     top: 16px;
     right: 16px;
-    background: rgba(0, 0, 0, 0.65);
+    background: rgba(0, 0, 0, 0.7);
     backdrop-filter: blur(6px);
-    border: 1px solid rgba(255,255,255,0.2);
+    border: 1px solid rgba(255,255,255,0.25);
     color: #fff;
     padding: 8px 14px;
     border-radius: 20px;
@@ -105,14 +139,13 @@
     gap: 6px;
   }
 
-  /* Описание и автор */
   .video-info {
     position: absolute;
     bottom: 20px;
     left: 15px;
     right: 80px;
     z-index: 10;
-    text-shadow: 1px 1px 4px rgba(0,0,0,0.9);
+    text-shadow: 1px 1px 4px rgba(0,0,0,0.95);
     pointer-events: none;
   }
   .author {
@@ -125,7 +158,6 @@
     line-height: 1.35;
   }
 
-  /* Боковая панель действий */
   .sidebar {
     position: absolute;
     right: 12px;
@@ -152,7 +184,7 @@
     width: 46px;
     height: 46px;
     border-radius: 50%;
-    background: rgba(30,30,30,0.65);
+    background: rgba(30,30,30,0.7);
     backdrop-filter: blur(6px);
     display: flex;
     align-items: center;
@@ -167,7 +199,6 @@
     color: #fe2c55;
   }
 
-  /* Нижняя навигация */
   .bottom-nav {
     flex-shrink: 0;
     width: 100%;
@@ -224,7 +255,6 @@
     line-height: 1;
   }
 
-  /* Модальные окна */
   .modal {
     position: absolute;
     inset: 0;
@@ -265,7 +295,6 @@
     line-height: 1;
   }
 
-  /* Комментарии и формы */
   .comments-list {
     overflow-y: auto;
     flex: 1;
@@ -310,6 +339,10 @@
     font-size: 14px;
     cursor: pointer;
   }
+  .primary-btn:disabled {
+    background: #555;
+    cursor: not-allowed;
+  }
   .empty-state {
     text-align: center;
     color: #888;
@@ -331,15 +364,12 @@
 <body>
 
 <div class="app-container">
-  <!-- Глобальный переключатель звука -->
   <button class="sound-badge" id="soundToggle" onclick="toggleGlobalMute()">
     🔇 Включить звук
   </button>
 
-  <!-- Лента -->
   <div class="feed" id="feed"></div>
 
-  <!-- Нижнее меню -->
   <div class="bottom-nav">
     <button class="nav-item active" onclick="scrollToTop()">
       <span class="nav-icon">🏠</span>
@@ -364,7 +394,7 @@
       <input type="file" id="videoFile" accept="video/*">
       <input type="text" id="authorInput" placeholder="Ваш никнейм (например, @alex)" value="@user">
       <textarea id="captionInput" rows="2" placeholder="Добавьте описание и #хэштеги..."></textarea>
-      <button class="primary-btn" onclick="uploadVideo()">Опубликовать</button>
+      <button class="primary-btn" id="publishBtn" onclick="uploadVideo()">Опубликовать</button>
     </div>
   </div>
 
@@ -387,9 +417,10 @@
 <script>
   let db;
   let currentVideoId = null;
-  let isGlobalMuted = true; // Браузеры разрешают автозапуск при входе только без звука
+  let isGlobalMuted = true;
+  let activeObjectUrls = [];
 
-  const request = indexedDB.open("TikTokCloneDB_v2", 1);
+  const request = indexedDB.open("TikTokCloneDB_v3", 1);
   request.onupgradeneeded = (e) => {
     db = e.target.result;
     db.createObjectStore("videos", { keyPath: "id", autoIncrement: true });
@@ -407,26 +438,15 @@
       if (countReq.result === 0) {
         const demos = [
           {
-            bg: "linear-gradient(135deg, #2b1055 0%, #7597de 100%)",
-            icon: "🚀",
-            title: "Карточка №2 — Свайп работает!",
-            subtitle: "Потяните вниз, чтобы вернуться наверх, или нажмите «+» внизу для загрузки своего видео.",
-            author: "@creator_pro",
-            caption: "Вторая карточка для проверки скролла вверх и вниз ⬆️⬇️ #тест #лента",
-            likes: 85,
-            liked: false,
-            comments: []
-          },
-          {
             bg: "linear-gradient(135deg, #1e1e2f 0%, #fe2c55 150%)",
             icon: "🎬",
-            title: "Добро пожаловать! Листай вверх ⬆️",
-            subtitle: "Нажмите «+» внизу, чтобы загрузить своё видео. Оно запустится автоматически сразу при открытии!",
+            title: "Добро пожаловать!",
+            subtitle: "Нажмите «+» внизу, чтобы загрузить своё видео.",
             author: "@welcome_bot",
-            caption: "Автозапуск видео при входе теперь работает без клика! #tiktokclone",
+            caption: "Загрузи видео через «+» внизу экрана #tiktokclone",
             likes: 142,
             liked: false,
-            comments: [{ author: "@maria", text: "Видео теперь запускается само!" }]
+            comments: []
           }
         ];
         const writeTx = db.transaction("videos", "readwrite");
@@ -440,6 +460,9 @@
   }
 
   function renderFeed() {
+    activeObjectUrls.forEach(u => URL.revokeObjectURL(u));
+    activeObjectUrls = [];
+
     const feed = document.getElementById("feed");
     feed.innerHTML = "";
     const tx = db.transaction("videos", "readonly");
@@ -457,17 +480,71 @@
         const card = document.createElement("div");
         card.className = "video-card";
 
-        let mediaHtml = "";
-        if (video.blob) {
-          const videoSrc = URL.createObjectURL(video.blob);
-          const autoAttr = index === 0 ? "autoplay" : "";
-          const mutedAttr = isGlobalMuted ? "muted" : "";
-          mediaHtml = `
-            <video src="${videoSrc}" ${autoAttr} ${mutedAttr} loop playsinline webkit-playsinline preload="auto" onclick="togglePlay(this)"></video>
-            <div class="play-icon">▶</div>
+        if (video.buffer || video.blob) {
+          const blob = video.buffer
+            ? new Blob([video.buffer], { type: video.mimeType || "video/mp4" })
+            : video.blob;
+
+          const videoSrc = URL.createObjectURL(blob);
+          activeObjectUrls.push(videoSrc);
+
+          const videoEl = document.createElement("video");
+          videoEl.src = videoSrc;
+          videoEl.muted = true;
+          videoEl.defaultMuted = true;
+          videoEl.loop = true;
+          videoEl.playsInline = true;
+          videoEl.autoplay = (index === 0);
+          videoEl.setAttribute("muted", "");
+          videoEl.setAttribute("playsinline", "");
+          videoEl.setAttribute("webkit-playsinline", "");
+          if (index === 0) videoEl.setAttribute("autoplay", "");
+          videoEl.preload = "auto";
+          videoEl.onclick = () => togglePlay(videoEl);
+
+          videoEl.addEventListener("playing", () => {
+            card.classList.remove("paused");
+            card.classList.remove("blocked");
+          });
+          videoEl.addEventListener("pause", () => {
+            if (isCardVisible(card)) {
+              card.classList.add("paused");
+            }
+          });
+
+          const playIcon = document.createElement("div");
+          playIcon.className = "play-icon";
+          playIcon.textContent = "▶";
+
+          const tapOverlay = document.createElement("div");
+          tapOverlay.className = "tap-to-start";
+          tapOverlay.innerHTML = `
+            <div class="tap-circle">▶</div>
+            <div class="tap-label">Нажмите для запуска</div>
           `;
+          tapOverlay.onclick = () => {
+            card.classList.remove("blocked");
+            isGlobalMuted = false;
+            videoEl.muted = false;
+            updateSoundButton();
+            videoEl.play();
+          };
+
+          card.appendChild(videoEl);
+          card.appendChild(playIcon);
+          card.appendChild(tapOverlay);
+
+          const tryPlay = () => {
+            if (index === 0 || isCardVisible(card)) {
+              forceStartVideo(videoEl);
+            }
+          };
+          videoEl.addEventListener("loadedmetadata", tryPlay);
+          videoEl.addEventListener("canplay", tryPlay);
+          setTimeout(tryPlay, 100);
+          setTimeout(tryPlay, 400);
         } else {
-          mediaHtml = `
+          card.innerHTML = `
             <div class="demo-placeholder" style="background: ${video.bg || '#1a1a2e'};">
               <div style="font-size: 54px; margin-bottom: 16px;">${video.icon || '📱'}</div>
               <h2 style="margin-bottom: 12px; font-size: 20px;">${escapeHtml(video.title || "Демо-карточка")}</h2>
@@ -476,75 +553,80 @@
           `;
         }
 
-        card.innerHTML = `
-          ${mediaHtml}
-          <div class="video-info">
-            <div class="author">${escapeHtml(video.author)}</div>
-            <div class="caption">${escapeHtml(video.caption)}</div>
-          </div>
-          <div class="sidebar">
-            <button class="action-btn ${video.liked ? 'liked' : ''}" onclick="toggleLike(${video.id}, this)">
-              <div class="icon-circle">♥</div>
-              <span>${video.likes}</span>
-            </button>
-            <button class="action-btn" onclick="openComments(${video.id})">
-              <div class="icon-circle">💬</div>
-              <span>${video.comments.length}</span>
-            </button>
-            <button class="action-btn" onclick="shareVideo()">
-              <div class="icon-circle">↗</div>
-              <span>Поделиться</span>
-            </button>
-          </div>
+        const infoDiv = document.createElement("div");
+        infoDiv.className = "video-info";
+        infoDiv.innerHTML = `
+          <div class="author">${escapeHtml(video.author)}</div>
+          <div class="caption">${escapeHtml(video.caption)}</div>
         `;
+
+        const sidebarDiv = document.createElement("div");
+        sidebarDiv.className = "sidebar";
+        sidebarDiv.innerHTML = `
+          <button class="action-btn ${video.liked ? 'liked' : ''}" onclick="toggleLike(${video.id}, this)">
+            <div class="icon-circle">♥</div>
+            <span>${video.likes}</span>
+          </button>
+          <button class="action-btn" onclick="openComments(${video.id})">
+            <div class="icon-circle">💬</div>
+            <span>${video.comments.length}</span>
+          </button>
+          <button class="action-btn" onclick="shareVideo()">
+            <div class="icon-circle">↗</div>
+            <span>Поделиться</span>
+          </button>
+        `;
+
+        card.appendChild(infoDiv);
+        card.appendChild(sidebarDiv);
         feed.appendChild(card);
       });
 
       updateSoundButton();
-      setupAutoPlay();
+      setupObserver();
     };
   }
 
-  function safePlay(video) {
+  function isCardVisible(card) {
+    const feed = document.getElementById("feed");
+    const feedRect = feed.getBoundingClientRect();
+    const cardRect = card.getBoundingClientRect();
+    return Math.abs(cardRect.top - feedRect.top) < 100;
+  }
+
+  function forceStartVideo(video) {
+    if (!video.paused) return;
     const card = video.parentElement;
-    video.muted = isGlobalMuted;
-    const playPromise = video.play();
-    if (playPromise !== undefined) {
-      playPromise.then(() => {
+    video.muted = true;
+    const p = video.play();
+    if (p !== undefined) {
+      p.then(() => {
         card.classList.remove("paused");
+        card.classList.remove("blocked");
+        if (!isGlobalMuted) {
+          video.muted = false;
+        }
       }).catch(() => {
-        // Если браузер заблокировал со звуком, принудительно запускаем без звука
-        video.muted = true;
-        isGlobalMuted = true;
-        updateSoundButton();
-        video.play().then(() => {
-          card.classList.remove("paused");
-        }).catch(() => {
-          card.classList.add("paused");
-        });
+        card.classList.add("blocked");
       });
     }
   }
 
-  function setupAutoPlay() {
+  function setupObserver() {
     const videos = document.querySelectorAll("video");
     const feedEl = document.getElementById("feed");
-
-    // Мгновенный запуск первого видео при открытии страницы
-    if (videos.length > 0 && videos[0].closest(".video-card") === feedEl.firstElementChild) {
-      safePlay(videos[0]);
-    }
 
     const observer = new IntersectionObserver((entries) => {
       entries.forEach(entry => {
         const video = entry.target;
         const card = video.parentElement;
         if (entry.isIntersecting) {
-          safePlay(video);
+          forceStartVideo(video);
         } else {
           video.pause();
           video.currentTime = 0;
           card.classList.remove("paused");
+          card.classList.remove("blocked");
         }
       });
     }, { root: feedEl, threshold: 0.6 });
@@ -552,10 +634,24 @@
     videos.forEach(v => observer.observe(v));
   }
 
+  ["touchstart", "click", "scroll"].forEach(evt => {
+    document.addEventListener(evt, () => {
+      document.querySelectorAll("video").forEach(v => {
+        const card = v.parentElement;
+        if (isCardVisible(card) && v.paused && !card.dataset.userPaused) {
+          forceStartVideo(v);
+        }
+      });
+    }, { passive: true });
+  });
+
   function toggleGlobalMute() {
     isGlobalMuted = !isGlobalMuted;
     document.querySelectorAll("video").forEach(v => {
       v.muted = isGlobalMuted;
+      if (!isGlobalMuted && v.paused && isCardVisible(v.parentElement)) {
+        v.play().catch(() => {});
+      }
     });
     updateSoundButton();
   }
@@ -569,29 +665,31 @@
 
   function togglePlay(videoEl) {
     const card = videoEl.parentElement;
-    // При первом клике пользователя дополнительно включаем звук, если он был выключен
     if (isGlobalMuted) {
       isGlobalMuted = false;
       videoEl.muted = false;
       updateSoundButton();
       if (videoEl.paused) {
-        videoEl.play();
-        card.classList.remove("paused");
+        delete card.dataset.userPaused;
+        videoEl.play().catch(() => {});
       }
       return;
     }
 
     if (videoEl.paused) {
-      videoEl.play();
+      delete card.dataset.userPaused;
+      videoEl.play().catch(() => {});
       card.classList.remove("paused");
     } else {
+      card.dataset.userPaused = "true";
       videoEl.pause();
       card.classList.add("paused");
     }
   }
 
-  function uploadVideo() {
+  async function uploadVideo() {
     const fileInput = document.getElementById("videoFile");
+    const publishBtn = document.getElementById("publishBtn");
     const author = document.getElementById("authorInput").value.trim() || "@user";
     const caption = document.getElementById("captionInput").value.trim() || "Новое видео";
 
@@ -601,24 +699,43 @@
     }
 
     const file = fileInput.files[0];
-    const newVideo = {
-      blob: file,
-      author: author.startsWith("@") ? author : "@" + author,
-      caption: caption,
-      likes: 0,
-      liked: false,
-      comments: []
-    };
+    publishBtn.disabled = true;
+    publishBtn.textContent = "Загрузка...";
 
-    const tx = db.transaction("videos", "readwrite");
-    tx.objectStore("videos").add(newVideo);
-    tx.oncomplete = () => {
-      fileInput.value = "";
-      document.getElementById("captionInput").value = "";
-      closeModal("uploadModal");
-      renderFeed();
-      scrollToTop();
-    };
+    try {
+      const arrayBuffer = await file.arrayBuffer();
+
+      const newVideo = {
+        buffer: arrayBuffer,
+        mimeType: file.type || "video/mp4",
+        author: author.startsWith("@") ? author : "@" + author,
+        caption: caption,
+        likes: 0,
+        liked: false,
+        comments: []
+      };
+
+      const tx = db.transaction("videos", "readwrite");
+      tx.objectStore("videos").add(newVideo);
+      tx.oncomplete = () => {
+        fileInput.value = "";
+        document.getElementById("captionInput").value = "";
+        publishBtn.disabled = false;
+        publishBtn.textContent = "Опубликовать";
+        closeModal("uploadModal");
+        renderFeed();
+        scrollToTop();
+      };
+      tx.onerror = () => {
+        alert("Ошибка сохранения видео в память браузера.");
+        publishBtn.disabled = false;
+        publishBtn.textContent = "Опубликовать";
+      };
+    } catch (err) {
+      alert("Не удалось прочитать файл. Попробуйте другой ролик.");
+      publishBtn.disabled = false;
+      publishBtn.textContent = "Опубликовать";
+    }
   }
 
   function scrollToTop() {
