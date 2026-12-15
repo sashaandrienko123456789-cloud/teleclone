@@ -99,12 +99,6 @@
 
   .tt-bio-text { font-size: 14px; color: #161823; line-height: 1.35; margin-top: 12px; font-weight: 500; word-break: break-word; }
 
-  .tt-actions-row { display: flex; align-items: center; gap: 6px; margin-top: 14px; }
-  .tt-btn-main { flex: 1; height: 38px; border-radius: 6px; border: none; background: #f1f1f3; color: #161823; font-size: 13.5px; font-weight: 700; cursor: pointer; transition: background 0.15s ease; }
-  .tt-btn-main:hover { background: #e6e6ea; }
-  .tt-btn-square { width: 38px; height: 38px; border-radius: 6px; border: none; background: #f1f1f3; color: #161823; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
-  .tt-btn-square:hover { background: #e6e6ea; }
-
   .tt-tabs-bar { display: flex; align-items: center; border-bottom: 1px solid #ececef; margin-top: 12px; background: #ffffff; position: sticky; top: 0; z-index: 12; }
   .tt-tab-btn { flex: 1; height: 42px; background: none; border: none; color: #8a8c99; font-size: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer; position: relative; }
   .tt-tab-btn.active { color: #161823; }
@@ -567,7 +561,7 @@
     cursor: pointer;
   }
 
-  /* Нижняя панель TikTok из 5 кнопок */
+  /* Увеличенная нижняя панель TikTok из 5 кнопок */
   .bottom-nav { flex-shrink: 0; width: 100%; height: 74px; padding-bottom: env(safe-area-inset-bottom, 0px); background: #000; border-top: 1px solid #222; display: flex; justify-content: space-around; align-items: center; z-index: 25; }
   .nav-item { flex: 1; height: 100%; background: none; border: none; color: #888; font-size: 11.5px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; padding: 6px 2px; position: relative; }
   .nav-item.active { color: #fff; font-weight: 700; }
@@ -715,8 +709,6 @@
         </div>
 
         <div class="tt-bio-text" id="profBio">Целуй экран пока онлайн ✓</div>
-
-
       </div>
 
       <div class="tt-tabs-bar">
@@ -841,22 +833,38 @@
 <script>
   const SUPABASE_URL = "https://ikgysyopckdiluxolhty.supabase.co";
   const SUPABASE_KEY = "sb_publishable_ZCVgo-1wMJqtLQFFWDgWEA_lRP37B0u";
-  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  let sb = null;
+  try {
+    if (window.supabase && typeof window.supabase.createClient === "function") {
+      sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    }
+  } catch (e) {
+    console.warn("Supabase init warning:", e);
+  }
+
+  function safeReadJson(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (_e) {
+      return fallback;
+    }
+  }
 
   let currentUser = null, authMode = "login", pendingEmail = "", allVideosCache = [], currentVideoId = null;
   let isGlobalMuted = false, appEntered = false, activeScreen = "home", currentProfileTab = "mine";
-  let likedIds = JSON.parse(localStorage.getItem("tt_liked_ids") || "[]");
-  let bookmarkedIds = JSON.parse(localStorage.getItem("tt_bookmarked_ids") || "[]");
-  let followingAuthors = JSON.parse(localStorage.getItem("tt_following_authors") || "[]");
-  let notifications = JSON.parse(localStorage.getItem("tt_notifications") || '[{"icon":"🎉","text":"Добро пожаловать в TikTok! Подписывайтесь на авторов и загружайте видео."}]');
+  let likedIds = safeReadJson("tt_liked_ids", []);
+  let bookmarkedIds = safeReadJson("tt_bookmarked_ids", []);
+  let followingAuthors = safeReadJson("tt_following_authors", []);
+  let notifications = safeReadJson("tt_notifications", [{"icon":"🎉","text":"Добро пожаловать в TikTok! Подписывайтесь на авторов и загружайте видео."}]);
   let userProfile = { name: "Kharkiv.ua", handle: "@kharkiv_ua__", bio: "Целуй экран пока онлайн ✓", avatar: null, banner: null, thought: "Что у вас на уме..." };
 
   function loadLocalProfile() {
     if (!currentUser) return;
-    const saved = JSON.parse(localStorage.getItem("tt_prof_" + currentUser.id) || "null");
-    const h = currentUser.user_metadata?.handle || ("@" + currentUser.email.split("@")[0]);
+    const saved = safeReadJson("tt_prof_" + currentUser.id, null);
+    const h = currentUser.user_metadata?.handle || ("@" + (currentUser.email || "user").split("@")[0]);
     const defaults = {
-      name: currentUser.user_metadata?.name || currentUser.email.split("@")[0],
+      name: currentUser.user_metadata?.name || (currentUser.email || "user").split("@")[0],
       handle: h.startsWith("@") ? h : "@" + h,
       bio: "Целуй экран пока онлайн ✓",
       avatar: null,
@@ -867,27 +875,41 @@
   }
   function persistProfile() {
     if (!currentUser) return;
-    localStorage.setItem("tt_prof_" + currentUser.id, JSON.stringify(userProfile));
+    try { localStorage.setItem("tt_prof_" + currentUser.id, JSON.stringify(userProfile)); } catch (_e) {}
     renderProfileHeader();
   }
   function addNotification(icon, text) {
     notifications.unshift({ icon, text });
-    localStorage.setItem("tt_notifications", JSON.stringify(notifications.slice(0, 30)));
-    document.getElementById("inboxBadge").style.display = "block";
-    document.getElementById("inboxBadge").textContent = notifications.length;
+    notifications = notifications.slice(0, 30);
+    try { localStorage.setItem("tt_notifications", JSON.stringify(notifications)); } catch (_e) {}
+    const badge = document.getElementById("inboxBadge");
+    if (badge) {
+      badge.style.display = "block";
+      badge.textContent = notifications.length;
+    }
   }
 
   async function initAuth() {
-    const { data: { session } } = await sb.auth.getSession();
-    currentUser = session?.user || null;
-    if (currentUser) loadLocalProfile();
-    updateAuthUI();
-    sb.auth.onAuthStateChange((_e, s) => {
-      currentUser = s?.user || null;
-      if (currentUser) loadLocalProfile();
+    if (!sb || !sb.auth) {
       updateAuthUI();
-      if (activeScreen === "profile") renderProfileScreen();
-    });
+      return;
+    }
+    try {
+      const { data } = await sb.auth.getSession();
+      currentUser = data?.session?.user || null;
+      if (currentUser) loadLocalProfile();
+    } catch (e) {
+      console.warn("Session check warning:", e);
+    }
+    updateAuthUI();
+    try {
+      sb.auth.onAuthStateChange((_e, s) => {
+        currentUser = s?.user || null;
+        if (currentUser) loadLocalProfile();
+        updateAuthUI();
+        if (activeScreen === "profile") renderProfileScreen();
+      });
+    } catch (_e) {}
   }
   function updateAuthUI() {
     document.getElementById("guestProfileBox").style.display = currentUser ? "none" : "flex";
@@ -918,6 +940,7 @@
     document.getElementById("authStepCredentials").style.display = "flex";
   }
   async function submitAuth() {
+    if (!sb || !sb.auth) return showAuthStatus("Сервис авторизации недоступен.", true);
     const email = document.getElementById("authEmailInput").value.trim();
     const password = document.getElementById("authPasswordInput").value.trim();
     if (!email || !email.includes("@")) return showAuthStatus("Введите корректный Email во второе поле.", true);
@@ -936,13 +959,18 @@
     }
   }
   async function verifyEmailCode() {
+    if (!sb || !sb.auth) return;
     const token = document.getElementById("authOtpInput").value.trim();
     const email = pendingEmail || document.getElementById("authEmailInput").value.trim();
     const { error } = await sb.auth.verifyOtp({ email, token, type: "signup" });
     if (error) return showAuthStatus("Неверный код: " + error.message, true);
     closeModal("authModal"); switchScreen("profile");
   }
-  async function logoutUser() { await sb.auth.signOut(); currentUser = null; updateAuthUI(); }
+  async function logoutUser() {
+    try { if (sb && sb.auth) await sb.auth.signOut(); } catch (_e) {}
+    currentUser = null;
+    updateAuthUI();
+  }
   function handleUploadClick() { if (!currentUser) return openAuthModal("login"); openModal("uploadModal"); }
 
   function enterAppWithSound() {
@@ -995,13 +1023,47 @@
     updateSoundButtonVisibility();
   }
 
+  function normalizeCommentsArray(rawComments) {
+    if (Array.isArray(rawComments)) return rawComments;
+    if (typeof rawComments === "string" && rawComments.trim()) {
+      try {
+        const parsed = JSON.parse(rawComments);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_e) {
+        return [];
+      }
+    }
+    return [];
+  }
+
   async function loadVideosFromCloud() {
-    const { data } = await sb.from("videos").select("*").order("created_at", { ascending: false });
-    allVideosCache = data || [];
-    renderFeedList("feed", allVideosCache, "В облаке пока нет видео. Нажмите + чтобы загрузить!");
-    if (activeScreen === "friends") renderFriendsFeed();
-    if (activeScreen === "profile" && currentUser) renderProfileScreen();
-    if (document.getElementById("homeSearchOverlay")?.classList.contains("open")) renderSearchResults();
+    if (!sb) {
+      renderFeedList("feed", [], "Нет подключения к облаку. Потяните вниз, чтобы повторить.");
+      return;
+    }
+    try {
+      const { data, error } = await sb.from("videos").select("*").order("created_at", { ascending: false });
+      if (error) {
+        console.warn("Ошибка загрузки видео:", error.message);
+        if (!allVideosCache.length) {
+          renderFeedList("feed", [], "Ошибка загрузки видео из облака. Потяните вниз, чтобы повторить.");
+        }
+        return;
+      }
+      allVideosCache = (data || []).map(row => ({
+        ...row,
+        comments: normalizeCommentsArray(row.comments)
+      }));
+      renderFeedList("feed", allVideosCache, "В облаке пока нет видео. Нажмите + чтобы загрузить!");
+      if (activeScreen === "friends") renderFriendsFeed();
+      if (activeScreen === "profile" && currentUser) renderProfileScreen();
+      if (document.getElementById("homeSearchOverlay")?.classList.contains("open")) renderSearchResults();
+    } catch (e) {
+      console.warn("Сетевая ошибка при загрузке видео:", e);
+      if (!allVideosCache.length) {
+        renderFeedList("feed", [], "Не удалось подключиться к облаку. Потяните вниз для повтора.");
+      }
+    }
   }
 
   function renderFriendsFeed() {
@@ -1060,7 +1122,7 @@
       const isFollowing = followingAuthors.includes(author);
       const isLiked = likedIds.includes(video.id);
       const isBookmarked = bookmarkedIds.includes(video.id);
-      const commentsCount = Array.isArray(video.comments) ? video.comments.length : 0;
+      const commentsCount = normalizeCommentsArray(video.comments).length;
       const dateStr = video.created_at ? new Date(video.created_at).toLocaleDateString("ru-RU") : "";
       const safeId = escapeHtml(String(video.id));
 
@@ -1106,7 +1168,7 @@
 
   function syncFollowingUI() {
     followingAuthors = Array.from(new Set(followingAuthors.map(normalizeAuthorHandle)));
-    localStorage.setItem("tt_following_authors", JSON.stringify(followingAuthors));
+    try { localStorage.setItem("tt_following_authors", JSON.stringify(followingAuthors)); } catch (_e) {}
     const statEl = document.getElementById("statFollowing");
     if (statEl) statEl.textContent = String(followingAuthors.length);
 
@@ -1139,6 +1201,7 @@
   }
 
   function setupObserver(feedEl, isProfileMode = false) {
+    if (typeof IntersectionObserver === "undefined") return;
     const observer = new IntersectionObserver(entries => {
       entries.forEach(entry => {
         const v = entry.target;
@@ -1150,7 +1213,6 @@
             card.classList.remove("paused");
             v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
           }
-        } else {
           if (isProfileMode) {
             const vidObj = allVideosCache.find(x => String(x.id) === String(card.dataset.videoId));
             const views = (vidObj?.likes || 0) * 12 + 16;
@@ -1176,6 +1238,7 @@
   }
 
   async function uploadVideo() {
+    if (!sb) return alert("Нет подключения к облаку.");
     const file = document.getElementById("videoFile").files?.[0];
     if (!file) return alert("Выберите видео!");
     const btn = document.getElementById("publishBtn");
@@ -1262,8 +1325,8 @@
     userProfile.bio = document.getElementById("editBioInput").value.trim();
     persistProfile();
     closeModal("editProfileModal");
-    if (oldHandle !== userProfile.handle) {
-      await sb.from("videos").update({ author: userProfile.handle }).eq("author", oldHandle);
+    if (sb && oldHandle !== userProfile.handle) {
+      try { await sb.from("videos").update({ author: userProfile.handle }).eq("author", oldHandle); } catch (_e) {}
       await loadVideosFromCloud();
     } else {
       renderProfileScreen();
@@ -1293,6 +1356,7 @@
         del.className = "grid-del-btn"; del.textContent = "✕";
         del.onclick = async ev => {
           ev.stopPropagation();
+          if (!sb) return;
           const storagePath = video.video_url.split("/videos/")[1];
           if (storagePath) await sb.storage.from("videos").remove([decodeURIComponent(storagePath)]);
           await sb.from("videos").delete().eq("id", video.id);
@@ -1305,7 +1369,6 @@
     });
   }
 
-  /* ОТКРЫТИЕ, ЗАКРЫТИЕ И СВАЙП ВПРАВО В ПЛЕЕРЕ ПРОФИЛЯ */
   function openProfilePlayer(list, startIdx) {
     const overlay = document.getElementById("profilePlayerOverlay");
     overlay.style.transform = "translateX(0)";
@@ -1337,7 +1400,6 @@
     alert("Настройки конфиденциальности: видео доступно всем пользователям.");
   }
 
-  // Жест смахивания вправо (swipe right) для выхода из видео в профиль
   (function initSwipeBack() {
     const overlay = document.getElementById("profilePlayerOverlay");
     let startX = 0, startY = 0, deltaX = 0, tracking = false;
@@ -1397,7 +1459,7 @@
       likedIds.push(targetId);
       v.likes = Number(v.likes || 0) + 1;
     }
-    localStorage.setItem("tt_liked_ids", JSON.stringify(likedIds));
+    try { localStorage.setItem("tt_liked_ids", JSON.stringify(likedIds)); } catch (_e) {}
     syncLikeButtonsForVideo(targetId, v.likes, nowLiked);
     if (btn) {
       btn.classList.toggle("liked", nowLiked);
@@ -1405,32 +1467,22 @@
       if (sp) sp.textContent = String(v.likes);
     }
     if (activeScreen === "profile" && currentUser) renderProfileScreen();
-    try {
-      const { error } = await sb.from("videos").update({ likes: v.likes }).eq("id", targetId);
-      if (error) console.warn("Supabase like sync warning:", error.message);
-    } catch (err) {
-      console.warn("Supabase like network warning:", err);
+    if (sb) {
+      try {
+        const { error } = await sb.from("videos").update({ likes: v.likes }).eq("id", targetId);
+        if (error) console.warn("Supabase like sync warning:", error.message);
+      } catch (err) {
+        console.warn("Supabase like network warning:", err);
+      }
     }
   }
   function toggleBookmark(id, btn) {
     const has = bookmarkedIds.some(x => String(x) === String(id));
     if (has) bookmarkedIds = bookmarkedIds.filter(x => String(x) !== String(id));
     else bookmarkedIds.push(id);
-    localStorage.setItem("tt_bookmarked_ids", JSON.stringify(bookmarkedIds));
+    try { localStorage.setItem("tt_bookmarked_ids", JSON.stringify(bookmarkedIds)); } catch (_e) {}
     btn.classList.toggle("bookmarked", !has);
     btn.querySelector("span").textContent = !has ? "1" : "0";
-  }
-  function normalizeCommentsArray(rawComments) {
-    if (Array.isArray(rawComments)) return rawComments;
-    if (typeof rawComments === "string" && rawComments.trim()) {
-      try {
-        const parsed = JSON.parse(rawComments);
-        return Array.isArray(parsed) ? parsed : [];
-      } catch (_e) {
-        return [];
-      }
-    }
-    return [];
   }
 
   function syncCommentCounters(videoId, count) {
@@ -1458,17 +1510,19 @@
     renderCommentsModalContent(v);
     openModal("commentsModal");
 
-    try {
-      const { data, error } = await sb.from("videos").select("id, comments").eq("id", v.id).single();
-      if (!error && data && String(currentVideoId) === String(id)) {
-        const cloudComments = normalizeCommentsArray(data.comments);
-        if (cloudComments.length >= v.comments.length) {
-          v.comments = cloudComments;
-          renderCommentsModalContent(v);
-          syncCommentCounters(v.id, v.comments.length);
+    if (sb) {
+      try {
+        const { data, error } = await sb.from("videos").select("id, comments").eq("id", v.id).single();
+        if (!error && data && String(currentVideoId) === String(id)) {
+          const cloudComments = normalizeCommentsArray(data.comments);
+          if (cloudComments.length >= v.comments.length) {
+            v.comments = cloudComments;
+            renderCommentsModalContent(v);
+            syncCommentCounters(v.id, v.comments.length);
+          }
         }
-      }
-    } catch (_e) {}
+      } catch (_e) {}
+    }
   }
 
   async function addComment() {
@@ -1486,20 +1540,22 @@
     renderCommentsModalContent(v);
     syncCommentCounters(v.id, upd.length);
 
-    try {
-      const { data, error } = await sb
-        .from("videos")
-        .update({ comments: upd })
-        .eq("id", v.id)
-        .select("comments")
-        .single();
-      if (!error && data) {
-        v.comments = normalizeCommentsArray(data.comments);
-        renderCommentsModalContent(v);
-        syncCommentCounters(v.id, v.comments.length);
+    if (sb) {
+      try {
+        const { data, error } = await sb
+          .from("videos")
+          .update({ comments: upd })
+          .eq("id", v.id)
+          .select("comments")
+          .single();
+        if (!error && data) {
+          v.comments = normalizeCommentsArray(data.comments);
+          renderCommentsModalContent(v);
+          syncCommentCounters(v.id, v.comments.length);
+        }
+      } catch (err) {
+        console.warn("Ошибка сохранения комментария:", err);
       }
-    } catch (err) {
-      console.warn("Ошибка сохранения комментария:", err);
     }
   }
 
@@ -1795,14 +1851,13 @@
     } else {
       followingAuthors.splice(idx, 1);
     }
-    localStorage.setItem("tt_following_authors", JSON.stringify(followingAuthors));
+    try { localStorage.setItem("tt_following_authors", JSON.stringify(followingAuthors)); } catch (_e) {}
     document.getElementById("statFollowing").textContent = followingAuthors.length;
     btn.classList.toggle("following", nowFollowing);
     btn.textContent = nowFollowing ? "Друзья ✓" : "+ Добавить";
     if (activeScreen === "friends") renderFriendsFeed();
   }
 
-  /* PULL-TO-REFRESH (СВАЙП ВНИЗ ДЛЯ ОБНОВЛЕНИЯ ЛЕНТЫ) */
   function attachPullToRefresh(feedId, indicatorId, onRefresh) {
     const feedEl = document.getElementById(feedId);
     const indEl = document.getElementById(indicatorId);
@@ -1899,13 +1954,16 @@
   }
 
   function getFollowersList() {
-    const myHandle = normalizeAuthorHandle(userProfile.handle);
+    const myHandle = normalizeAuthorHandle(userProfile?.handle || "");
     const set = new Set();
     allVideosCache.forEach(v => {
       const h = normalizeAuthorHandle(v.author);
-      if (h !== myHandle) set.add(h);
+      if (h && h.toLowerCase() !== myHandle.toLowerCase()) set.add(h);
     });
-    followingAuthors.forEach(h => set.add(normalizeAuthorHandle(h)));
+    followingAuthors.forEach(h => {
+      const norm = normalizeAuthorHandle(h);
+      if (norm) set.add(norm);
+    });
     return Array.from(set);
   }
 
