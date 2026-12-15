@@ -36,6 +36,122 @@
     box-shadow: 0 0 25px rgba(255,255,255,0.1);
   }
 
+  /* Фирменная заставка / голограмма при входе */
+  .splash-screen {
+    position: absolute;
+    inset: 0;
+    background: #000;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: opacity 0.35s ease, transform 0.35s ease;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .splash-screen.hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(1.06);
+  }
+
+  /* Голографический пульсирующий логотип-нота */
+  .holo-wrapper {
+    position: relative;
+    width: 110px;
+    height: 110px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 24px;
+  }
+  .holo-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    border-top-color: #25f4ee;
+    border-bottom-color: #fe2c55;
+    animation: spinRing 1.4s linear infinite;
+    box-shadow: 0 0 25px rgba(37, 244, 238, 0.25), inset 0 0 25px rgba(254, 44, 85, 0.25);
+  }
+  .holo-logo {
+    position: relative;
+    font-size: 64px;
+    font-weight: 900;
+    line-height: 1;
+    color: #fff;
+    text-shadow: -3px -2px 0 #25f4ee, 3px 2px 0 #fe2c55;
+    animation: holoGlitch 2.2s infinite ease-in-out;
+  }
+
+  .splash-title {
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    margin-bottom: 10px;
+    background: linear-gradient(90deg, #25f4ee, #ffffff, #fe2c55);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .splash-sub {
+    font-size: 13px;
+    color: #aaa;
+    letter-spacing: 0.3px;
+    animation: pulseText 1.5s infinite ease-in-out;
+  }
+
+  .splash-bar {
+    width: 140px;
+    height: 3px;
+    background: #222;
+    border-radius: 3px;
+    overflow: hidden;
+    margin-top: 20px;
+  }
+  .splash-bar-fill {
+    height: 100%;
+    width: 45%;
+    background: linear-gradient(90deg, #25f4ee, #fe2c55);
+    border-radius: 3px;
+    animation: loadingSlide 1.2s infinite ease-in-out;
+  }
+
+  @keyframes spinRing {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+  @keyframes holoGlitch {
+    0%, 100% {
+      transform: scale(1) translate(0, 0);
+      text-shadow: -3px -2px 0 #25f4ee, 3px 2px 0 #fe2c55;
+    }
+    25% {
+      transform: scale(1.05) translate(-1px, 1px);
+      text-shadow: -5px -1px 0 #25f4ee, 5px 1px 0 #fe2c55;
+    }
+    50% {
+      transform: scale(0.98) translate(1px, -1px);
+      text-shadow: -2px -3px 0 #25f4ee, 2px 3px 0 #fe2c55;
+    }
+    75% {
+      transform: scale(1.03) translate(0, 0);
+      text-shadow: -4px 2px 0 #25f4ee, 4px -2px 0 #fe2c55;
+    }
+  }
+  @keyframes pulseText {
+    0%, 100% { opacity: 0.55; }
+    50% { opacity: 1; }
+  }
+  @keyframes loadingSlide {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(250%); }
+  }
+
+  /* Лента */
   .feed {
     flex: 1;
     width: 100%;
@@ -329,8 +445,21 @@
 <body>
 
 <div class="app-container">
+  <!-- Голографический экран загрузки при входе (работает как стартовый клик для iOS) -->
+  <div class="splash-screen" id="splashScreen" onclick="enterAppWithSound()">
+    <div class="holo-wrapper">
+      <div class="holo-ring"></div>
+      <div class="holo-logo">♪</div>
+    </div>
+    <div class="splash-title">TikTok</div>
+    <div class="splash-sub">Коснитесь экрана, чтобы войти</div>
+    <div class="splash-bar">
+      <div class="splash-bar-fill"></div>
+    </div>
+  </div>
+
   <button class="sound-badge" id="soundToggle" onclick="toggleGlobalMute()">
-    🔇 Включить звук
+    🔊 Звук вкл.
   </button>
 
   <div class="feed" id="feed"></div>
@@ -382,7 +511,8 @@
 <script>
   let db;
   let currentVideoId = null;
-  let isGlobalMuted = true;
+  let isGlobalMuted = false; // После нажатия на заставку звук сразу работает!
+  let appEntered = false;
   let activeObjectUrls = [];
 
   const request = indexedDB.open("TikTokCloneDB_v3", 1);
@@ -394,6 +524,36 @@
     db = e.target.result;
     initDemoData();
   };
+
+  // Нажатие на голографическую заставку снимает запрет iOS и запускает видео со звуком
+  function enterAppWithSound() {
+    if (appEntered) return;
+    appEntered = true;
+    isGlobalMuted = false;
+
+    const splash = document.getElementById("splashScreen");
+    splash.classList.add("hidden");
+    setTimeout(() => {
+      splash.style.display = "none";
+    }, 360);
+
+    const videos = document.querySelectorAll("video");
+    videos.forEach((v, idx) => {
+      v.muted = false;
+      if (idx === 0 || isCardVisible(v.parentElement)) {
+        v.play().then(() => {
+          v.parentElement.classList.remove("paused");
+        }).catch(() => {
+          // Фолбэк на случай режима энергосбережения
+          v.muted = true;
+          isGlobalMuted = true;
+          updateSoundButton();
+          v.play().catch(() => {});
+        });
+      }
+    });
+    updateSoundButton();
+  }
 
   function initDemoData() {
     const tx = db.transaction("videos", "readonly");
@@ -438,6 +598,7 @@
       const videos = req.result.reverse();
       if (videos.length === 0) {
         feed.innerHTML = `<div class="empty-state">Лента пуста.<br>Нажмите <b>+</b> внизу экрана, чтобы загрузить первое видео!</div>`;
+        updateSoundButton();
         return;
       }
 
@@ -454,11 +615,9 @@
           activeObjectUrls.push(videoSrc);
 
           const videoEl = document.createElement("video");
-          videoEl.muted = true;
-          videoEl.defaultMuted = true;
+          videoEl.muted = isGlobalMuted;
           videoEl.loop = true;
           videoEl.playsInline = true;
-          videoEl.setAttribute("muted", "");
           videoEl.setAttribute("playsinline", "");
           videoEl.setAttribute("webkit-playsinline", "");
           videoEl.preload = "auto";
@@ -468,7 +627,7 @@
             card.classList.remove("paused");
           });
           videoEl.addEventListener("pause", () => {
-            if (isCardVisible(card)) {
+            if (isCardVisible(card) && appEntered) {
               card.classList.add("paused");
             }
           });
@@ -480,22 +639,15 @@
           card.appendChild(videoEl);
           card.appendChild(playIcon);
 
-          // Устанавливаем src после создания всех атрибутов для iOS WebKit
           videoEl.src = videoSrc;
-          if (index === 0) {
-            videoEl.autoplay = true;
-            videoEl.setAttribute("autoplay", "");
-            forceStartVideo(videoEl);
-          }
+          videoEl.load();
 
-          const tryPlay = () => {
-            if (index === 0 || isCardVisible(card)) {
-              forceStartVideo(videoEl);
-            }
-          };
-          videoEl.addEventListener("loadedmetadata", tryPlay);
-          videoEl.addEventListener("loadeddata", tryPlay);
-          videoEl.addEventListener("canplay", tryPlay);
+          // Если пользователь уже прошёл экран голограммы (например, после загрузки нового видео)
+          if (appEntered && index === 0) {
+            videoEl.addEventListener("loadeddata", () => {
+              videoEl.play().catch(() => {});
+            }, { once: true });
+          }
         } else {
           card.innerHTML = `
             <div class="demo-placeholder" style="background: ${video.bg || '#1a1a2e'};">
@@ -547,23 +699,6 @@
     return Math.abs(cardRect.top - feedRect.top) < 100;
   }
 
-  function forceStartVideo(video) {
-    if (!video.paused) return;
-    const card = video.parentElement;
-    video.muted = true;
-    const p = video.play();
-    if (p !== undefined) {
-      p.then(() => {
-        card.classList.remove("paused");
-        if (!isGlobalMuted) {
-          video.muted = false;
-        }
-      }).catch(() => {
-        card.classList.add("paused");
-      });
-    }
-  }
-
   function setupObserver() {
     const videos = document.querySelectorAll("video");
     const feedEl = document.getElementById("feed");
@@ -573,7 +708,17 @@
         const video = entry.target;
         const card = video.parentElement;
         if (entry.isIntersecting) {
-          forceStartVideo(video);
+          if (appEntered && !card.dataset.userPaused) {
+            video.muted = isGlobalMuted;
+            video.play().then(() => {
+              card.classList.remove("paused");
+            }).catch(() => {
+              video.muted = true;
+              isGlobalMuted = true;
+              updateSoundButton();
+              video.play().catch(() => {});
+            });
+          }
         } else {
           video.pause();
           video.currentTime = 0;
@@ -584,17 +729,6 @@
 
     videos.forEach(v => observer.observe(v));
   }
-
-  ["touchstart", "click", "scroll"].forEach(evt => {
-    document.addEventListener(evt, () => {
-      document.querySelectorAll("video").forEach(v => {
-        const card = v.parentElement;
-        if (isCardVisible(card) && v.paused && !card.dataset.userPaused) {
-          forceStartVideo(v);
-        }
-      });
-    }, { passive: true });
-  });
 
   function toggleGlobalMute() {
     isGlobalMuted = !isGlobalMuted;
@@ -616,19 +750,9 @@
 
   function togglePlay(videoEl) {
     const card = videoEl.parentElement;
-    if (isGlobalMuted) {
-      isGlobalMuted = false;
-      videoEl.muted = false;
-      updateSoundButton();
-      if (videoEl.paused) {
-        delete card.dataset.userPaused;
-        videoEl.play().catch(() => {});
-      }
-      return;
-    }
-
     if (videoEl.paused) {
       delete card.dataset.userPaused;
+      videoEl.muted = isGlobalMuted;
       videoEl.play().catch(() => {});
       card.classList.remove("paused");
     } else {
