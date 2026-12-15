@@ -93,7 +93,7 @@
   .grid-del-btn { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 4px; background: rgba(0,0,0,0.65); color: #fff; border: none; font-size: 11px; cursor: pointer; z-index: 5; }
   .grid-empty { grid-column: 1 / -1; text-align: center; color: #777; padding: 40px 20px; font-size: 13.5px; }
 
-  /* ПОЛНОЭКРАННЫЙ ПЛЕЕР ПРОФИЛЯ КАК НА СКРИНШОТЕ */
+  /* ПОЛНОЭКРАННЫЙ ПЛЕЕР ПРОФИЛЯ */
   .profile-player-overlay {
     position: absolute;
     inset: 0;
@@ -234,10 +234,12 @@
     <div class="splash-bar"><div class="splash-bar-fill"></div></div>
   </div>
 
+  <!-- Глобальная кнопка звука -->
+  <button class="sound-badge" id="soundToggle" onclick="toggleGlobalMute()">🔊 Звук</button>
+
   <!-- 1. ГЛАВНАЯ -->
   <div class="screen active" id="homeScreen">
     <div class="top-feed-title">Рекомендации</div>
-    <button class="sound-badge" id="soundToggle" onclick="toggleGlobalMute()">🔊 Звук</button>
     <div class="feed" id="feed"></div>
   </div>
 
@@ -295,7 +297,7 @@
     </div>
   </div>
 
-  <!-- ПОЛНОЭКРАННЫЙ ПЛЕЕР В ПРОФИЛЕ (С КНОПКОЙ <, ПОИСКОМ И СВАЙПОМ ВПРАВО) -->
+  <!-- ПОЛНОЭКРАННЫЙ ПЛЕЕР В ПРОФИЛЕ -->
   <div class="profile-player-overlay" id="profilePlayerOverlay">
     <div class="player-top-header">
       <button class="player-back-chevron" onclick="closeProfilePlayer()" aria-label="Назад">
@@ -500,6 +502,17 @@
     playVisibleVideoIn("feed");
   }
 
+  function updateSoundButtonVisibility() {
+    const btn = document.getElementById("soundToggle");
+    const isPlayerOpen = document.getElementById("profilePlayerOverlay").classList.contains("open");
+    if (activeScreen === "home" || activeScreen === "friends" || isPlayerOpen) {
+      btn.style.display = "block";
+      btn.style.top = isPlayerOpen ? "62px" : "16px";
+    } else {
+      btn.style.display = "none";
+    }
+  }
+
   function switchScreen(name) {
     activeScreen = name;
     closeProfilePlayer();
@@ -511,6 +524,7 @@
     if (name === "friends") { document.getElementById("friendsScreen").classList.add("active"); document.getElementById("navFriends").classList.add("active"); renderFriendsFeed(); }
     if (name === "inbox") { document.getElementById("inboxScreen").classList.add("active"); document.getElementById("navInbox").classList.add("active"); document.getElementById("inboxBadge").style.display = "none"; renderInbox(); }
     if (name === "profile") { document.getElementById("profileScreen").classList.add("active"); document.getElementById("navProfile").classList.add("active"); if (currentUser) renderProfileScreen(); }
+    updateSoundButtonVisibility();
   }
 
   async function loadVideosFromCloud() {
@@ -525,6 +539,12 @@
     const list = allVideosCache.filter(v => followingAuthors.includes(v.author));
     renderFeedList("friendsFeed", list, "Здесь появятся видео друзей.<br>Нажмите красный <b>+</b> на аватарке автора в ленте, чтобы добавить в друзья!");
     playVisibleVideoIn("friendsFeed");
+  }
+
+  function isOwnVideo(video) {
+    if (!currentUser) return false;
+    if (video.user_id && video.user_id === currentUser.id) return true;
+    return video.author === userProfile.handle;
   }
 
   function renderFeedList(containerId, list, emptyHtml, isProfileMode = false) {
@@ -543,7 +563,7 @@
       v.playsInline = true;
       v.setAttribute("playsinline", "");
       v.setAttribute("webkit-playsinline", "");
-      v.preload = "auto";
+      v.preload = "metadata";
       v.src = video.video_url;
       v.onclick = () => { if (v.paused) { v.play(); card.classList.remove("paused"); } else { v.pause(); card.classList.add("paused"); } };
 
@@ -557,6 +577,7 @@
       const isBookmarked = bookmarkedIds.includes(video.id);
       const commentsCount = Array.isArray(video.comments) ? video.comments.length : 0;
       const dateStr = video.created_at ? new Date(video.created_at).toLocaleDateString("ru-RU") : "";
+      const safeId = escapeHtml(String(video.id));
 
       const info = document.createElement("div");
       info.className = "video-info";
@@ -569,14 +590,14 @@
           <div class="sidebar-avatar" onclick="switchScreen('profile')">${escapeHtml(author.replace("@","").charAt(0).toUpperCase() || "U")}</div>
           ${!isProfileMode ? `<button class="follow-plus-btn ${isFollowing ? 'following' : ''}" onclick="toggleFollowAuthor('${escapeHtml(author)}', event)">${isFollowing ? '✓' : '+'}</button>` : ''}
         </div>
-        <button class="action-btn ${isLiked ? 'liked' : ''}" onclick="toggleLike(${video.id}, this)">
+        <button class="action-btn ${isLiked ? 'liked' : ''}" onclick="toggleLike('${safeId}', this)">
           <div class="icon-circle">♥</div><span>${video.likes || 0}</span>
         </button>
-        <button class="action-btn" onclick="openComments(${video.id})">
+        <button class="action-btn" onclick="openComments('${safeId}')">
           <div class="icon-circle">💬</div><span>${commentsCount}</span>
         </button>
-        <button class="action-btn ${isBookmarked ? 'bookmarked' : ''}" onclick="toggleBookmark(${video.id}, this)">
-          <div class="icon-circle">🔖</div><span>${bookmarkedIds.includes(video.id) ? '1' : '0'}</span>
+        <button class="action-btn ${isBookmarked ? 'bookmarked' : ''}" onclick="toggleBookmark('${safeId}', this)">
+          <div class="icon-circle">🔖</div><span>${isBookmarked ? '1' : '0'}</span>
         </button>
         <button class="action-btn" onclick="shareVideo()">
           <div class="icon-circle">•••</div>
@@ -619,6 +640,7 @@
         const card = v.parentElement;
         if (entry.isIntersecting && appEntered) {
           v.muted = isGlobalMuted;
+          card.classList.remove("paused");
           v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
           if (isProfileMode) {
             const vidObj = allVideosCache.find(x => String(x.id) === String(card.dataset.videoId));
@@ -627,7 +649,6 @@
           }
         } else {
           v.pause();
-          v.currentTime = 0;
         }
       });
     }, { root: feedEl, threshold: 0.65 });
@@ -656,9 +677,17 @@
       const { error: upErr } = await sb.storage.from("videos").upload(fileName, file, { contentType: file.type || "video/mp4" });
       if (upErr) throw upErr;
       const { data: urlData } = sb.storage.from("videos").getPublicUrl(fileName);
-      const { error: dbErr } = await sb.from("videos").insert([{ video_url: urlData.publicUrl, author: userProfile.handle, caption: document.getElementById("captionInput").value.trim(), likes: 0, comments: [] }]);
+      const { error: dbErr } = await sb.from("videos").insert([{
+        video_url: urlData.publicUrl,
+        author: userProfile.handle,
+        caption: document.getElementById("captionInput").value.trim(),
+        likes: 0,
+        comments: []
+      }]);
       if (dbErr) throw dbErr;
       addNotification("🎬", `Ваше видео опубликовано от имени ${userProfile.handle}`);
+      document.getElementById("videoFile").value = "";
+      document.getElementById("captionInput").value = "";
       closeModal("uploadModal");
       await loadVideosFromCloud();
     } catch (e) { alert("Ошибка: " + e.message); }
@@ -686,12 +715,20 @@
     document.getElementById("editBioInput").value = userProfile.bio || "";
     openModal("editProfileModal");
   }
-  function saveProfile() {
+  async function saveProfile() {
+    const oldHandle = userProfile.handle;
     userProfile.name = document.getElementById("editNameInput").value.trim() || "Пользователь";
     let h = document.getElementById("editHandleInput").value.trim() || "@user";
     userProfile.handle = h.startsWith("@") ? h : "@" + h;
     userProfile.bio = document.getElementById("editBioInput").value.trim();
-    persistProfile(); closeModal("editProfileModal"); renderProfileScreen();
+    persistProfile();
+    closeModal("editProfileModal");
+    if (oldHandle !== userProfile.handle) {
+      await sb.from("videos").update({ author: userProfile.handle }).eq("author", oldHandle);
+      await loadVideosFromCloud();
+    } else {
+      renderProfileScreen();
+    }
   }
   function shareProfile() { navigator.clipboard?.writeText(window.location.href); alert("Ссылка на профиль скопирована!"); }
   function switchProfileTab(t) {
@@ -702,9 +739,9 @@
   }
   function renderProfileScreen() {
     renderProfileHeader();
-    const mine = allVideosCache.filter(v => v.author === userProfile.handle);
+    const mine = allVideosCache.filter(v => isOwnVideo(v));
     document.getElementById("statLikes").textContent = mine.reduce((s, v) => s + (v.likes || 0), 0);
-    const list = currentProfileTab === "mine" ? mine : allVideosCache.filter(v => likedIds.includes(v.id));
+    const list = currentProfileTab === "mine" ? mine : allVideosCache.filter(v => likedIds.some(id => String(id) === String(v.id)));
     const grid = document.getElementById("profileGrid");
     grid.innerHTML = "";
     if (list.length === 0) { grid.innerHTML = `<div class="grid-empty">Видео пока нет</div>`; return; }
@@ -712,10 +749,16 @@
       const item = document.createElement("div");
       item.className = "grid-item";
       item.innerHTML = `<video src="${video.video_url}#t=0.1" muted playsinline preload="metadata"></video><div class="grid-views">▷ ${(video.likes || 0) * 12 + 16}</div>`;
-      if (video.author === userProfile.handle) {
+      if (isOwnVideo(video)) {
         const del = document.createElement("button");
         del.className = "grid-del-btn"; del.textContent = "✕";
-        del.onclick = async ev => { ev.stopPropagation(); await sb.from("videos").delete().eq("id", video.id); loadVideosFromCloud(); };
+        del.onclick = async ev => {
+          ev.stopPropagation();
+          const storagePath = video.video_url.split("/videos/")[1];
+          if (storagePath) await sb.storage.from("videos").remove([decodeURIComponent(storagePath)]);
+          await sb.from("videos").delete().eq("id", video.id);
+          loadVideosFromCloud();
+        };
         item.appendChild(del);
       }
       item.onclick = () => openProfilePlayer(list, idx);
@@ -728,6 +771,7 @@
     const overlay = document.getElementById("profilePlayerOverlay");
     overlay.style.transform = "translateX(0)";
     overlay.classList.add("open");
+    updateSoundButtonVisibility();
     renderFeedList("profilePlayerFeed", list, "", true);
     const feed = document.getElementById("profilePlayerFeed");
     const target = feed.children[startIdx];
@@ -741,6 +785,7 @@
     overlay.classList.remove("open");
     overlay.style.transform = "translateX(0)";
     document.querySelectorAll("#profilePlayerFeed video").forEach(v => v.pause());
+    updateSoundButtonVisibility();
   }
 
   function searchFromPlayer() {
@@ -797,17 +842,17 @@
   })();
 
   async function toggleLike(id, btn) {
-    const v = allVideosCache.find(x => x.id === id); if (!v) return;
-    const has = likedIds.includes(id);
-    if (has) { likedIds = likedIds.filter(x => x !== id); v.likes = Math.max(0, (v.likes || 0) - 1); }
-    else { likedIds.push(id); v.likes = (v.likes || 0) + 1; }
+    const v = allVideosCache.find(x => String(x.id) === String(id)); if (!v) return;
+    const has = likedIds.some(x => String(x) === String(id));
+    if (has) { likedIds = likedIds.filter(x => String(x) !== String(id)); v.likes = Math.max(0, (v.likes || 0) - 1); }
+    else { likedIds.push(v.id); v.likes = (v.likes || 0) + 1; }
     localStorage.setItem("tt_liked_ids", JSON.stringify(likedIds));
     btn.classList.toggle("liked", !has); btn.querySelector("span").textContent = v.likes;
-    await sb.from("videos").update({ likes: v.likes }).eq("id", id);
+    await sb.from("videos").update({ likes: v.likes }).eq("id", v.id);
   }
   function toggleBookmark(id, btn) {
-    const has = bookmarkedIds.includes(id);
-    if (has) bookmarkedIds = bookmarkedIds.filter(x => x !== id);
+    const has = bookmarkedIds.some(x => String(x) === String(id));
+    if (has) bookmarkedIds = bookmarkedIds.filter(x => String(x) !== String(id));
     else bookmarkedIds.push(id);
     localStorage.setItem("tt_bookmarked_ids", JSON.stringify(bookmarkedIds));
     btn.classList.toggle("bookmarked", !has);
@@ -815,7 +860,7 @@
   }
   function openComments(id) {
     currentVideoId = id;
-    const v = allVideosCache.find(x => x.id === id); if (!v) return;
+    const v = allVideosCache.find(x => String(x.id) === String(id)); if (!v) return;
     const arr = Array.isArray(v.comments) ? v.comments : [];
     document.getElementById("commentsTitle").textContent = `Комментарии (${arr.length})`;
     document.getElementById("commentsList").innerHTML = arr.length ? arr.map(c => `<div class="comment-item"><b>${escapeHtml(c.author)}</b><div>${escapeHtml(c.text)}</div></div>`).join("") : `<div style="color:#777;text-align:center;margin-top:20px;">Нет комментариев</div>`;
@@ -825,10 +870,10 @@
     if (!currentUser) { closeModal("commentsModal"); return openAuthModal("login"); }
     const inp = document.getElementById("commentInput"); const text = inp.value.trim();
     if (!text || !currentVideoId) return;
-    const v = allVideosCache.find(x => x.id === currentVideoId);
+    const v = allVideosCache.find(x => String(x.id) === String(currentVideoId));
     const upd = [...(Array.isArray(v.comments) ? v.comments : []), { author: userProfile.handle, text }];
     v.comments = upd; inp.value = ""; openComments(currentVideoId);
-    await sb.from("videos").update({ comments: upd }).eq("id", currentVideoId);
+    await sb.from("videos").update({ comments: upd }).eq("id", v.id);
   }
   function shareVideo() { navigator.clipboard?.writeText(window.location.href); alert("Ссылка скопирована!"); }
   function openModal(id) { document.getElementById(id).classList.add("open"); }
