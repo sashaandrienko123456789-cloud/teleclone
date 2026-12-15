@@ -29,7 +29,7 @@
     max-width: 430px;
     height: 100%;
     height: 100dvh;
-    background: #111;
+    background: #121212;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -125,7 +125,7 @@
   @keyframes pulseText { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
   @keyframes loadingSlide { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
 
-  /* Экраны (Лента и Профиль) */
+  /* Экраны */
   .screen {
     flex: 1;
     width: 100%;
@@ -134,11 +134,9 @@
     flex-direction: column;
     position: relative;
   }
-  .screen.active {
-    display: flex;
-  }
+  .screen.active { display: flex; }
 
-  /* Лента */
+  /* ================= ЛЕНТА ================= */
   .feed {
     flex: 1;
     width: 100%;
@@ -147,6 +145,7 @@
     scroll-snap-type: y mandatory;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
+    background: #000;
   }
   .feed::-webkit-scrollbar { display: none; }
 
@@ -222,9 +221,26 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 16px;
+    gap: 15px;
     z-index: 15;
   }
+  .sidebar-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    background: #222;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 18px;
+    cursor: pointer;
+    margin-bottom: 4px;
+  }
+  .sidebar-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
   .action-btn {
     display: flex;
     flex-direction: column;
@@ -251,8 +267,9 @@
   }
   .action-btn:active .icon-circle { transform: scale(0.9); }
   .liked .icon-circle { color: #fe2c55; }
+  .bookmarked .icon-circle { color: #face15; }
 
-  /* ================= ЛИЧНЫЙ ПРОФИЛЬ (КАК В TIKTOK) ================= */
+  /* ================= ТОЧНЫЙ ПРОФИЛЬ TIKTOK ================= */
   .profile-screen {
     background: #121212;
     overflow-y: auto;
@@ -260,36 +277,52 @@
   }
   .profile-screen::-webkit-scrollbar { display: none; }
 
+  /* Верхняя шапка профиля */
   .profile-top-bar {
     position: sticky;
     top: 0;
     background: #121212;
     z-index: 15;
     height: 48px;
-    padding: 0 16px;
+    padding: 0 14px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    border-bottom: 1px solid #1f1f1f;
+    border-bottom: 1px solid #1e1e1e;
   }
-  .profile-top-title {
-    font-weight: 700;
-    font-size: 16px;
+  .top-bar-left, .top-bar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 64px;
   }
-  .profile-menu-btn {
+  .top-bar-right { justify-content: flex-end; }
+  .top-icon-btn {
     background: none;
     border: none;
     color: #fff;
     font-size: 20px;
     cursor: pointer;
     padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .profile-top-title {
+    font-weight: 700;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
   }
 
+  /* Блок аватара и инфо */
   .profile-header {
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 20px 16px 14px;
+    padding: 18px 16px 12px;
   }
 
   .avatar-box {
@@ -297,66 +330,63 @@
     width: 96px;
     height: 96px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #25f4ee, #fe2c55);
-    padding: 3px;
-    margin-bottom: 12px;
+    padding: 2px;
+    background: #2a2a2a;
+    margin-bottom: 10px;
     cursor: pointer;
   }
   .avatar-inner {
     width: 100%;
     height: 100%;
     border-radius: 50%;
-    background: #222;
+    background: #252525;
     overflow: hidden;
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 38px;
-    font-weight: bold;
+    font-weight: 700;
     color: #fff;
   }
-  .avatar-inner img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-  .avatar-edit-badge {
+  .avatar-inner img { width: 100%; height: 100%; object-fit: cover; }
+  .avatar-plus-badge {
     position: absolute;
     bottom: 0;
     right: 0;
-    width: 28px;
-    height: 28px;
+    width: 26px;
+    height: 26px;
     border-radius: 50%;
-    background: #25f4ee;
+    background: #20d5ec;
     color: #000;
-    border: 2px solid #121212;
+    border: 2.5px solid #121212;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 14px;
-    font-weight: bold;
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 1;
   }
 
   .profile-handle {
-    font-size: 15px;
+    font-size: 14.5px;
     font-weight: 600;
-    color: #eee;
+    color: #f1f1f1;
     margin-bottom: 16px;
   }
 
-  /* Счетчики Подписки / Подписчики / Лайки */
+  /* Счетчики */
   .stats-row {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 24px;
+    gap: 20px;
     margin-bottom: 16px;
   }
   .stat-item {
     display: flex;
     flex-direction: column;
     align-items: center;
-    min-width: 65px;
+    min-width: 68px;
   }
   .stat-num {
     font-size: 18px;
@@ -365,49 +395,76 @@
   }
   .stat-label {
     font-size: 12px;
-    color: #888;
+    color: #8a8b91;
     margin-top: 2px;
   }
   .stat-divider {
     width: 1px;
-    height: 18px;
-    background: #2c2c2c;
+    height: 16px;
+    background: #2b2b2b;
   }
 
-  /* Кнопки Изменить профиль / Поделиться */
+  /* Кнопки действий под счетчиками как в TikTok */
   .profile-actions {
     display: flex;
-    gap: 8px;
+    align-items: center;
+    gap: 6px;
     margin-bottom: 14px;
   }
   .prof-btn {
     background: #262626;
     color: #fff;
     border: none;
-    padding: 10px 18px;
+    height: 40px;
+    padding: 0 18px;
     border-radius: 6px;
     font-size: 14px;
     font-weight: 600;
     cursor: pointer;
-    transition: background 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
   .prof-btn:active { background: #333; }
+  .prof-icon-btn {
+    background: #262626;
+    color: #fff;
+    border: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 6px;
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .prof-icon-btn:active { background: #333; }
 
   .profile-bio {
-    font-size: 14px;
-    color: #ddd;
+    font-size: 13.5px;
+    color: #e5e5e5;
     text-align: center;
     max-width: 300px;
     line-height: 1.4;
     white-space: pre-line;
   }
+  .add-bio-pill {
+    background: #1f1f1f;
+    color: #aaa;
+    border: none;
+    padding: 5px 12px;
+    border-radius: 4px;
+    font-size: 12.5px;
+    cursor: pointer;
+  }
 
-  /* Вкладки профиля (Мои видео / Понравившиеся) */
+  /* 4 вкладки профиля как в TikTok: Публикации / Приватные / Избранное / Лайки */
   .profile-tabs {
     display: flex;
     border-top: 1px solid #222;
     border-bottom: 1px solid #222;
-    margin-top: 8px;
+    margin-top: 10px;
     position: sticky;
     top: 48px;
     background: #121212;
@@ -417,40 +474,36 @@
     flex: 1;
     background: none;
     border: none;
-    color: #777;
-    padding: 12px 0;
-    font-size: 14px;
-    font-weight: 600;
+    color: #6b6b6b;
+    padding: 11px 0;
+    font-size: 17px;
     cursor: pointer;
     position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
   }
-  .tab-btn.active {
-    color: #fff;
-  }
+  .tab-btn.active { color: #fff; }
   .tab-btn.active::after {
     content: "";
     position: absolute;
     bottom: 0;
-    width: 44px;
+    width: 38px;
     height: 2px;
     background: #fff;
   }
 
-  /* Сетка видео 3 колонки как в TikTok */
+  /* Сетка видео 3xN с закрепленными постами и просмотрами */
   .video-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 2px;
-    padding-bottom: 20px;
+    gap: 1.5px;
+    padding-bottom: 24px;
   }
   .grid-item {
     position: relative;
     aspect-ratio: 3 / 4;
-    background: #1e1e1e;
+    background: #1c1c1c;
     overflow: hidden;
     cursor: pointer;
   }
@@ -471,41 +524,61 @@
     text-align: center;
     font-size: 11px;
   }
-  .grid-likes {
+  .pinned-badge {
     position: absolute;
-    bottom: 6px;
+    top: 5px;
+    left: 5px;
+    background: #fe2c55;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 3px;
+    z-index: 4;
+  }
+  .grid-views {
+    position: absolute;
+    bottom: 5px;
     left: 6px;
     font-size: 12px;
     font-weight: 600;
     color: #fff;
-    text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+    text-shadow: 0 1px 3px rgba(0,0,0,0.95);
     display: flex;
     align-items: center;
     gap: 3px;
   }
-  .grid-delete {
+  .grid-actions-top {
     position: absolute;
-    top: 5px;
-    right: 5px;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
+    top: 4px;
+    right: 4px;
+    display: flex;
+    gap: 4px;
+    z-index: 5;
+  }
+  .grid-mini-btn {
+    width: 22px;
+    height: 22px;
+    border-radius: 4px;
     background: rgba(0,0,0,0.65);
     color: #fff;
     border: none;
-    font-size: 12px;
+    font-size: 11px;
     cursor: pointer;
-    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
   .grid-empty {
     grid-column: 1 / -1;
     text-align: center;
     color: #777;
-    padding: 40px 20px;
-    font-size: 14px;
+    padding: 45px 20px;
+    font-size: 13.5px;
+    line-height: 1.5;
   }
 
-  /* Нижняя навигация */
+  /* Нижняя панель навигации */
   .bottom-nav {
     flex-shrink: 0;
     width: 100%;
@@ -530,10 +603,7 @@
     cursor: pointer;
     padding: 4px 14px;
   }
-  .nav-item.active {
-    color: #fff;
-    font-weight: 600;
-  }
+  .nav-item.active { color: #fff; font-weight: 600; }
   .nav-icon { font-size: 19px; }
   .upload-btn {
     width: 46px;
@@ -599,11 +669,16 @@
     cursor: pointer;
     line-height: 1;
   }
-  .field-label {
-    font-size: 12px;
-    color: #aaa;
-    margin-bottom: -6px;
+  .field-label { font-size: 12px; color: #aaa; margin-bottom: -6px; }
+  .checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    color: #ddd;
+    padding: 4px 0;
   }
+  .checkbox-row input { width: 18px; height: 18px; accent-color: #fe2c55; }
 
   .comments-list {
     overflow-y: auto;
@@ -619,16 +694,9 @@
     border-radius: 8px;
     font-size: 14px;
   }
-  .comment-author {
-    font-weight: bold;
-    font-size: 12px;
-    color: #aaa;
-    margin-bottom: 3px;
-  }
-  .comment-form {
-    display: flex;
-    gap: 8px;
-  }
+  .comment-author { font-weight: bold; font-size: 12px; color: #aaa; margin-bottom: 3px; }
+  .comment-form { display: flex; gap: 8px; }
+
   input[type="text"], textarea, input[type="file"] {
     width: 100%;
     background: #2a2a2a;
@@ -703,18 +771,26 @@
     <div class="feed" id="feed"></div>
   </div>
 
-  <!-- ЭКРАН 2: ЛИЧНЫЙ ПРОФИЛЬ -->
+  <!-- ЭКРАН 2: ЛИЧНЫЙ ПРОФИЛЬ TIKTOK -->
   <div class="screen profile-screen" id="profileScreen">
     <div class="profile-top-bar">
-      <div style="width: 28px;"></div>
-      <div class="profile-top-title" id="profTopName">Мой профиль</div>
-      <button class="profile-menu-btn" onclick="openEditProfile()" title="Настройки профиля">☰</button>
+      <div class="top-bar-left">
+        <button class="top-icon-btn" onclick="openModal('uploadModal')" title="Добавить видео">＋</button>
+      </div>
+      <div class="profile-top-title" onclick="openEditProfile()">
+        <span id="profTopName">Мой профиль</span>
+        <span style="font-size: 11px; color: #aaa;">▼</span>
+      </div>
+      <div class="top-bar-right">
+        <button class="top-icon-btn" onclick="shareProfile()" title="Поделиться">👣</button>
+        <button class="top-icon-btn" onclick="openEditProfile()" title="Настройки">☰</button>
+      </div>
     </div>
 
     <div class="profile-header">
       <div class="avatar-box" onclick="document.getElementById('avatarFileInput').click()">
         <div class="avatar-inner" id="avatarDisplay">😎</div>
-        <div class="avatar-edit-badge">+</div>
+        <div class="avatar-plus-badge">+</div>
       </div>
       <input type="file" id="avatarFileInput" accept="image/*" style="display: none;" onchange="changeAvatar(event)">
 
@@ -740,22 +816,29 @@
       <div class="profile-actions">
         <button class="prof-btn" onclick="openEditProfile()">Изменить профиль</button>
         <button class="prof-btn" onclick="shareProfile()">Поделиться профилем</button>
+        <button class="prof-icon-btn" onclick="openEditProfile()" title="Добавить друзей">👤+</button>
       </div>
 
-      <div class="profile-bio" id="profBio">Добро пожаловать в мой профиль ✨</div>
+      <div class="profile-bio" id="profBio" onclick="openEditProfile()"></div>
     </div>
 
-    <!-- Вкладки профиля -->
+    <!-- 4 вкладки профиля как в TikTok -->
     <div class="profile-tabs">
-      <button class="tab-btn active" id="tabMyVideos" onclick="switchProfileTab('mine')">
-        <span>▦</span> Мои видео
+      <button class="tab-btn active" id="tabMine" onclick="switchProfileTab('mine')" title="Публикации">
+        ▦
       </button>
-      <button class="tab-btn" id="tabLikedVideos" onclick="switchProfileTab('liked')">
-        <span>♡</span> Понравившиеся
+      <button class="tab-btn" id="tabPrivate" onclick="switchProfileTab('private')" title="Приватные видео">
+        🔒
+      </button>
+      <button class="tab-btn" id="tabBookmarked" onclick="switchProfileTab('bookmarked')" title="Избранное">
+        🔖
+      </button>
+      <button class="tab-btn" id="tabLiked" onclick="switchProfileTab('liked')" title="Понравившиеся">
+        ♡
       </button>
     </div>
 
-    <!-- Сетка превью видео 3xN -->
+    <!-- Сетка видео 3xN -->
     <div class="video-grid" id="profileGrid"></div>
   </div>
 
@@ -783,7 +866,11 @@
       </div>
       <input type="file" id="videoFile" accept="video/*">
       <textarea id="captionInput" rows="2" placeholder="Добавьте описание и #хэштеги..."></textarea>
-      <button class="primary-btn" id="publishBtn" onclick="uploadVideo()">Опубликовать от имени профиля</button>
+      <label class="checkbox-row">
+        <input type="checkbox" id="privateCheckbox">
+        <span>🔒 Приватное видео (только в моём профиле)</span>
+      </label>
+      <button class="primary-btn" id="publishBtn" onclick="uploadVideo()">Опубликовать</button>
     </div>
   </div>
 
@@ -798,8 +885,8 @@
       <input type="text" id="editNameInput" placeholder="Ваше имя">
       <div class="field-label">Имя пользователя (@username)</div>
       <input type="text" id="editHandleInput" placeholder="@username">
-      <div class="field-label">О себе (био)</div>
-      <textarea id="editBioInput" rows="3" placeholder="Расскажите о себе..."></textarea>
+      <div class="field-label">Описание (био)</div>
+      <textarea id="editBioInput" rows="3" placeholder="Добавьте описание профиля..."></textarea>
       <button class="primary-btn" onclick="saveProfile()">Сохранить</button>
       <button class="danger-btn" onclick="clearAllVideos()">Сбросить все видео в приложении</button>
     </div>
@@ -831,11 +918,10 @@
   let activeObjectUrls = [];
   let gridObjectUrls = [];
 
-  // Данные профиля в localStorage
   let userProfile = JSON.parse(localStorage.getItem("tiktok_clone_profile") || "null") || {
-    name: "Мой аккаунт",
+    name: "Мой профиль",
     handle: "@user",
-    bio: "Добро пожаловать в мой профиль ✨",
+    bio: "",
     avatar: null,
     following: 12,
     followers: 148
@@ -883,7 +969,6 @@
     updateSoundButton();
   }
 
-  // Переключение между Главной лентой и Профилем
   function switchScreen(screenName) {
     activeScreen = screenName;
     document.getElementById("homeScreen").classList.toggle("active", screenName === "home");
@@ -892,11 +977,9 @@
     document.getElementById("navProfile").classList.toggle("active", screenName === "profile");
 
     if (screenName === "profile") {
-      // Ставим видео в ленте на паузу при переходе в профиль
       document.querySelectorAll("#feed video").forEach(v => v.pause());
       renderProfileScreen();
     } else {
-      // Возобновляем видимое видео в ленте
       document.querySelectorAll("#feed video").forEach(v => {
         if (appEntered && isCardVisible(v.parentElement) && !v.parentElement.dataset.userPaused) {
           v.muted = isGlobalMuted;
@@ -917,10 +1000,14 @@
             bg: "linear-gradient(135deg, #1e1e2f 0%, #fe2c55 150%)",
             icon: "🎬",
             title: "Добро пожаловать!",
-            subtitle: "Нажмите «+» внизу, чтобы загрузить своё видео, или перейдите во вкладку «Профиль» справа.",
+            subtitle: "Нажмите «+» внизу, чтобы загрузить своё видео, или откройте «Профиль» справа внизу.",
             author: "@welcome_bot",
             isOwn: false,
-            caption: "Загрузи видео через «+» — оно автоматически появится в твоём личном профиле! #tiktokclone",
+            isPrivate: false,
+            pinned: false,
+            bookmarked: false,
+            views: 1240,
+            caption: "Загрузи видео через «+» — оно появится в твоём личном профиле! #tiktokclone",
             likes: 142,
             liked: false,
             comments: []
@@ -947,9 +1034,10 @@
     const req = store.getAll();
 
     req.onsuccess = () => {
-      const videos = req.result.reverse();
+      // В общей ленте показываем только публичные видео
+      const videos = req.result.reverse().filter(v => !v.isPrivate);
       if (videos.length === 0) {
-        feed.innerHTML = `<div class="empty-state">Лента пуста.<br>Нажмите <b>+</b> внизу экрана, чтобы загрузить первое видео!</div>`;
+        feed.innerHTML = `<div class="empty-state">Лента пуста.<br>Нажмите <b>+</b> внизу экрана, чтобы загрузить видео!</div>`;
         updateSoundButton();
         return;
       }
@@ -1009,6 +1097,10 @@
         }
 
         const displayAuthor = video.isOwn ? userProfile.handle : video.author;
+        const avatarInner = (video.isOwn && userProfile.avatar)
+          ? `<img src="${userProfile.avatar}" alt="A">`
+          : escapeHtml((displayAuthor.replace("@", "").charAt(0) || "U").toUpperCase());
+
         const infoDiv = document.createElement("div");
         infoDiv.className = "video-info";
         infoDiv.innerHTML = `
@@ -1019,6 +1111,7 @@
         const sidebarDiv = document.createElement("div");
         sidebarDiv.className = "sidebar";
         sidebarDiv.innerHTML = `
+          <div class="sidebar-avatar" onclick="switchScreen('profile')" title="Профиль">${avatarInner}</div>
           <button class="action-btn ${video.liked ? 'liked' : ''}" onclick="toggleLike(${video.id}, this)">
             <div class="icon-circle">♥</div>
             <span>${video.likes}</span>
@@ -1026,6 +1119,10 @@
           <button class="action-btn" onclick="openComments(${video.id})">
             <div class="icon-circle">💬</div>
             <span>${video.comments.length}</span>
+          </button>
+          <button class="action-btn ${video.bookmarked ? 'bookmarked' : ''}" onclick="toggleBookmark(${video.id}, this)">
+            <div class="icon-circle">🔖</div>
+            <span>В избр.</span>
           </button>
           <button class="action-btn" onclick="shareVideo()">
             <div class="icon-circle">↗</div>
@@ -1047,9 +1144,15 @@
   function renderProfileHeader() {
     document.getElementById("profTopName").textContent = userProfile.name;
     document.getElementById("profHandle").textContent = userProfile.handle;
-    document.getElementById("profBio").textContent = userProfile.bio || "";
     document.getElementById("statFollowing").textContent = userProfile.following;
     document.getElementById("statFollowers").textContent = userProfile.followers;
+
+    const bioEl = document.getElementById("profBio");
+    if (userProfile.bio && userProfile.bio.trim().length > 0) {
+      bioEl.innerHTML = escapeHtml(userProfile.bio);
+    } else {
+      bioEl.innerHTML = `<button class="add-bio-pill">+ Добавить описание</button>`;
+    }
 
     const avatarEl = document.getElementById("avatarDisplay");
     if (userProfile.avatar) {
@@ -1065,11 +1168,10 @@
     if (!file) return;
     const reader = new FileReader();
     reader.onload = (e) => {
-      // Сжимаем аватарку через canvas, чтобы легко хранилась в localStorage
       const img = new Image();
       img.onload = () => {
         const canvas = document.createElement("canvas");
-        const size = 200;
+        const size = 220;
         canvas.width = size;
         canvas.height = size;
         const ctx = canvas.getContext("2d");
@@ -1077,8 +1179,9 @@
         const sx = (img.width - minSide) / 2;
         const sy = (img.height - minSide) / 2;
         ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
-        userProfile.avatar = canvas.toDataURL("image/jpeg", 0.8);
+        userProfile.avatar = canvas.toDataURL("image/jpeg", 0.82);
         persistProfile();
+        renderFeed();
       };
       img.src = e.target.result;
     };
@@ -1088,12 +1191,12 @@
   function openEditProfile() {
     document.getElementById("editNameInput").value = userProfile.name;
     document.getElementById("editHandleInput").value = userProfile.handle;
-    document.getElementById("editBioInput").value = userProfile.bio;
+    document.getElementById("editBioInput").value = userProfile.bio || "";
     openModal("editProfileModal");
   }
 
   function saveProfile() {
-    const newName = document.getElementById("editNameInput").value.trim() || "Мой аккаунт";
+    const newName = document.getElementById("editNameInput").value.trim() || "Мой профиль";
     let newHandle = document.getElementById("editHandleInput").value.trim() || "@user";
     if (!newHandle.startsWith("@")) newHandle = "@" + newHandle;
     const newBio = document.getElementById("editBioInput").value.trim();
@@ -1113,8 +1216,11 @@
 
   function switchProfileTab(tab) {
     currentProfileTab = tab;
-    document.getElementById("tabMyVideos").classList.toggle("active", tab === "mine");
-    document.getElementById("tabLikedVideos").classList.toggle("active", tab === "liked");
+    ["tabMine", "tabPrivate", "tabBookmarked", "tabLiked"].forEach(id => {
+      document.getElementById(id).classList.remove("active");
+    });
+    const map = { mine: "tabMine", private: "tabPrivate", bookmarked: "tabBookmarked", liked: "tabLiked" };
+    document.getElementById(map[tab]).classList.add("active");
     renderProfileScreen();
   }
 
@@ -1128,22 +1234,34 @@
     store.getAll().onsuccess = (e) => {
       const allVideos = e.target.result.reverse();
 
-      // Считаем суммарные лайки на собственных видео пользователя
-      const myVideos = allVideos.filter(v => v.isOwn === true);
-      const totalLikes = myVideos.reduce((acc, v) => acc + (v.likes || 0), 0);
+      const myAllVideos = allVideos.filter(v => v.isOwn === true);
+      const totalLikes = myAllVideos.reduce((acc, v) => acc + (v.likes || 0), 0);
       document.getElementById("statLikes").textContent = totalLikes;
 
-      const listToShow = currentProfileTab === "mine"
-        ? myVideos
-        : allVideos.filter(v => v.liked === true);
+      let listToShow = [];
+      if (currentProfileTab === "mine") {
+        listToShow = myAllVideos.filter(v => !v.isPrivate);
+        // Закрепленные ролики ставим первыми
+        listToShow.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+      } else if (currentProfileTab === "private") {
+        listToShow = myAllVideos.filter(v => v.isPrivate === true);
+      } else if (currentProfileTab === "bookmarked") {
+        listToShow = allVideos.filter(v => v.bookmarked === true);
+      } else if (currentProfileTab === "liked") {
+        listToShow = allVideos.filter(v => v.liked === true);
+      }
 
       const grid = document.getElementById("profileGrid");
       grid.innerHTML = "";
 
       if (listToShow.length === 0) {
-        grid.innerHTML = currentProfileTab === "mine"
-          ? `<div class="grid-empty">У вас пока нет опубликованных видео.<br>Нажмите <b>+</b> внизу, чтобы выложить первый ролик!</div>`
-          : `<div class="grid-empty">Здесь появятся видео, которым вы поставили ♥</div>`;
+        const emptyMessages = {
+          mine: "Опубликуйте своё первое видео,<br>нажав на кнопку <b>+</b> внизу экрана",
+          private: "Здесь хранятся ваши приватные видео 🔒<br>Отметьте «Приватное видео» при загрузке",
+          bookmarked: "Сохраняйте интересные видео кнопкой 🔖 в ленте",
+          liked: "Видео, которым вы поставили ♥, появятся здесь"
+        };
+        grid.innerHTML = `<div class="grid-empty">${emptyMessages[currentProfileTab]}</div>`;
         return;
       }
 
@@ -1167,27 +1285,68 @@
           item.innerHTML = `<div class="grid-demo-thumb" style="background: ${video.bg || '#222'};">${escapeHtml(video.title || "Видео")}</div>`;
         }
 
-        const likesBadge = document.createElement("div");
-        likesBadge.className = "grid-likes";
-        likesBadge.innerHTML = `▷ ${video.likes}`;
-        item.appendChild(likesBadge);
+        if (video.pinned && currentProfileTab === "mine") {
+          const pinTag = document.createElement("div");
+          pinTag.className = "pinned-badge";
+          pinTag.textContent = "Закреплено";
+          item.appendChild(pinTag);
+        }
 
-        if (currentProfileTab === "mine") {
+        const viewsCount = video.views || (video.likes * 12 + 1);
+        const viewsBadge = document.createElement("div");
+        viewsBadge.className = "grid-views";
+        viewsBadge.innerHTML = `▷ ${viewsCount}`;
+        item.appendChild(viewsBadge);
+
+        if (video.isOwn) {
+          const topTools = document.createElement("div");
+          topTools.className = "grid-actions-top";
+
+          if (currentProfileTab === "mine") {
+            const pinBtn = document.createElement("button");
+            pinBtn.className = "grid-mini-btn";
+            pinBtn.innerHTML = "📌";
+            pinBtn.title = video.pinned ? "Открепить" : "Закрепить";
+            pinBtn.onclick = (ev) => {
+              ev.stopPropagation();
+              togglePinVideo(video.id);
+            };
+            topTools.appendChild(pinBtn);
+          }
+
           const delBtn = document.createElement("button");
-          delBtn.className = "grid-delete";
+          delBtn.className = "grid-mini-btn";
           delBtn.innerHTML = "✕";
-          delBtn.title = "Удалить видео";
+          delBtn.title = "Удалить";
           delBtn.onclick = (ev) => {
             ev.stopPropagation();
             deleteSingleVideo(video.id);
           };
-          item.appendChild(delBtn);
+          topTools.appendChild(delBtn);
+
+          item.appendChild(topTools);
         }
 
-        // Клик по превью в профиле открывает это видео в главной ленте
-        item.onclick = () => openVideoInFeed(video.id);
+        item.onclick = () => {
+          if (video.isPrivate) {
+            alert("Это приватное видео. Чтобы открыть его в общей ленте, снимите отметку приватности.");
+            return;
+          }
+          openVideoInFeed(video.id);
+        };
         grid.appendChild(item);
       });
+    };
+  }
+
+  function togglePinVideo(id) {
+    const tx = db.transaction("videos", "readwrite");
+    const store = tx.objectStore("videos");
+    store.get(id).onsuccess = (e) => {
+      const data = e.target.result;
+      data.pinned = !data.pinned;
+      store.put(data);
+      tx.oncomplete = () => renderProfileScreen();
     };
   }
 
@@ -1202,7 +1361,7 @@
   }
 
   function deleteSingleVideo(id) {
-    if (!confirm("Удалить это видео из вашего профиля?")) return;
+    if (!confirm("Удалить это видео?")) return;
     const tx = db.transaction("videos", "readwrite");
     tx.objectStore("videos").delete(id);
     tx.oncomplete = () => {
@@ -1211,7 +1370,7 @@
     };
   }
 
-  /* ================= ОБЩИЕ ФУНКЦИИ ЛЕНТЫ ================= */
+  /* ================= ОБЩИЕ ФУНКЦИИ ================= */
   function isCardVisible(card) {
     const feed = document.getElementById("feed");
     const feedRect = feed.getBoundingClientRect();
@@ -1286,6 +1445,7 @@
     const fileInput = document.getElementById("videoFile");
     const publishBtn = document.getElementById("publishBtn");
     const caption = document.getElementById("captionInput").value.trim() || "Новое видео";
+    const isPrivate = document.getElementById("privateCheckbox").checked;
 
     if (!fileInput.files || fileInput.files.length === 0) {
       alert("Выберите видеофайл с устройства!");
@@ -1304,6 +1464,10 @@
         mimeType: file.type || "video/mp4",
         author: userProfile.handle,
         isOwn: true,
+        isPrivate: isPrivate,
+        pinned: false,
+        bookmarked: false,
+        views: 1,
         caption: caption,
         likes: 0,
         liked: false,
@@ -1315,11 +1479,15 @@
       tx.oncomplete = () => {
         fileInput.value = "";
         document.getElementById("captionInput").value = "";
+        document.getElementById("privateCheckbox").checked = false;
         publishBtn.disabled = false;
-        publishBtn.textContent = "Опубликовать от имени профиля";
+        publishBtn.textContent = "Опубликовать";
         closeModal("uploadModal");
         renderFeed();
-        if (activeScreen === "profile") {
+        if (isPrivate) {
+          switchScreen("profile");
+          switchProfileTab("private");
+        } else if (activeScreen === "profile") {
           renderProfileScreen();
         } else {
           document.getElementById("feed").scrollTo({ top: 0, behavior: "smooth" });
@@ -1328,12 +1496,12 @@
       tx.onerror = () => {
         alert("Ошибка сохранения видео в память браузера.");
         publishBtn.disabled = false;
-        publishBtn.textContent = "Опубликовать от имени профиля";
+        publishBtn.textContent = "Опубликовать";
       };
     } catch (err) {
       alert("Не удалось прочитать файл. Попробуйте другой ролик.");
       publishBtn.disabled = false;
-      publishBtn.textContent = "Опубликовать от имени профиля";
+      publishBtn.textContent = "Опубликовать";
     }
   }
 
@@ -1348,6 +1516,18 @@
       store.put(data);
       btn.classList.toggle("liked", data.liked);
       btn.querySelector("span").textContent = data.likes;
+    };
+  }
+
+  function toggleBookmark(id, btn) {
+    const tx = db.transaction("videos", "readwrite");
+    const store = tx.objectStore("videos");
+    const req = store.get(id);
+    req.onsuccess = () => {
+      const data = req.result;
+      data.bookmarked = !data.bookmarked;
+      store.put(data);
+      btn.classList.toggle("bookmarked", data.bookmarked);
     };
   }
 
