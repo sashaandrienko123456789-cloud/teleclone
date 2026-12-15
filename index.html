@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>TikTok Clone</title>
+<title>TeleClone — Короткие видео</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="window.__supabaseCdnFailed = true;"></script>
 <script>
   window.addEventListener("error", function(ev) {
@@ -16,7 +16,7 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
   html, body { width: 100%; height: 100%; height: 100dvh; background: #000; color: #fff; overflow: hidden; display: flex; justify-content: center; }
-  .app-container { position: relative; width: 100%; max-width: 430px; height: 100%; height: 100dvh; background: #121212; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 0 25px rgba(255,255,255,0.1); }
+  .app-container { position: relative; width: 100%; max-width: 460px; height: 100%; height: 100dvh; background: #0b0b0e; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 0 40px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255,255,255,0.08); }
 
   /* Голограмма */
   .splash-screen { position: absolute; inset: 0; background: #000; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; transition: opacity 0.35s ease, transform 0.35s ease; user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -600,7 +600,9 @@
   .auth-status.error { display: block; background: rgba(254, 44, 85, 0.18); color: #ff6b86; border: 1px solid #fe2c55; }
   .auth-status.success { display: block; background: rgba(37, 244, 238, 0.15); color: #5efaf5; border: 1px solid #25f4ee; }
   .modal-content input[type="text"], .modal-content input[type="email"], .modal-content input[type="password"], .modal-content textarea, .modal-content input[type="file"] { width: 100%; background: #2a2a2a; border: 1px solid #444; color: #fff; padding: 11px; border-radius: 8px; outline: none; font-size: 14px; }
-  .primary-btn { background: #fe2c55; color: #fff; border: none; padding: 12px 16px; border-radius: 8px; font-weight: bold; font-size: 14px; cursor: pointer; }
+  .primary-btn { background: linear-gradient(135deg, #fe2c55 0%, #e01e48 100%); color: #fff; border: none; padding: 12px 16px; border-radius: 10px; font-weight: 700; font-size: 14px; cursor: pointer; transition: transform 0.14s ease, filter 0.14s ease; box-shadow: 0 4px 14px rgba(254, 44, 85, 0.28); }
+  .primary-btn:hover:not(:disabled) { filter: brightness(1.06); }
+  .primary-btn:active:not(:disabled) { transform: scale(0.98); }
   .primary-btn:disabled { background: #555; }
   .secondary-btn { background: #2a2a2a; color: #fff; border: 1px solid #444; padding: 10px; border-radius: 8px; font-size: 13px; cursor: pointer; }
   .comments-list { overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 130px; }
@@ -813,7 +815,7 @@
       <div id="uploadFilePanel" style="display:flex; flex-direction:column; gap:8px;">
         <input type="file" id="videoFile" accept="video/*,video/mp4,video/quicktime,video/webm" onchange="inspectSelectedVideoFile(event)">
       <div id="videoCheckBox" style="display:none; background:#232328; border:1px solid #383842; border-radius:10px; padding:10px 12px; font-size:12.5px; line-height:1.4; flex-direction:column; gap:8px;">
-        <div id="videoCheckSummary" style="color:#e5e5ea; font-weight:600;">Проверка файла...</div>
+        <div id="videoCheckSummary" style="color:#e5e5ea; font-weight:600; display:flex; align-items:center; gap:6px;"><span id="videoCheckCross" style="display:none; color:#ff4d6d; font-size:16px; line-height:1;">❌</span><span id="videoCheckSummaryText">Проверка файла...</span></div>
         <div id="videoCheckHint" style="color:#a0a0ab; font-size:11.5px;"></div>
         <label id="transcodeOptionRow" style="display:flex; align-items:center; gap:8px; cursor:pointer; color:#fff; font-size:12.5px; user-select:none;">
           <input type="checkbox" id="forceTranscodeCheck" style="width:16px; height:16px; accent-color:#fe2c55; cursor:pointer;">
@@ -836,6 +838,10 @@
         <div id="videoUrlHint" style="font-size:11.5px; color:#a0a0ab; line-height:1.35;">Вставьте прямую ссылку на совместимый MP4-файл (H.264 + AAC).</div>
       </div>
       <textarea id="captionInput" rows="2" placeholder="Описание и #хэштеги..."></textarea>
+      <div id="uploadErrorBanner" style="display:none; align-items:center; gap:8px; background:rgba(254,44,85,0.16); border:1px solid #fe2c55; color:#ff859b; border-radius:10px; padding:10px 12px; font-size:12.5px; line-height:1.35;">
+        <span style="font-size:17px; flex-shrink:0;">❌</span>
+        <span id="uploadErrorBannerText">Ошибка загрузки файла</span>
+      </div>
       <button class="primary-btn" id="publishBtn" onclick="uploadVideo()">Опубликовать в облако</button>
     </div>
   </div>
@@ -1272,7 +1278,12 @@
         comments: normalizeCommentsArray(row.comments)
       }));
       try { localStorage.setItem("tt_videos_cache_v1", JSON.stringify(allVideosCache.slice(0, 25))); } catch (_e) {}
-      renderFeedList("feed", allVideosCache, "В облаке пока нет видео. Нажмите + чтобы загрузить!");
+      if (activeFeedQuery || activeFeedAuthorFilter) {
+        applyFeedFilter(activeFeedQuery, activeFeedAuthorFilter);
+      } else {
+        renderFeedList("feed", allVideosCache, "В облаке пока нет видео. Нажмите + чтобы загрузить!");
+      }
+      syncFollowingUI();
       if (activeScreen === "friends") renderFriendsFeed();
       if (activeScreen === "profile" && currentUser) renderProfileScreen();
       if (document.getElementById("homeSearchOverlay")?.classList.contains("open")) renderSearchResults();
@@ -1298,22 +1309,30 @@
 
   function attemptPlayVideo(v, card) {
     if (!v || !card) return;
-    if (!appEntered || v.dataset.userPaused === "1") return;
+    if (v.dataset.userPaused === "1") return;
     if (card.dataset.isActive !== "1") return;
     const feedEl = card.closest(".feed");
     if (!isFeedCurrentlyVisible(feedEl)) return;
 
-    v.muted = isGlobalMuted;
+    if (!v.getAttribute("src") && v.dataset.src) {
+      v.src = v.dataset.src;
+      v.load();
+    }
+
+    const preferMuted = !appEntered || isGlobalMuted;
+    v.muted = preferMuted;
     const p = v.play();
     if (p && typeof p.then === "function") {
       p.then(() => {
         if (card.dataset.isActive === "1") {
           card.classList.remove("paused");
+          if (appEntered && !isGlobalMuted && v.muted) {
+            v.muted = false;
+          }
         }
       }).catch(err => {
         if (card.dataset.isActive !== "1") return;
         if (err && err.name === "AbortError") return;
-        // Fallback to muted playback if browser autoplay policy blocked audio
         v.muted = true;
         v.play().then(() => {
           if (card.dataset.isActive === "1") card.classList.remove("paused");
@@ -1399,8 +1418,8 @@
         errDiv.className = "video-err-banner";
         errDiv.style.cssText = "position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(180deg,#121216 0%,#09090b 100%);color:#e5e5ea;font-size:13px;gap:10px;z-index:8;padding:22px;text-align:center;";
         errDiv.innerHTML = isPageLink
-          ? `<div style="font-size:28px;">🔗</div><div style="font-weight:700;">Ссылка на страницу ролика</div><div style="font-size:12px;color:#a0a0ab;max-width:280px;line-height:1.4;">Встроенный плеер проигрывает прямые видеофайлы, а ссылку на страницу можно открыть напрямую.</div><div style="display:flex;gap:8px;margin-top:4px;">${rawVideoUrl ? `<a href="${escapeHtml(rawVideoUrl)}" target="_blank" rel="noopener" style="background:#fe2c55;color:#fff;padding:8px 14px;border-radius:8px;text-decoration:none;font-size:12.5px;font-weight:700;">Открыть ролик</a>` : ""}<button onclick="retryVideoCard(this)" style="background:#2a2a2e;color:#fff;border:1px solid #444;padding:8px 12px;border-radius:8px;cursor:pointer;font-size:12.5px;">Повторить</button></div>`
-          : `<div style="font-size:26px;">🎬</div><div style="font-weight:700;">Формат или поток загружается иначе</div><div style="font-size:12px;color:#a0a0ab;max-width:280px;line-height:1.4;">Можно повторить запуск или открыть источник напрямую.</div><div style="display:flex;gap:8px;margin-top:4px;"><button onclick="retryVideoCard(this)" style="background:#2a2a2e;color:#fff;border:1px solid #444;padding:8px 12px;border-radius:8px;cursor:pointer;font-size:12.5px;">Повторить</button>${rawVideoUrl ? `<a href="${escapeHtml(rawVideoUrl)}" target="_blank" rel="noopener" style="background:#1c1c20;color:#25f4ee;border:1px solid #2b4c4e;padding:8px 12px;border-radius:8px;text-decoration:none;font-size:12.5px;">Открыть источник</a>` : ""}</div>`;
+          ? `<div style="font-size:30px;">❌</div><div style="font-weight:700;color:#ff6b86;">Не прямой видеопоток (ссылка на страницу)</div><div style="font-size:12px;color:#a0a0ab;max-width:280px;line-height:1.4;">Встроенный плеер проигрывает прямые видеофайлы, а ссылку на страницу можно открыть напрямую.</div><div style="display:flex;gap:8px;margin-top:4px;">${rawVideoUrl ? `<a href="${escapeHtml(rawVideoUrl)}" target="_blank" rel="noopener" style="background:#fe2c55;color:#fff;padding:8px 14px;border-radius:8px;text-decoration:none;font-size:12.5px;font-weight:700;">Открыть ролик</a>` : ""}<button onclick="retryVideoCard(this)" style="background:#2a2a2e;color:#fff;border:1px solid #444;padding:8px 12px;border-radius:8px;cursor:pointer;font-size:12.5px;">Повторить</button></div>`
+          : `<div style="font-size:30px;">❌</div><div style="font-weight:700;color:#ff6b86;">Ошибка воспроизведения потока</div><div style="font-size:12px;color:#a0a0ab;max-width:280px;line-height:1.4;">Можно повторить запуск или открыть источник напрямую.</div><div style="display:flex;gap:8px;margin-top:4px;"><button onclick="retryVideoCard(this)" style="background:#2a2a2e;color:#fff;border:1px solid #444;padding:8px 12px;border-radius:8px;cursor:pointer;font-size:12.5px;">Повторить</button>${rawVideoUrl ? `<a href="${escapeHtml(rawVideoUrl)}" target="_blank" rel="noopener" style="background:#1c1c20;color:#25f4ee;border:1px solid #2b4c4e;padding:8px 12px;border-radius:8px;text-decoration:none;font-size:12.5px;">Открыть источник</a>` : ""}</div>`;
         card.appendChild(errDiv);
       }
     });
@@ -1789,6 +1808,25 @@
     }
   }
 
+
+  function setUploadErrorBanner(msg) {
+    const banner = document.getElementById("uploadErrorBanner");
+    const txt = document.getElementById("uploadErrorBannerText");
+    if (!banner || !txt) return;
+    if (!msg) {
+      banner.style.display = "none";
+      txt.textContent = "";
+    } else {
+      txt.textContent = msg;
+      banner.style.display = "flex";
+    }
+  }
+
+  function setVideoCheckCross(visible) {
+    const cross = document.getElementById("videoCheckCross");
+    if (cross) cross.style.display = visible ? "inline" : "none";
+  }
+
   function resetUploadModalState() {
     selectedVideoAnalysis = null;
     if (activeTranscodeAbort) {
@@ -1805,6 +1843,10 @@
     if (urlInp) urlInp.value = "";
     setUploadSourceMode("file");
     const btn = document.getElementById("publishBtn");
+    setUploadErrorBanner("");
+    setVideoCheckCross(false);
+    const sumText = document.getElementById("videoCheckSummaryText");
+    if (sumText) sumText.textContent = "Проверка файла...";
     if (btn) {
       btn.disabled = false;
       btn.textContent = "Опубликовать в облако";
@@ -1923,9 +1965,12 @@
       return;
     }
 
+    const sumTextEl = document.getElementById("videoCheckSummaryText") || summaryEl;
+    setUploadErrorBanner("");
+    setVideoCheckCross(false);
     box.style.display = "flex";
     summaryEl.style.color = "#e5e5ea";
-    summaryEl.textContent = "⏳ Проверка формата и декодирования видео...";
+    sumTextEl.textContent = "⏳ Проверка формата и декодирования видео...";
     hintEl.textContent = `Файл: ${file.name} (${formatBytesMb(file.size)})`;
     btn.disabled = true;
 
@@ -1950,8 +1995,9 @@
     };
 
     if (!probe.canDecode) {
-      summaryEl.style.color = "#face15";
-      summaryEl.textContent = `⚠️ Нестандартный файл/размер (${formatBytesMb(file.size)})`;
+      summaryEl.style.color = "#ff6b86";
+      setVideoCheckCross(true);
+      sumTextEl.textContent = `Нестандартный файл/размер (${formatBytesMb(file.size)})`;
       hintEl.textContent = "Браузер не прочитал превью напрямую (возможно MKV, AVI, MOV/HEVC или крупный файл) — публикация разрешена, можно загрузить как есть или включить сжатие.";
       optionRow.style.display = recorderMime ? "flex" : "none";
       forceCheck.checked = false;
@@ -1970,8 +2016,9 @@
       if (isHeavyResolution) reasons.push("высокое разрешение > 1080p");
       if (isLargeFile) reasons.push("большой размер файла");
 
-      summaryEl.style.color = "#face15";
-      summaryEl.textContent = `⚠️ Обнаружен риск ошибки (${reasons.join(", ") || "нестандартный формат"})`;
+      summaryEl.style.color = "#ff6b86";
+      setVideoCheckCross(true);
+      sumTextEl.textContent = `Риск ошибки (${reasons.join(", ") || "нестандартный формат"})`;
       if (recorderMime) {
         forceCheck.checked = true;
         hintEl.textContent = `${resInfo}. Включено автоматическое перекодирование в совместимый MP4 перед отправкой в облако.`;
@@ -1981,7 +2028,8 @@
       }
     } else {
       summaryEl.style.color = "#25f4ee";
-      summaryEl.textContent = "✅ Формат проверен: совместимый MP4";
+      setVideoCheckCross(false);
+      sumTextEl.textContent = "✅ Формат проверен: совместимый MP4";
       forceCheck.checked = false;
       hintEl.textContent = `${resInfo}. Видео готово к быстрой публикации (при желании можно включить перекодирование для сжатия).`;
     }
@@ -2150,14 +2198,14 @@
   }
 
   async function uploadVideo() {
-    if (!sb) return alert("Нет подключения к облаку.");
+    if (!sb) { setUploadErrorBanner("Нет подключения к облаку."); return; }
     const btn = document.getElementById("publishBtn");
     const captionText = document.getElementById("captionInput").value.trim();
 
     if (uploadSourceMode === "url") {
       const directUrl = (document.getElementById("videoUrlInput")?.value || "").trim();
       if (!/^https?:\/\//i.test(directUrl)) {
-        return alert("Введите корректную прямую ссылку на видео (https://...)");
+        setUploadErrorBanner("Введите корректную прямую ссылку на видео (https://...)"); return;
       }
       btn.disabled = true;
       btn.textContent = "Публикация...";
@@ -2179,7 +2227,7 @@
 
     const fileInput = document.getElementById("videoFile");
     const file = fileInput.files?.[0];
-    if (!file) return alert("Выберите видео!");
+    if (!file) { setUploadErrorBanner("Выберите видеофайл перед публикацией."); return; }
 
     // Allow publishing any selected format and file size without blocking
 
@@ -2245,7 +2293,7 @@
       closeModal("uploadModal");
       await loadVideosFromCloud();
     } catch (e) {
-      alert("Ошибка: " + e.message);
+      setUploadErrorBanner("Ошибка загрузки: " + e.message);
       btn.disabled = false;
       btn.textContent = "Опубликовать в облако";
     }
