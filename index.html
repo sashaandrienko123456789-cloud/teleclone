@@ -4,7 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>TikTok Clone</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="window.__supabaseCdnFailed = true;"></script>
+<script>
+  window.addEventListener("error", function(ev) {
+    console.warn("Global error caught:", ev?.message || ev);
+  });
+  window.addEventListener("unhandledrejection", function(ev) {
+    console.warn("Unhandled promise rejection:", ev?.reason || ev);
+  });
+</script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
   html, body { width: 100%; height: 100%; height: 100dvh; background: #000; color: #fff; overflow: hidden; display: flex; justify-content: center; }
@@ -989,7 +997,7 @@
       return;
     }
     try {
-      const { data } = await sb.auth.getSession();
+      const { data } = await withTimeout(sb.auth.getSession(), 4500, { data: { session: null } });
       currentUser = data?.session?.user || null;
       if (currentUser) {
         loadLocalProfile();
@@ -1124,9 +1132,15 @@
     if (appEntered) return;
     appEntered = true;
     const s = document.getElementById("splashScreen");
-    s.classList.add("hidden");
-    setTimeout(() => s.style.display = "none", 360);
-    playVisibleVideoIn("feed");
+    if (s) {
+      s.classList.add("hidden");
+      setTimeout(() => { s.style.display = "none"; }, 360);
+    }
+    try {
+      playVisibleVideoIn("feed");
+    } catch (e) {
+      console.warn("playVisibleVideoIn warning:", e);
+    }
   }
 
   function updateSoundButtonVisibility() {
@@ -1210,17 +1224,43 @@
     return [];
   }
 
+  function withTimeout(promise, ms, fallbackVal) {
+    return new Promise((resolve) => {
+      let done = false;
+      const timer = setTimeout(() => {
+        if (!done) {
+          done = true;
+          resolve(fallbackVal);
+        }
+      }, ms);
+      Promise.resolve(promise).then((res) => {
+        if (!done) {
+          done = true;
+          clearTimeout(timer);
+          resolve(res);
+        }
+      }).catch((err) => {
+        if (!done) {
+          done = true;
+          clearTimeout(timer);
+          resolve({ data: null, error: err });
+        }
+      });
+    });
+  }
+
   async function loadVideosFromCloud() {
     if (!sb) {
       renderFeedList("feed", [], "Нет подключения к облаку. Потяните вниз, чтобы повторить.");
       return;
     }
     try {
-      const { data, error } = await sb.from("videos").select("*").order("created_at", { ascending: false });
+      const queryPromise = sb.from("videos").select("*").order("created_at", { ascending: false });
+      const { data, error } = await withTimeout(queryPromise, 6000, { data: null, error: { message: "Превышено время ожидания ответа облака" } });
       if (error) {
         console.warn("Ошибка загрузки видео:", error.message);
         if (!allVideosCache.length) {
-          renderFeedList("feed", [], "Ошибка загрузки видео из облака. Потяните вниз, чтобы повторить.");
+          renderFeedList("feed", [], "Не удалось загрузить видео из облака (" + escapeHtml(error.message || "ошибка сети") + "). Потяните вниз, чтобы повторить.");
         }
         return;
       }
