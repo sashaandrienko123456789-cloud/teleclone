@@ -1,1084 +1,340 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>TikTok Clone — Вертикальная лента</title>
-  <style>
-    :root {
-      --bg: #000000;
-      --surface: #121214;
-      --surface-light: #1e1e24;
-      --text: #ffffff;
-      --muted: rgba(255, 255, 255, 0.72);
-      --pink: #fe2c55;
-      --cyan: #25f4ee;
-      --border: rgba(255, 255, 255, 0.12);
-    }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>TikTok Clone</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: #000; color: #fff; display: flex; justify-content: center; height: 100vh; overflow: hidden; }
+  .app-container { position: relative; width: 100%; max-width: 430px; height: 100vh; background: #111; overflow: hidden; box-shadow: 0 0 25px rgba(255,255,255,0.1); }
+  
+  /* Лента */
+  .feed { width: 100%; height: calc(100vh - 60px); overflow-y: scroll; scroll-snap-type: y mandatory; scrollbar-width: none; }
+  .feed::-webkit-scrollbar { display: none; }
+  
+  /* Карточка видео */
+  .video-card { position: relative; width: 100%; height: 100%; scroll-snap-align: start; background: #000; display: flex; align-items: center; justify-content: center; }
+  video { width: 100%; height: 100%; object-fit: cover; cursor: pointer; }
+  .play-icon { position: absolute; font-size: 60px; color: rgba(255,255,255,0.8); pointer-events: none; opacity: 0; transition: 0.2s; }
+  .video-card.paused .play-icon { opacity: 1; }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-    }
+  /* Описание и автор */
+  .video-info { position: absolute; bottom: 20px; left: 15px; right: 80px; z-index: 10; text-shadow: 1px 1px 3px rgba(0,0,0,0.8); }
+  .author { font-weight: 700; font-size: 16px; margin-bottom: 6px; }
+  .caption { font-size: 14px; line-height: 1.3; }
 
-    html, body {
-      height: 100%;
-      width: 100%;
-      background: #08080a;
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      overflow: hidden;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-    }
+  /* Боковая панель действий */
+  .sidebar { position: absolute; right: 12px; bottom: 25px; display: flex; flex-direction: column; align-items: center; gap: 18px; z-index: 10; }
+  .action-btn { display: flex; flex-direction: column; align-items: center; background: none; border: none; color: #fff; cursor: pointer; font-size: 12px; gap: 4px; }
+  .icon-circle { width: 45px; height: 45px; border-radius: 50%; background: rgba(255,255,255,0.15); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; font-size: 22px; transition: transform 0.15s; }
+  .action-btn:active .icon-circle { transform: scale(0.9); }
+  .liked .icon-circle { color: #fe2c55; }
 
-    .app-shell {
-      position: relative;
-      width: 100%;
-      max-width: 460px;
-      height: 100dvh;
-      background: var(--bg);
-      overflow: hidden;
-      box-shadow: 0 0 50px rgba(0, 0, 0, 0.85);
-    }
+  /* Нижняя навигация */
+  .bottom-nav { position: absolute; bottom: 0; width: 100%; height: 60px; background: #000; border-top: 1px solid #222; display: flex; justify-content: space-around; align-items: center; z-index: 20; }
+  .nav-item { background: none; border: none; color: #888; font-size: 12px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
+  .nav-item.active { color: #fff; font-weight: 600; }
+  .upload-btn { width: 44px; height: 30px; background: linear-gradient(90deg, #25f4ee 0%, #fff 50%, #fe2c55 100%); border-radius: 8px; display: flex; align-items: center; justify-content: center; cursor: pointer; border: none; }
+  .upload-btn span { background: #fff; color: #000; width: 38px; height: 26px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: bold; }
 
-    @media (min-width: 500px) {
-      .app-shell {
-        height: 94dvh;
-        border-radius: 26px;
-        border: 1px solid var(--border);
-      }
-    }
-
-    /* Top Header */
-    .top-bar {
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      z-index: 20;
-      padding: calc(14px + env(safe-area-inset-top)) 16px 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: linear-gradient(to bottom, rgba(0,0,0,0.65), transparent);
-      pointer-events: none;
-    }
-
-    .top-tabs {
-      display: flex;
-      gap: 18px;
-      pointer-events: auto;
-      margin: 0 auto;
-    }
-
-    .tab-btn {
-      background: none;
-      border: none;
-      color: rgba(255, 255, 255, 0.6);
-      font-size: 16px;
-      font-weight: 700;
-      cursor: pointer;
-      position: relative;
-      padding-bottom: 6px;
-      transition: color 0.2s;
-    }
-
-    .tab-btn.active {
-      color: #fff;
-    }
-
-    .tab-btn.active::after {
-      content: "";
-      position: absolute;
-      bottom: 0;
-      left: 25%;
-      width: 50%;
-      height: 3px;
-      border-radius: 3px;
-      background: #fff;
-    }
-
-    .mute-pill {
-      position: absolute;
-      right: 16px;
-      top: calc(14px + env(safe-area-inset-top));
-      pointer-events: auto;
-      background: rgba(255, 255, 255, 0.14);
-      backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      color: #fff;
-      font-size: 12px;
-      font-weight: 600;
-      padding: 6px 10px;
-      border-radius: 999px;
-      cursor: pointer;
-    }
-
-    /* Feed Container */
-    .feed {
-      height: 100%;
-      width: 100%;
-      overflow-y: scroll;
-      scroll-snap-type: y mandatory;
-      scrollbar-width: none;
-    }
-
-    .feed::-webkit-scrollbar {
-      display: none;
-    }
-
-    .slide {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      scroll-snap-align: start;
-      scroll-snap-stop: always;
-      background: #000;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .slide video {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-
-    .slide-canvas-bg {
-      width: 100%;
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 32px;
-      text-align: center;
-    }
-
-    .slide-canvas-bg .quote-text {
-      font-size: 24px;
-      font-weight: 800;
-      line-height: 1.35;
-      text-shadow: 0 4px 20px rgba(0,0,0,0.45);
-    }
-
-    /* Gradient overlay bottom */
-    .slide::after {
-      content: "";
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      height: 45%;
-      background: linear-gradient(to top, rgba(0,0,0,0.82), rgba(0,0,0,0.2) 60%, transparent);
-      pointer-events: none;
-    }
-
-    /* Play/Pause indicator & Double tap heart */
-    .center-icon {
-      position: absolute;
-      z-index: 15;
-      font-size: 64px;
-      opacity: 0;
-      transform: scale(0.6);
-      pointer-events: none;
-      transition: transform 0.25s ease, opacity 0.25s ease;
-      filter: drop-shadow(0 6px 18px rgba(0,0,0,0.5));
-    }
-
-    .center-icon.show {
-      opacity: 0.92;
-      transform: scale(1);
-    }
-
-    .heart-burst {
-      position: absolute;
-      z-index: 25;
-      font-size: 86px;
-      color: var(--pink);
-      pointer-events: none;
-      animation: popHeart 0.75s cubic-bezier(0.17, 0.89, 0.32, 1.49) forwards;
-      filter: drop-shadow(0 8px 24px rgba(254, 44, 85, 0.6));
-    }
-
-    @keyframes popHeart {
-      0% { transform: translate(-50%, -50%) scale(0.2) rotate(-12deg); opacity: 0; }
-      30% { transform: translate(-50%, -50%) scale(1.15) rotate(6deg); opacity: 1; }
-      70% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 1; }
-      100% { transform: translate(-50%, -85%) scale(1.3); opacity: 0; }
-    }
-
-    /* Right Action Rail */
-    .actions-rail {
-      position: absolute;
-      right: 12px;
-      bottom: calc(84px + env(safe-area-inset-bottom));
-      z-index: 15;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 18px;
-    }
-
-    .avatar-wrap {
-      position: relative;
-      width: 48px;
-      height: 48px;
-      margin-bottom: 6px;
-    }
-
-    .avatar {
-      width: 48px;
-      height: 48px;
-      border-radius: 50%;
-      border: 2px solid #fff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      font-size: 18px;
-      color: #fff;
-      background: linear-gradient(135deg, #fe2c55, #7928ca);
-    }
-
-    .follow-plus {
-      position: absolute;
-      bottom: -7px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 21px;
-      height: 21px;
-      border-radius: 50%;
-      background: var(--pink);
-      color: #fff;
-      border: none;
-      font-size: 15px;
-      font-weight: 800;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: transform 0.2s, background 0.2s;
-    }
-
-    .follow-plus.followed {
-      background: #22c55e;
-      font-size: 12px;
-    }
-
-    .action-btn {
-      background: none;
-      border: none;
-      color: #fff;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-      cursor: pointer;
-    }
-
-    .action-icon {
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.12);
-      backdrop-filter: blur(6px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 22px;
-      transition: transform 0.15s ease, background 0.2s;
-    }
-
-    .action-btn:active .action-icon {
-      transform: scale(0.88);
-    }
-
-    .action-btn.liked .action-icon {
-      color: var(--pink);
-      background: rgba(254, 44, 85, 0.18);
-    }
-
-    .action-count {
-      font-size: 12px;
-      font-weight: 600;
-      text-shadow: 0 1px 4px rgba(0,0,0,0.8);
-    }
-
-    .disc {
-      width: 42px;
-      height: 42px;
-      border-radius: 50%;
-      background: radial-gradient(circle, #333 25%, #111 28%, #222 60%, #111 100%);
-      border: 6px solid #18181b;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 14px;
-      animation: spin 5s linear infinite;
-    }
-
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
-
-    /* Bottom Meta */
-    .meta-box {
-      position: absolute;
-      left: 14px;
-      right: 78px;
-      bottom: calc(80px + env(safe-area-inset-bottom));
-      z-index: 15;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .author-name {
-      font-size: 16px;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .badge-friend {
-      font-size: 11px;
-      padding: 2px 7px;
-      border-radius: 6px;
-      background: rgba(37, 244, 238, 0.2);
-      color: var(--cyan);
-      font-weight: 600;
-    }
-
-    .caption {
-      font-size: 14px;
-      line-height: 1.4;
-      color: rgba(255, 255, 255, 0.92);
-    }
-
-    .sound-line {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 13px;
-      color: var(--muted);
-    }
-
-    /* Progress Bar */
-    .progress-track {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: calc(64px + env(safe-area-inset-bottom));
-      height: 3px;
-      background: rgba(255, 255, 255, 0.22);
-      z-index: 20;
-    }
-
-    .progress-fill {
-      height: 100%;
-      width: 0%;
-      background: #fff;
-      transition: width 0.1s linear;
-    }
-
-    /* Bottom Nav */
-    .bottom-nav {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      height: calc(64px + env(safe-area-inset-bottom));
-      padding-bottom: env(safe-area-inset-bottom);
-      background: #000;
-      border-top: 1px solid var(--border);
-      z-index: 25;
-      display: flex;
-      align-items: center;
-      justify-content: space-around;
-    }
-
-    .nav-item {
-      background: none;
-      border: none;
-      color: rgba(255, 255, 255, 0.55);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .nav-item.active {
-      color: #fff;
-    }
-
-    .nav-item span:first-child {
-      font-size: 20px;
-    }
-
-    .create-btn {
-      width: 46px;
-      height: 30px;
-      border-radius: 9px;
-      border: none;
-      background: #fff;
-      color: #000;
-      font-size: 22px;
-      font-weight: 800;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      box-shadow: -3px 0 0 var(--cyan), 3px 0 0 var(--pink);
-    }
-
-    /* Modals / Drawers */
-    .drawer-backdrop {
-      position: absolute;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.55);
-      z-index: 40;
-      display: none;
-      align-items: flex-end;
-    }
-
-    .drawer-backdrop.open {
-      display: flex;
-    }
-
-    .drawer {
-      width: 100%;
-      max-height: 72%;
-      background: var(--surface);
-      border-top-left-radius: 20px;
-      border-top-right-radius: 20px;
-      border-top: 1px solid var(--border);
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      animation: slideUp 0.22s ease;
-    }
-
-    @keyframes slideUp {
-      from { transform: translateY(100%); }
-      to { transform: translateY(0); }
-    }
-
-    .drawer-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-weight: 700;
-      font-size: 15px;
-    }
-
-    .close-btn {
-      background: var(--surface-light);
-      border: none;
-      color: #fff;
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      cursor: pointer;
-      font-size: 16px;
-    }
-
-    .comments-list {
-      flex: 1;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      min-height: 160px;
-      max-height: 300px;
-    }
-
-    .comment-item {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      background: var(--surface-light);
-      padding: 10px 12px;
-      border-radius: 12px;
-    }
-
-    .comment-author {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--cyan);
-    }
-
-    .comment-text {
-      font-size: 14px;
-      color: #f1f5f9;
-    }
-
-    .input-row {
-      display: flex;
-      gap: 8px;
-    }
-
-    input[type="text"], textarea, select {
-      width: 100%;
-      background: var(--surface-light);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 12px;
-      color: #fff;
-      font-size: 14px;
-      outline: none;
-    }
-
-    .primary-btn {
-      background: var(--pink);
-      color: #fff;
-      border: none;
-      border-radius: 12px;
-      padding: 10px 16px;
-      font-weight: 700;
-      font-size: 14px;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    .file-label {
-      display: block;
-      padding: 14px;
-      border: 1.5px dashed rgba(255, 255, 255, 0.25);
-      border-radius: 12px;
-      text-align: center;
-      font-size: 13px;
-      color: var(--muted);
-      cursor: pointer;
-    }
-
-    .toast {
-      position: absolute;
-      top: 72px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(30, 30, 36, 0.95);
-      border: 1px solid var(--border);
-      padding: 8px 16px;
-      border-radius: 999px;
-      font-size: 13px;
-      z-index: 60;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s;
-    }
-
-    .toast.show {
-      opacity: 1;
-    }
-  </style>
+  /* Модальные окна */
+  .modal { position: absolute; inset: 0; background: rgba(0,0,0,0.85); z-index: 30; display: none; flex-direction: column; justify-content: flex-end; }
+  .modal.open { display: flex; }
+  .modal-content { background: #1a1a1a; border-radius: 16px 16px 0 0; padding: 20px; max-height: 75%; display: flex; flex-direction: column; gap: 15px; }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 16px; border-bottom: 1px solid #333; padding-bottom: 10px; }
+  .close-btn { background: none; border: none; color: #fff; font-size: 22px; cursor: pointer; }
+  
+  /* Комментарии */
+  .comments-list { overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 12px; min-height: 150px; }
+  .comment-item { background: #262626; padding: 10px; border-radius: 8px; font-size: 14px; }
+  .comment-author { font-weight: bold; font-size: 12px; color: #aaa; margin-bottom: 3px; }
+  .comment-form { display: flex; gap: 8px; }
+  input[type="text"], textarea { width: 100%; background: #2a2a2a; border: 1px solid #444; color: #fff; padding: 10px; border-radius: 8px; outline: none; }
+  .primary-btn { background: #fe2c55; color: #fff; border: none; padding: 10px 16px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+  .empty-state { text-align: center; color: #777; margin-top: 40px; padding: 20px; }
+  .demo-placeholder { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px; background: linear-gradient(135deg, #1e1e2f 0%, #121212 100%); }
+</style>
 </head>
 <body>
-  <div class="app-shell">
-    <!-- Top Tabs -->
-    <div class="top-bar">
-      <div class="top-tabs">
-        <button class="tab-btn" data-filter="friends">Друзья</button>
-        <button class="tab-btn active" data-filter="all">Рекомендации</button>
+
+<div class="app-container">
+  <!-- Лента -->
+  <div class="feed" id="feed"></div>
+
+  <!-- Нижнее меню -->
+  <div class="bottom-nav">
+    <button class="nav-item active" onclick="renderFeed()">
+      <span>🏠</span>Главная
+    </button>
+    <button class="upload-btn" onclick="openModal('uploadModal')">
+      <span>+</span>
+    </button>
+    <button class="nav-item" onclick="clearAllVideos()">
+      <span>🗑️</span>Очистить
+    </button>
+  </div>
+
+  <!-- Окно загрузки видео -->
+  <div class="modal" id="uploadModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <span>Опубликовать видео</span>
+        <button class="close-btn" onclick="closeModal('uploadModal')">&times;</button>
       </div>
-      <button class="mute-pill" id="muteToggle">🔇 Без звука</button>
-    </div>
-
-    <div class="toast" id="toast">Скопировано</div>
-
-    <!-- Vertical Snap Feed -->
-    <div class="feed" id="feed"></div>
-
-    <!-- Bottom Navigation -->
-    <nav class="bottom-nav">
-      <button class="nav-item active" data-filter="all">
-        <span>🏠</span>
-        <span>Главная</span>
-      </button>
-      <button class="nav-item" data-filter="friends">
-        <span>👥</span>
-        <span>Друзья</span>
-      </button>
-      <button class="create-btn" id="openCreator" title="Создать клип">+</button>
-      <button class="nav-item" id="likedTab">
-        <span>❤️</span>
-        <span>Лайки</span>
-      </button>
-      <button class="nav-item" id="resetFeed">
-        <span>🔄</span>
-        <span>Сброс</span>
-      </button>
-    </nav>
-
-    <!-- Comments Drawer -->
-    <div class="drawer-backdrop" id="commentsBackdrop">
-      <div class="drawer">
-        <div class="drawer-header">
-          <span id="commentsTitle">Комментарии</span>
-          <button class="close-btn" id="closeComments">✕</button>
-        </div>
-        <div class="comments-list" id="commentsList"></div>
-        <form class="input-row" id="commentForm">
-          <input type="text" id="commentInput" placeholder="Написать комментарий..." required />
-          <button type="submit" class="primary-btn">Отправить</button>
-        </form>
-      </div>
-    </div>
-
-    <!-- Creator Drawer -->
-    <div class="drawer-backdrop" id="creatorBackdrop">
-      <div class="drawer">
-        <div class="drawer-header">
-          <span>Новый клип</span>
-          <button class="close-btn" id="closeCreator">✕</button>
-        </div>
-        <input type="text" id="newAuthor" placeholder="Твой ник (например, @master)" value="@user" />
-        <label class="file-label" for="videoFile">
-          🎬 Выбрать видео с устройства (MP4 / WebM) или оставить пустым для текстового слайда
-          <input type="file" id="videoFile" accept="video/*" style="display:none;" />
-        </label>
-        <div id="fileNamePreview" style="font-size:12px; color:#25f4ee;"></div>
-        <textarea id="newCaption" rows="2" placeholder="Описание и хэштеги... #diy #гараж"></textarea>
-        <input type="text" id="newSound" placeholder="Название трека / звука" value="Оригинальный звук" />
-        <button class="primary-btn" id="publishBtn" style="width:100%;">Опубликовать в ленту</button>
-      </div>
+      <input type="file" id="videoFile" accept="video/*">
+      <input type="text" id="authorInput" placeholder="Ваш никнейм (например, @alex)" value="@user">
+      <textarea id="captionInput" rows="3" placeholder="Добавьте описание и #хэштеги..."></textarea>
+      <button class="primary-btn" onclick="uploadVideo()">Опубликовать</button>
     </div>
   </div>
 
-  <script>
-    const defaultVideos = [
-      {
-        id: "v1",
-        author: "@night_driver",
-        avatar: "ND",
-        isFriend: true,
-        followed: true,
-        caption: "Ночная трасса и ровный звук мотора 🚗💨 #ночь #авто #атмосфера",
-        sound: "Night Drive — Synthwave Mix",
-        videoUrl: "https://assets.mixkit.co/videos/preview/mixkit-going-down-a-curved-highway-down-a-mountain-41576-large.mp4",
-        likes: 1420,
-        liked: false,
-        comments: [
-          { author: "@alex_v6", text: "Шикарный вид и трасса!" },
-          { author: "@anya_k", text: "Как же красиво 🔥" }
-        ]
-      },
-      {
-        id: "v2",
-        author: "@craft_workshop",
-        avatar: "CW",
-        isFriend: false,
-        followed: false,
-        caption: "Когда руки из нужного места: вечер в мастерской 🛠️⚙️ #своимируками #мастерская",
-        sound: "Workshop Vibes — LoFi Beats",
-        videoUrl: "https://assets.mixkit.co/videos/preview/mixkit-sparks-flying-from-welding-iron-42718-large.mp4",
-        likes: 3890,
-        liked: true,
-        comments: [
-          { author: "@welder_pro", text: "Чёткий шов и искры!" }
-        ]
-      },
-      {
-        id: "v3",
-        author: "@green_garden",
-        avatar: "GG",
-        isFriend: true,
-        followed: true,
-        caption: "Утренний свет в саду после дождя 🌿💧 #сад #природа #утро",
-        sound: "Morning Dew — Acoustic",
-        videoUrl: "https://assets.mixkit.co/videos/preview/mixkit-rain-falling-on-the-leaves-of-a-plant-18312-large.mp4",
-        likes: 945,
-        liked: false,
-        comments: []
-      },
-      {
-        id: "v4",
-        author: "@code_lab",
-        avatar: "CL",
-        isFriend: false,
-        followed: false,
-        caption: "Однофайловый TikTok-клон на чистом HTML/CSS/JS — работает прямо в браузере и на iPhone 🚀",
-        sound: "Cyberpunk Pulse — Original",
-        gradient: "linear-gradient(135deg, #0f172a 0%, #311042 50%, #fe2c55 100%)",
-        likes: 512,
-        liked: false,
-        comments: [
-          { author: "@dev_ua", text: "Быстро и без лишних фреймворков!" }
-        ]
+  <!-- Окно комментариев -->
+  <div class="modal" id="commentsModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <span id="commentsTitle">Комментарии</span>
+        <button class="close-btn" onclick="closeModal('commentsModal')">&times;</button>
+      </div>
+      <div class="comments-list" id="commentsList"></div>
+      <div class="comment-form">
+        <input type="text" id="commentInput" placeholder="Написать комментарий...">
+        <button class="primary-btn" onclick="addComment()">➤</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let db;
+  let currentVideoId = null;
+
+  const request = indexedDB.open("TikTokCloneDB", 1);
+  request.onupgradeneeded = (e) => {
+    db = e.target.result;
+    db.createObjectStore("videos", { keyPath: "id", autoIncrement: true });
+  };
+  request.onsuccess = (e) => {
+    db = e.target.result;
+    initDemoData();
+  };
+
+  function initDemoData() {
+    const tx = db.transaction("videos", "readonly");
+    const store = tx.objectStore("videos");
+    const countReq = store.count();
+    countReq.onsuccess = () => {
+      if (countReq.result === 0) {
+        const demos = [
+          {
+            isPlaceholder: true,
+            title: "Добро пожаловать в клон TikTok!",
+            subtitle: "Нажмите кнопку «+» внизу экрана, чтобы загрузить любое видео с вашего телефона или компьютера.",
+            author: "@welcome_bot",
+            caption: "Все видео, лайки и комментарии сохраняются прямо в вашем браузере 🎬 #старт #tiktokclone",
+            likes: 142,
+            liked: false,
+            comments: [{ author: "@maria", text: "Круто, загрузка работает!" }]
+          }
+        ];
+        const writeTx = db.transaction("videos", "readwrite");
+        const writeStore = writeTx.objectStore("videos");
+        demos.forEach(d => writeStore.add(d));
+        writeTx.oncomplete = () => renderFeed();
+      } else {
+        renderFeed();
       }
-    ];
-
-    let state = {
-      videos: JSON.parse(localStorage.getItem("tt_clone_videos") || "null") || defaultVideos,
-      filter: "all",
-      muted: true,
-      activeCommentVideoId: null
     };
+  }
 
-    const feedEl = document.getElementById("feed");
-    const muteToggle = document.getElementById("muteToggle");
-    const toastEl = document.getElementById("toast");
+  function renderFeed() {
+    const feed = document.getElementById("feed");
+    feed.innerHTML = "";
+    const tx = db.transaction("videos", "readonly");
+    const store = tx.objectStore("videos");
+    const req = store.getAll();
 
-    function saveState() {
-      const serializable = state.videos.map(v => ({
-        ...v,
-        videoUrl: v.isBlob ? "" : v.videoUrl,
-        gradient: v.isBlob ? "linear-gradient(135deg, #1e1b4b, #be123c)" : v.gradient
-      }));
-      localStorage.setItem("tt_clone_videos", JSON.stringify(serializable));
-    }
-
-    function showToast(msg) {
-      toastEl.textContent = msg;
-      toastEl.classList.add("show");
-      setTimeout(() => toastEl.classList.remove("show"), 1800);
-    }
-
-    function formatCount(num) {
-      if (num >= 1000) return (num / 1000).toFixed(1).replace(".0", "") + "K";
-      return String(num);
-    }
-
-    function getFilteredVideos() {
-      if (state.filter === "friends") return state.videos.filter(v => v.isFriend);
-      if (state.filter === "liked") return state.videos.filter(v => v.liked);
-      return state.videos;
-    }
-
-    function renderFeed() {
-      const list = getFilteredVideos();
-      feedEl.innerHTML = "";
-
-      if (!list.length) {
-        feedEl.innerHTML = `
-          <div class="slide">
-            <div class="slide-canvas-bg" style="background:#111;">
-              <div class="quote-text" style="font-size:18px; color:#94a3b8;">
-                В этой вкладке пока пусто.<br><br>Нажми «+» внизу, чтобы добавить свой клип!
-              </div>
-            </div>
-          </div>`;
+    req.onsuccess = () => {
+      const videos = req.result.reverse();
+      if (videos.length === 0) {
+        feed.innerHTML = `<div class="empty-state">Лента пуста.<br>Нажмите <b>+</b> внизу экрана, чтобы загрузить первое видео!</div>`;
         return;
       }
 
-      list.forEach((item) => {
-        const slide = document.createElement("div");
-        slide.className = "slide";
-        slide.dataset.id = item.id;
+      videos.forEach(video => {
+        const card = document.createElement("div");
+        card.className = "video-card";
 
-        const mediaHtml = item.videoUrl
-          ? `<video src="${item.videoUrl}" loop playsinline webkit-playsinline ${state.muted ? "muted" : ""}></video>`
-          : `<div class="slide-canvas-bg" style="background:${item.gradient || "linear-gradient(135deg,#1e293b,#0f172a)"}">
-               <div class="quote-text">${item.caption}</div>
-             </div>`;
-
-        slide.innerHTML = `
-          ${mediaHtml}
-          <div class="center-icon">⏸️</div>
-
-          <div class="actions-rail">
-            <div class="avatar-wrap">
-              <div class="avatar">${item.avatar}</div>
-              <button class="follow-plus ${item.followed ? "followed" : ""}" data-action="follow">${item.followed ? "✓" : "+"}</button>
+        let mediaHtml = "";
+        if (video.blob) {
+          const videoSrc = URL.createObjectURL(video.blob);
+          mediaHtml = `
+            <video src="${videoSrc}" loop playsinline onclick="togglePlay(this)"></video>
+            <div class="play-icon">▶</div>
+          `;
+        } else {
+          mediaHtml = `
+            <div class="demo-placeholder">
+              <div style="font-size: 48px; margin-bottom: 16px;">📱</div>
+              <h2 style="margin-bottom: 10px; font-size: 20px;">${escapeHtml(video.title || "Демо-карточка")}</h2>
+              <p style="color: #bbb; font-size: 14px; max-width: 280px;">${escapeHtml(video.subtitle || "")}</p>
             </div>
-
-            <button class="action-btn ${item.liked ? "liked" : ""}" data-action="like">
-              <div class="action-icon">${item.liked ? "❤️" : "🤍"}</div>
-              <span class="action-count">${formatCount(item.likes)}</span>
-            </button>
-
-            <button class="action-btn" data-action="comment">
-              <div class="action-icon">💬</div>
-              <span class="action-count">${item.comments.length}</span>
-            </button>
-
-            <button class="action-btn" data-action="share">
-              <div class="action-icon">↗️</div>
-              <span class="action-count">Поделиться</span>
-            </button>
-
-            <div class="disc">🎵</div>
-          </div>
-
-          <div class="meta-box">
-            <div class="author-name">
-              <span>${item.author}</span>
-              ${item.isFriend ? '<span class="badge-friend">Друг</span>' : ""}
-            </div>
-            <div class="caption">${item.caption}</div>
-            <div class="sound-line">🎵 <span>${item.sound}</span></div>
-          </div>
-
-          <div class="progress-track"><div class="progress-fill"></div></div>
-        `;
-
-        // Double-tap / Single-tap logic
-        let lastTap = 0;
-        let singleTapTimer = null;
-
-        slide.addEventListener("click", (e) => {
-          if (e.target.closest(".actions-rail") || e.target.closest(".meta-box")) return;
-
-          const now = Date.now();
-          const delta = now - lastTap;
-          lastTap = now;
-
-          if (delta < 280 && delta > 0) {
-            clearTimeout(singleTapTimer);
-            spawnHeart(slide, e.clientX, e.clientY);
-            if (!item.liked) toggleLike(item.id, slide);
-          } else {
-            singleTapTimer = setTimeout(() => {
-              const vid = slide.querySelector("video");
-              const icon = slide.querySelector(".center-icon");
-              if (!vid) return;
-              if (vid.paused) {
-                vid.play().catch(() => {});
-                icon.textContent = "▶️";
-              } else {
-                vid.pause();
-                icon.textContent = "⏸️";
-              }
-              icon.classList.add("show");
-              setTimeout(() => icon.classList.remove("show"), 550);
-            }, 240);
-          }
-        });
-
-        // Rail buttons
-        slide.querySelectorAll("[data-action]").forEach(btn => {
-          btn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            const act = btn.dataset.action;
-            if (act === "like") toggleLike(item.id, slide);
-            if (act === "follow") toggleFollow(item.id, btn);
-            if (act === "comment") openComments(item.id);
-            if (act === "share") {
-              navigator.clipboard?.writeText(window.location.href).catch(() => {});
-              showToast("Ссылка на клип скопирована!");
-            }
-          });
-        });
-
-        // Video progress bar
-        const videoEl = slide.querySelector("video");
-        const fillEl = slide.querySelector(".progress-fill");
-        if (videoEl && fillEl) {
-          videoEl.addEventListener("timeupdate", () => {
-            if (videoEl.duration) {
-              fillEl.style.width = ((videoEl.currentTime / videoEl.duration) * 100) + "%";
-            }
-          });
+          `;
         }
 
-        feedEl.appendChild(slide);
+        card.innerHTML = `
+          ${mediaHtml}
+          <div class="video-info">
+            <div class="author">${escapeHtml(video.author)}</div>
+            <div class="caption">${escapeHtml(video.caption)}</div>
+          </div>
+          <div class="sidebar">
+            <button class="action-btn ${video.liked ? 'liked' : ''}" onclick="toggleLike(${video.id}, this)">
+              <div class="icon-circle">♥</div>
+              <span>${video.likes}</span>
+            </button>
+            <button class="action-btn" onclick="openComments(${video.id})">
+              <div class="icon-circle">💬</div>
+              <span>${video.comments.length}</span>
+            </button>
+            <button class="action-btn" onclick="shareVideo()">
+              <div class="icon-circle">↗</div>
+              <span>Поделиться</span>
+            </button>
+          </div>
+        `;
+        feed.appendChild(card);
       });
 
-      observeSlides();
-    }
+      setupAutoPlay();
+    };
+  }
 
-    function spawnHeart(container, clientX, clientY) {
-      const rect = container.getBoundingClientRect();
-      const heart = document.createElement("div");
-      heart.className = "heart-burst";
-      heart.textContent = "❤️";
-      heart.style.left = (clientX - rect.left) + "px";
-      heart.style.top = (clientY - rect.top) + "px";
-      container.appendChild(heart);
-      setTimeout(() => heart.remove(), 750);
-    }
-
-    function toggleLike(id, slideEl) {
-      const item = state.videos.find(v => v.id === id);
-      if (!item) return;
-      item.liked = !item.liked;
-      item.likes += item.liked ? 1 : -1;
-      saveState();
-
-      const btn = slideEl.querySelector('[data-action="like"]');
-      btn.classList.toggle("liked", item.liked);
-      btn.querySelector(".action-icon").textContent = item.liked ? "❤️" : "🤍";
-      btn.querySelector(".action-count").textContent = formatCount(item.likes);
-    }
-
-    function toggleFollow(id, btnEl) {
-      const item = state.videos.find(v => v.id === id);
-      if (!item) return;
-      item.followed = !item.followed;
-      saveState();
-      btnEl.classList.toggle("followed", item.followed);
-      btnEl.textContent = item.followed ? "✓" : "+";
-      showToast(item.followed ? `Вы подписались на ${item.author}` : `Подписка на ${item.author} отменена`);
-    }
-
-    // IntersectionObserver for auto-play active slide
-    let observer;
-    function observeSlides() {
-      if (observer) observer.disconnect();
-      observer = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-          const vid = entry.target.querySelector("video");
-          if (!vid) return;
-          if (entry.isIntersecting && entry.intersectionRatio > 0.65) {
-            vid.muted = state.muted;
-            vid.play().catch(() => {});
-          } else {
-            vid.pause();
-            vid.currentTime = 0;
-          }
-        });
-      }, { root: feedEl, threshold: [0.65] });
-
-      document.querySelectorAll(".slide").forEach(s => observer.observe(s));
-    }
-
-    // Mute toggle
-    muteToggle.addEventListener("click", () => {
-      state.muted = !state.muted;
-      muteToggle.textContent = state.muted ? "🔇 Без звука" : "🔊 Звук вкл";
-      document.querySelectorAll("video").forEach(v => {
-        v.muted = state.muted;
+  function setupAutoPlay() {
+    const videos = document.querySelectorAll("video");
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        const video = entry.target;
+        const card = video.parentElement;
+        if (entry.isIntersecting) {
+          video.play().catch(() => {});
+          card.classList.remove("paused");
+        } else {
+          video.pause();
+          video.currentTime = 0;
+        }
       });
-    });
+    }, { threshold: 0.7 });
 
-    // Tabs & Filter navigation
-    document.querySelectorAll("[data-filter]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        state.filter = btn.dataset.filter;
-        document.querySelectorAll(".tab-btn, .nav-item").forEach(el => el.classList.remove("active"));
-        document.querySelectorAll(`[data-filter="${state.filter}"]`).forEach(el => el.classList.add("active"));
+    videos.forEach(v => observer.observe(v));
+  }
+
+  function togglePlay(videoEl) {
+    const card = videoEl.parentElement;
+    if (videoEl.paused) {
+      videoEl.play();
+      card.classList.remove("paused");
+    } else {
+      videoEl.pause();
+      card.classList.add("paused");
+    }
+  }
+
+  function uploadVideo() {
+    const fileInput = document.getElementById("videoFile");
+    const author = document.getElementById("authorInput").value.trim() || "@user";
+    const caption = document.getElementById("captionInput").value.trim() || "Новое видео";
+
+    if (!fileInput.files || fileInput.files.length === 0) {
+      alert("Выберите видеофайл с устройства!");
+      return;
+    }
+
+    const file = fileInput.files[0];
+    const newVideo = {
+      blob: file,
+      author: author.startsWith("@") ? author : "@" + author,
+      caption: caption,
+      likes: 0,
+      liked: false,
+      comments: []
+    };
+
+    const tx = db.transaction("videos", "readwrite");
+    tx.objectStore("videos").add(newVideo);
+    tx.oncomplete = () => {
+      fileInput.value = "";
+      document.getElementById("captionInput").value = "";
+      closeModal("uploadModal");
+      renderFeed();
+    };
+  }
+
+  function toggleLike(id, btn) {
+    const tx = db.transaction("videos", "readwrite");
+    const store = tx.objectStore("videos");
+    const req = store.get(id);
+    req.onsuccess = () => {
+      const data = req.result;
+      data.liked = !data.liked;
+      data.likes += data.liked ? 1 : -1;
+      store.put(data);
+      btn.classList.toggle("liked", data.liked);
+      btn.querySelector("span").textContent = data.likes;
+    };
+  }
+
+  function openComments(id) {
+    currentVideoId = id;
+    const tx = db.transaction("videos", "readonly");
+    tx.objectStore("videos").get(id).onsuccess = (e) => {
+      const video = e.target.result;
+      const list = document.getElementById("commentsList");
+      document.getElementById("commentsTitle").textContent = `Комментарии (${video.comments.length})`;
+      list.innerHTML = video.comments.length === 0
+        ? `<div style="color:#777; text-align:center; margin-top:20px;">Пока нет комментариев</div>`
+        : video.comments.map(c => `<div class="comment-item"><div class="comment-author">${escapeHtml(c.author)}</div><div>${escapeHtml(c.text)}</div></div>`).join("");
+      openModal("commentsModal");
+    };
+  }
+
+  function addComment() {
+    const input = document.getElementById("commentInput");
+    const text = input.value.trim();
+    if (!text || !currentVideoId) return;
+
+    const tx = db.transaction("videos", "readwrite");
+    const store = tx.objectStore("videos");
+    store.get(currentVideoId).onsuccess = (e) => {
+      const video = e.target.result;
+      video.comments.push({ author: "@вы", text: text });
+      store.put(video);
+      tx.oncomplete = () => {
+        input.value = "";
+        openComments(currentVideoId);
         renderFeed();
-      });
-    });
-
-    document.getElementById("likedTab").addEventListener("click", (e) => {
-      state.filter = "liked";
-      document.querySelectorAll(".tab-btn, .nav-item").forEach(el => el.classList.remove("active"));
-      e.currentTarget.classList.add("active");
-      renderFeed();
-    });
-
-    document.getElementById("resetFeed").addEventListener("click", () => {
-      localStorage.removeItem("tt_clone_videos");
-      state.videos = JSON.parse(JSON.stringify(defaultVideos));
-      state.filter = "all";
-      renderFeed();
-      showToast("Лента обновлена");
-    });
-
-    // Comments Drawer
-    const commentsBackdrop = document.getElementById("commentsBackdrop");
-    const commentsList = document.getElementById("commentsList");
-    const commentsTitle = document.getElementById("commentsTitle");
-
-    function openComments(videoId) {
-      state.activeCommentVideoId = videoId;
-      const item = state.videos.find(v => v.id === videoId);
-      if (!item) return;
-      commentsTitle.textContent = `Комментарии (${item.comments.length})`;
-      commentsList.innerHTML = item.comments.length
-        ? item.comments.map(c => `
-            <div class="comment-item">
-              <span class="comment-author">${c.author}</span>
-              <span class="comment-text">${c.text}</span>
-            </div>`).join("")
-        : `<div style="color:#94a3b8; font-size:13px; text-align:center; padding:24px 0;">Пока нет комментариев. Будь первым!</div>`;
-      commentsBackdrop.classList.add("open");
-    }
-
-    document.getElementById("closeComments").addEventListener("click", () => {
-      commentsBackdrop.classList.remove("open");
-    });
-
-    commentsBackdrop.addEventListener("click", (e) => {
-      if (e.target === commentsBackdrop) commentsBackdrop.classList.remove("open");
-    });
-
-    document.getElementById("commentForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const input = document.getElementById("commentInput");
-      const text = input.value.trim();
-      if (!text || !state.activeCommentVideoId) return;
-
-      const item = state.videos.find(v => v.id === state.activeCommentVideoId);
-      item.comments.push({ author: "@вы", text });
-      saveState();
-      input.value = "";
-      openComments(item.id);
-      renderFeed();
-    });
-
-    // Creator Drawer
-    const creatorBackdrop = document.getElementById("creatorBackdrop");
-    const videoFileInput = document.getElementById("videoFile");
-    const fileNamePreview = document.getElementById("fileNamePreview");
-
-    document.getElementById("openCreator").addEventListener("click", () => {
-      creatorBackdrop.classList.add("open");
-    });
-
-    document.getElementById("closeCreator").addEventListener("click", () => {
-      creatorBackdrop.classList.remove("open");
-    });
-
-    creatorBackdrop.addEventListener("click", (e) => {
-      if (e.target === creatorBackdrop) creatorBackdrop.classList.remove("open");
-    });
-
-    videoFileInput.addEventListener("change", () => {
-      const f = videoFileInput.files[0];
-      fileNamePreview.textContent = f ? `Выбран файл: ${f.name}` : "";
-    });
-
-    document.getElementById("publishBtn").addEventListener("click", () => {
-      const author = document.getElementById("newAuthor").value.trim() || "@user";
-      const caption = document.getElementById("newCaption").value.trim() || "Новый клип в ленте 🔥";
-      const sound = document.getElementById("newSound").value.trim() || "Оригинальный звук";
-      const file = videoFileInput.files[0];
-
-      const newClip = {
-        id: "v_" + Date.now(),
-        author: author.startsWith("@") ? author : "@" + author,
-        avatar: author.replace("@", "").slice(0, 2).toUpperCase() || "US",
-        isFriend: true,
-        followed: true,
-        caption,
-        sound,
-        videoUrl: file ? URL.createObjectURL(file) : "",
-        isBlob: Boolean(file),
-        gradient: "linear-gradient(135deg, #0f172a 0%, #1d4ed8 55%, #fe2c55 100%)",
-        likes: 1,
-        liked: true,
-        comments: []
       };
+    };
+  }
 
-      state.videos.unshift(newClip);
-      saveState();
-      creatorBackdrop.classList.remove("open");
-      document.getElementById("newCaption").value = "";
-      videoFileInput.value = "";
-      fileNamePreview.textContent = "";
-      state.filter = "all";
-      renderFeed();
-      feedEl.scrollTo({ top: 0, behavior: "smooth" });
-      showToast("Клип опубликован!");
-    });
+  function shareVideo() {
+    navigator.clipboard?.writeText(window.location.href);
+    alert("Ссылка скопирована!");
+  }
 
-    renderFeed();
-  </script>
+  function clearAllVideos() {
+    if (confirm("Удалить все загруженные видео и сбросить ленту?")) {
+      const tx = db.transaction("videos", "readwrite");
+      tx.objectStore("videos").clear();
+      tx.oncomplete = () => initDemoData();
+    }
+  }
+
+  function openModal(id) { document.getElementById(id).classList.add("open"); }
+  function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+  function escapeHtml(str) {
+    return str.replace(/[&<>'"]/g, tag => ({ '&': '&', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag]));
+  }
+</script>
 </body>
 </html>
