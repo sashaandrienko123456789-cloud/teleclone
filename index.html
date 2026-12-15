@@ -265,6 +265,52 @@
     height: 22px;
     font-size: 12px;
     cursor: pointer;
+    z-index: 3;
+  }
+
+  /* Встроенный плеер внутри личного профиля */
+  .profile-viewer {
+    position: absolute;
+    inset: 0;
+    background: #000;
+    z-index: 40;
+    display: none;
+    flex-direction: column;
+  }
+  .profile-viewer.open { display: flex; }
+  .viewer-topbar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 45;
+    background: linear-gradient(180deg, rgba(0,0,0,0.75) 0%, transparent 100%);
+    pointer-events: none;
+  }
+  .viewer-back-btn {
+    pointer-events: auto;
+    background: rgba(0,0,0,0.55);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: #fff;
+    padding: 7px 14px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .viewer-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.85);
+    text-shadow: 0 1px 3px #000;
   }
 
   /* Нижняя навигация */
@@ -419,13 +465,13 @@
     <div class="splash-hint">Коснитесь экрана, чтобы войти</div>
   </div>
 
-  <!-- Экран 1: Лента -->
+  <!-- Экран 1: Главная общая лента -->
   <div class="screen active" id="homeScreen">
     <button class="sound-badge" id="soundBadge" onclick="toggleGlobalMute()">🔇 Включить звук</button>
     <div class="feed" id="feed"></div>
   </div>
 
-  <!-- Экран 2: Профиль -->
+  <!-- Экран 2: Личный профиль -->
   <div class="screen profile-screen" id="profileScreen">
     <div class="profile-topbar">
       <button class="top-icon-btn" onclick="handleUploadClick()">＋</button>
@@ -475,6 +521,15 @@
       </div>
 
       <div class="video-grid" id="profileGrid"></div>
+    </div>
+
+    <!-- Встроенный полноэкранный просмотрщик видео внутри профиля -->
+    <div class="profile-viewer" id="profileViewer">
+      <div class="viewer-topbar">
+        <button class="viewer-back-btn" onclick="closeProfileViewer()">← Назад в профиль</button>
+        <span class="viewer-title" id="viewerTabTitle">Публикации</span>
+      </div>
+      <div class="feed" id="profileFeed"></div>
     </div>
   </div>
 
@@ -611,7 +666,7 @@
     document.getElementById("splashScreen").classList.add("hidden");
     isGlobalMuted = false;
     updateSoundBadge();
-    const firstVideo = document.querySelector(".feed video");
+    const firstVideo = document.querySelector("#feed video");
     if (firstVideo) {
       firstVideo.muted = false;
       firstVideo.play().catch(() => {
@@ -626,7 +681,7 @@
   function toggleGlobalMute() {
     isGlobalMuted = !isGlobalMuted;
     updateSoundBadge();
-    document.querySelectorAll(".feed video").forEach(v => v.muted = isGlobalMuted);
+    document.querySelectorAll("video").forEach(v => v.muted = isGlobalMuted);
   }
 
   function updateSoundBadge() {
@@ -640,10 +695,11 @@
     document.getElementById("navProfile").classList.toggle("active", screen === "profile");
 
     if (screen === "profile") {
-      document.querySelectorAll(".feed video").forEach(v => v.pause());
+      document.querySelectorAll("#feed video").forEach(v => v.pause());
       updateProfileUI();
     } else {
-      setupAutoPlay();
+      closeProfileViewer();
+      setupAutoPlay("#feed");
     }
   }
 
@@ -728,6 +784,7 @@
     if (confirm("Выйти из аккаунта?")) {
       await sb.auth.signOut();
       currentUser = null;
+      closeProfileViewer();
       updateProfileUI();
     }
   }
@@ -748,50 +805,55 @@
     } catch (e) {
       allVideos = [...DEMO_VIDEOS];
     }
-    renderFeed();
+    renderFeedContainer("feed", allVideos);
     renderProfileGrid();
   }
 
-  function renderFeed() {
-    const feed = document.getElementById("feed");
-    feed.innerHTML = "";
-
-    allVideos.forEach(video => {
-      const isLiked = likedIds.includes(String(video.id));
-      const commentsArr = Array.isArray(video.comments) ? video.comments : [];
-      const card = document.createElement("div");
-      card.className = "video-card";
-      card.innerHTML = `
-        <video src="${video.video_url}" loop playsinline webkit-playsinline preload="auto" onclick="togglePlay(this)"></video>
-        <div class="play-icon">▶</div>
-        <div class="video-info">
-          <div class="author" onclick="switchScreen('profile')">${escapeHtml(video.author || "@user")}</div>
-          <div class="caption">${escapeHtml(video.caption || "")}</div>
-        </div>
-        <div class="sidebar">
-          <div class="avatar-btn" onclick="switchScreen('profile')">${escapeHtml((video.author || "@U").replace("@","")[0].toUpperCase())}</div>
-          <button class="action-btn ${isLiked ? "liked" : ""}" onclick="toggleLike('${video.id}', this)">
-            <div class="icon-circle">♥</div>
-            <span>${video.likes || 0}</span>
-          </button>
-          <button class="action-btn" onclick="openComments('${video.id}')">
-            <div class="icon-circle">💬</div>
-            <span>${commentsArr.length}</span>
-          </button>
-          <button class="action-btn" onclick="shareProfile()">
-            <div class="icon-circle">↗</div>
-            <span>Поделиться</span>
-          </button>
-        </div>
-      `;
-      feed.appendChild(card);
-    });
-
-    setupAutoPlay();
+  function buildVideoCard(video, allowProfileJump = true) {
+    const isLiked = likedIds.includes(String(video.id));
+    const commentsArr = Array.isArray(video.comments) ? video.comments : [];
+    const card = document.createElement("div");
+    card.className = "video-card";
+    const authorAction = allowProfileJump ? `onclick="switchScreen('profile')"` : "";
+    card.innerHTML = `
+      <video src="${video.video_url}" loop playsinline webkit-playsinline preload="auto" onclick="togglePlay(this)"></video>
+      <div class="play-icon">▶</div>
+      <div class="video-info">
+        <div class="author" ${authorAction}>${escapeHtml(video.author || "@user")}</div>
+        <div class="caption">${escapeHtml(video.caption || "")}</div>
+      </div>
+      <div class="sidebar">
+        <div class="avatar-btn" ${authorAction}>${escapeHtml((video.author || "@U").replace("@","")[0].toUpperCase())}</div>
+        <button class="action-btn ${isLiked ? "liked" : ""}" onclick="toggleLike('${video.id}', this)">
+          <div class="icon-circle">♥</div>
+          <span>${video.likes || 0}</span>
+        </button>
+        <button class="action-btn" onclick="openComments('${video.id}')">
+          <div class="icon-circle">💬</div>
+          <span>${commentsArr.length}</span>
+        </button>
+        <button class="action-btn" onclick="shareProfile()">
+          <div class="icon-circle">↗</div>
+          <span>Поделиться</span>
+        </button>
+      </div>
+    `;
+    return card;
   }
 
-  function setupAutoPlay() {
-    const videos = document.querySelectorAll(".feed video");
+  function renderFeedContainer(containerId, videoList, allowProfileJump = true) {
+    const container = document.getElementById(containerId);
+    container.innerHTML = "";
+    videoList.forEach(video => {
+      container.appendChild(buildVideoCard(video, allowProfileJump));
+    });
+    setupAutoPlay("#" + containerId);
+  }
+
+  function setupAutoPlay(containerSelector) {
+    const container = document.querySelector(containerSelector);
+    if (!container) return;
+    const videos = container.querySelectorAll("video");
     const observer = new IntersectionObserver((entries) => {
       entries.forEach(entry => {
         const v = entry.target;
@@ -807,7 +869,7 @@
           v.currentTime = 0;
         }
       });
-    }, { threshold: 0.65 });
+    }, { root: container, threshold: 0.65 });
 
     videos.forEach(v => observer.observe(v));
   }
@@ -879,9 +941,9 @@
       document.getElementById("captionInput").value = "";
       closeModal("uploadModal");
       await loadVideos();
-      switchScreen("home");
+      updateProfileUI();
     } catch (err) {
-      showStatus("uploadStatus", "Ошибка: " + (err.message || "выполните SQL-запрос для таблицы и бакета videos в Supabase"), "error");
+      showStatus("uploadStatus", "Ошибка: " + (err.message || "проверьте настройки Supabase"), "error");
     } finally {
       btn.disabled = false;
       btn.textContent = "Опубликовать в облако";
@@ -955,11 +1017,20 @@
 
     input.value = "";
     openComments(currentVideoId);
-    renderFeed();
+    renderFeedContainer("feed", allVideos);
 
     if (!video.isDemo) {
       await sb.from("videos").update({ comments }).eq("id", video.id);
     }
+  }
+
+  function getProfileTabVideos() {
+    if (!currentUser) return [];
+    const meta = currentUser.user_metadata || {};
+    const username = meta.username || ("@" + currentUser.email.split("@")[0]);
+    return profileTab === "my"
+      ? allVideos.filter(v => !v.isDemo && v.author === username)
+      : allVideos.filter(v => likedIds.includes(String(v.id)));
   }
 
   function updateProfileUI() {
@@ -1007,12 +1078,7 @@
     const grid = document.getElementById("profileGrid");
     if (!currentUser) return;
 
-    const meta = currentUser.user_metadata || {};
-    const username = meta.username || ("@" + currentUser.email.split("@")[0]);
-
-    const items = profileTab === "my"
-      ? allVideos.filter(v => !v.isDemo && v.author === username)
-      : allVideos.filter(v => likedIds.includes(String(v.id)));
+    const items = getProfileTabVideos();
 
     if (items.length === 0) {
       grid.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;">${
@@ -1022,7 +1088,7 @@
     }
 
     grid.innerHTML = items.map(v => `
-      <div class="grid-item" onclick="openVideoFromGrid('${v.id}')">
+      <div class="grid-item" onclick="openVideoInProfile('${v.id}')">
         <video src="${v.video_url}" muted preload="metadata"></video>
         <div class="grid-views">♥ ${v.likes || 0}</div>
         ${profileTab === "my" ? `<button class="grid-del" onclick="event.stopPropagation(); deleteVideo('${v.id}')">✕</button>` : ""}
@@ -1030,13 +1096,33 @@
     `).join("");
   }
 
-  function openVideoFromGrid(id) {
-    switchScreen("home");
-    const idx = allVideos.findIndex(v => String(v.id) === String(id));
+  /* Открытие и листание видео исключительно внутри личного кабинета */
+  function openVideoInProfile(id) {
+    const items = getProfileTabVideos();
+    if (items.length === 0) return;
+
+    document.getElementById("viewerTabTitle").textContent = profileTab === "my" ? "Мои видео" : "Понравившиеся";
+    renderFeedContainer("profileFeed", items, false);
+
+    const viewer = document.getElementById("profileViewer");
+    viewer.classList.add("open");
+
+    const idx = items.findIndex(v => String(v.id) === String(id));
     if (idx >= 0) {
-      const cards = document.querySelectorAll(".video-card");
-      cards[idx]?.scrollIntoView({ behavior: "smooth" });
+      const cards = document.querySelectorAll("#profileFeed .video-card");
+      cards[idx]?.scrollIntoView({ behavior: "instant" });
+      const vid = cards[idx]?.querySelector("video");
+      if (vid) {
+        vid.muted = isGlobalMuted;
+        vid.play().catch(() => {});
+      }
     }
+  }
+
+  function closeProfileViewer() {
+    const viewer = document.getElementById("profileViewer");
+    viewer.classList.remove("open");
+    document.querySelectorAll("#profileFeed video").forEach(v => v.pause());
   }
 
   async function deleteVideo(id) {
