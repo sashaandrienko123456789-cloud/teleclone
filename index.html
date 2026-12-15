@@ -36,7 +36,7 @@
     box-shadow: 0 0 25px rgba(255,255,255,0.1);
   }
 
-  /* Лента занимает всё доступное пространство над нижней панелью */
+  /* Лента */
   .feed {
     flex: 1;
     width: 100%;
@@ -83,6 +83,26 @@
   }
   .video-card.paused .play-icon {
     opacity: 1;
+  }
+
+  /* Кнопка звука */
+  .sound-badge {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    background: rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: #fff;
+    padding: 8px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 6px;
   }
 
   /* Описание и автор */
@@ -147,7 +167,7 @@
     color: #fe2c55;
   }
 
-  /* Нижняя навигация зафиксирована в потоке flex-контейнера */
+  /* Нижняя навигация */
   .bottom-nav {
     flex-shrink: 0;
     width: 100%;
@@ -311,6 +331,11 @@
 <body>
 
 <div class="app-container">
+  <!-- Глобальный переключатель звука -->
+  <button class="sound-badge" id="soundToggle" onclick="toggleGlobalMute()">
+    🔇 Включить звук
+  </button>
+
   <!-- Лента -->
   <div class="feed" id="feed"></div>
 
@@ -362,6 +387,7 @@
 <script>
   let db;
   let currentVideoId = null;
+  let isGlobalMuted = true; // Браузеры разрешают автозапуск при входе только без звука
 
   const request = indexedDB.open("TikTokCloneDB_v2", 1);
   request.onupgradeneeded = (e) => {
@@ -395,12 +421,12 @@
             bg: "linear-gradient(135deg, #1e1e2f 0%, #fe2c55 150%)",
             icon: "🎬",
             title: "Добро пожаловать! Листай вверх ⬆️",
-            subtitle: "Свайпните экран вверх, чтобы перейти к следующему посту, или нажмите «+» внизу, чтобы загрузить своё видео.",
+            subtitle: "Нажмите «+» внизу, чтобы загрузить своё видео. Оно запустится автоматически сразу при открытии!",
             author: "@welcome_bot",
-            caption: "Нажми «+» на нижней панели, выбери ролик из галереи — он появится в этой ленте! #tiktokclone",
+            caption: "Автозапуск видео при входе теперь работает без клика! #tiktokclone",
             likes: 142,
             liked: false,
-            comments: [{ author: "@maria", text: "Теперь всё листается и панель видна!" }]
+            comments: [{ author: "@maria", text: "Видео теперь запускается само!" }]
           }
         ];
         const writeTx = db.transaction("videos", "readwrite");
@@ -427,15 +453,17 @@
         return;
       }
 
-      videos.forEach(video => {
+      videos.forEach((video, index) => {
         const card = document.createElement("div");
         card.className = "video-card";
 
         let mediaHtml = "";
         if (video.blob) {
           const videoSrc = URL.createObjectURL(video.blob);
+          const autoAttr = index === 0 ? "autoplay" : "";
+          const mutedAttr = isGlobalMuted ? "muted" : "";
           mediaHtml = `
-            <video src="${videoSrc}" loop playsinline onclick="togglePlay(this)"></video>
+            <video src="${videoSrc}" ${autoAttr} ${mutedAttr} loop playsinline webkit-playsinline preload="auto" onclick="togglePlay(this)"></video>
             <div class="play-icon">▶</div>
           `;
         } else {
@@ -472,31 +500,87 @@
         feed.appendChild(card);
       });
 
+      updateSoundButton();
       setupAutoPlay();
     };
   }
 
+  function safePlay(video) {
+    const card = video.parentElement;
+    video.muted = isGlobalMuted;
+    const playPromise = video.play();
+    if (playPromise !== undefined) {
+      playPromise.then(() => {
+        card.classList.remove("paused");
+      }).catch(() => {
+        // Если браузер заблокировал со звуком, принудительно запускаем без звука
+        video.muted = true;
+        isGlobalMuted = true;
+        updateSoundButton();
+        video.play().then(() => {
+          card.classList.remove("paused");
+        }).catch(() => {
+          card.classList.add("paused");
+        });
+      });
+    }
+  }
+
   function setupAutoPlay() {
     const videos = document.querySelectorAll("video");
+    const feedEl = document.getElementById("feed");
+
+    // Мгновенный запуск первого видео при открытии страницы
+    if (videos.length > 0 && videos[0].closest(".video-card") === feedEl.firstElementChild) {
+      safePlay(videos[0]);
+    }
+
     const observer = new IntersectionObserver((entries) => {
       entries.forEach(entry => {
         const video = entry.target;
         const card = video.parentElement;
         if (entry.isIntersecting) {
-          video.play().catch(() => {});
-          card.classList.remove("paused");
+          safePlay(video);
         } else {
           video.pause();
           video.currentTime = 0;
+          card.classList.remove("paused");
         }
       });
-    }, { threshold: 0.7 });
+    }, { root: feedEl, threshold: 0.6 });
 
     videos.forEach(v => observer.observe(v));
   }
 
+  function toggleGlobalMute() {
+    isGlobalMuted = !isGlobalMuted;
+    document.querySelectorAll("video").forEach(v => {
+      v.muted = isGlobalMuted;
+    });
+    updateSoundButton();
+  }
+
+  function updateSoundButton() {
+    const btn = document.getElementById("soundToggle");
+    const hasVideos = document.querySelectorAll("video").length > 0;
+    btn.style.display = hasVideos ? "flex" : "none";
+    btn.innerHTML = isGlobalMuted ? "🔇 Включить звук" : "🔊 Звук вкл.";
+  }
+
   function togglePlay(videoEl) {
     const card = videoEl.parentElement;
+    // При первом клике пользователя дополнительно включаем звук, если он был выключен
+    if (isGlobalMuted) {
+      isGlobalMuted = false;
+      videoEl.muted = false;
+      updateSoundButton();
+      if (videoEl.paused) {
+        videoEl.play();
+        card.classList.remove("paused");
+      }
+      return;
+    }
+
     if (videoEl.paused) {
       videoEl.play();
       card.classList.remove("paused");
