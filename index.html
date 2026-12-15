@@ -1860,7 +1860,6 @@ create policy "Auth manage own follows" on public.follows for all using (auth.ui
           } else {
             if (videoEl) {
               videoEl.pause();
-              videoEl.currentTime = 0;
             } else if (animStates[id]) {
               animStates[id].playing = false;
             }
@@ -2670,19 +2669,26 @@ create policy "Auth manage own follows" on public.follows for all using (auth.ui
         if (p === activePost) {
           v.preload = "auto";
           v.muted = isMuted;
-          if (v.readyState === 0) {
+          if (v.readyState < 2) {
+            p.classList.add("is-loading");
             try { v.load(); } catch (e) {}
           }
           const pr = v.play();
           if (pr && typeof pr.then === "function") {
             pr.then(() => {
               p.classList.remove("is-loading");
+              p.classList.remove("has-video-error");
             }).catch(() => {
               isMuted = true;
               v.muted = true;
               const sBtn = document.getElementById("globalSoundBtn");
               if (sBtn) sBtn.textContent = "🔇";
-              v.play().then(() => p.classList.remove("is-loading")).catch(() => {});
+              v.play().then(() => {
+                p.classList.remove("is-loading");
+                p.classList.remove("has-video-error");
+              }).catch(() => {
+                p.classList.remove("is-loading");
+              });
             });
           }
         } else {
@@ -2710,6 +2716,7 @@ create policy "Auth manage own follows" on public.follows for all using (auth.ui
         navbar.classList.remove("light");
       }
       if (tab === "home") {
+        warmUpUpcomingVideos(0);
         setTimeout(() => playActiveHomeVideo(), 60);
       }
       if (tab === "friends") {
