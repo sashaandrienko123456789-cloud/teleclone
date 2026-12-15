@@ -681,6 +681,7 @@
           <button class="tt-prof-icon-btn" onclick="document.getElementById('bannerFileInput').click()" title="Сменить фон">✎</button>
           <div class="tt-prof-right-icons">
             <button class="tt-prof-icon-btn" onclick="handleUploadClick()" title="Загрузить видео">＋</button>
+            <button class="tt-prof-icon-btn" onclick="logoutUser()" title="Выйти из аккаунта" aria-label="Выйти">⎋</button>
             <button class="tt-prof-icon-btn" onclick="openEditProfile()" title="Настройки профиля">☰</button>
           </div>
         </div>
@@ -697,9 +698,9 @@
             <div class="tt-prof-handle" id="profHandle">@kharkiv_ua__</div>
 
             <div class="tt-stats-row">
-              <div class="tt-stat-box"><div class="tt-stat-val" id="statFollowing">809</div><div class="tt-stat-lbl">Подписки</div></div>
-              <div class="tt-stat-box"><div class="tt-stat-val" id="statFollowers">588</div><div class="tt-stat-lbl">Подписчики</div></div>
-              <div class="tt-stat-box"><div class="tt-stat-val" id="statLikes">4454</div><div class="tt-stat-lbl">Лайки</div></div>
+              <div class="tt-stat-box" onclick="openFollowListModal('following')"><div class="tt-stat-val" id="statFollowing">0</div><div class="tt-stat-lbl">Подписки</div></div>
+              <div class="tt-stat-box" onclick="openFollowListModal('followers')"><div class="tt-stat-val" id="statFollowers">0</div><div class="tt-stat-lbl">Подписчики</div></div>
+              <div class="tt-stat-box"><div class="tt-stat-val" id="statLikes">0</div><div class="tt-stat-lbl">Лайки</div></div>
             </div>
           </div>
 
@@ -715,11 +716,7 @@
 
         <div class="tt-bio-text" id="profBio">Целуй экран пока онлайн ✓</div>
 
-        <div class="tt-actions-row">
-          <button class="tt-btn-main" onclick="openEditProfile()">Изменить профиль</button>
-          <button class="tt-btn-main" onclick="shareProfile()">Поделиться профилем</button>
-          <button class="tt-btn-square" onclick="logoutUser()" title="Выйти">🚪</button>
-        </div>
+
       </div>
 
       <div class="tt-tabs-bar">
@@ -809,11 +806,25 @@
   <!-- Редактировать профиль -->
   <div class="modal" id="editProfileModal">
     <div class="modal-content">
-      <div class="modal-header"><span>Редактировать профиль</span><button class="close-btn" onclick="closeModal('editProfileModal')">&times;</button></div>
+      <div class="modal-header">
+        <span>Настройки профиля</span>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <button type="button" onclick="logoutUserFromSettings()" style="background:#2d161b; color:#ff6b86; border:1px solid #fe2c55; border-radius:6px; padding:5px 10px; font-size:12px; font-weight:700; cursor:pointer;">Выйти</button>
+          <button class="close-btn" onclick="closeModal('editProfileModal')">&times;</button>
+        </div>
+      </div>
       <div class="field-label">Имя</div><input type="text" id="editNameInput">
       <div class="field-label">Никнейм (@username)</div><input type="text" id="editHandleInput">
       <div class="field-label">Описание</div><textarea id="editBioInput" rows="2"></textarea>
       <button class="primary-btn" onclick="saveProfile()">Сохранить</button>
+    </div>
+  </div>
+
+  <!-- Подписки и Подписчики -->
+  <div class="modal" id="followListModal">
+    <div class="modal-content">
+      <div class="modal-header"><span id="followListTitle">Подписки</span><button class="close-btn" onclick="closeModal('followListModal')">&times;</button></div>
+      <div id="followListBody" style="display:flex; flex-direction:column; gap:8px; max-height:360px; overflow-y:auto;"></div>
     </div>
   </div>
 
@@ -1021,9 +1032,25 @@
       v.playsInline = true;
       v.setAttribute("playsinline", "");
       v.setAttribute("webkit-playsinline", "");
-      v.preload = "metadata";
+      v.preload = "auto";
       v.src = video.video_url;
-      v.onclick = () => { if (v.paused) { v.play(); card.classList.remove("paused"); } else { v.pause(); card.classList.add("paused"); } };
+      v.addEventListener("error", () => {
+        if (!card.querySelector(".video-err-banner")) {
+          const errDiv = document.createElement("div");
+          errDiv.className = "video-err-banner";
+          errDiv.style.cssText = "position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0c0c0e;color:#ccc;font-size:13px;gap:8px;z-index:8;padding:20px;text-align:center;";
+          errDiv.innerHTML = `<div>⚠️ Видео не удалось воспроизвести в этом формате или по ссылке</div><button onclick="this.parentElement.remove(); this.parentElement.parentElement.querySelector('video').load();" style="background:#2a2a2e;color:#fff;border:1px solid #444;padding:6px 12px;border-radius:8px;cursor:pointer;">Повторить</button>`;
+          card.appendChild(errDiv);
+        }
+      });
+      v.onclick = () => {
+        if (v.paused) {
+          v.play().then(() => card.classList.remove("paused")).catch(() => { v.muted = true; v.play().catch(() => {}); });
+        } else {
+          v.pause();
+          card.classList.add("paused");
+        }
+      };
 
       const playIcon = document.createElement("div");
       playIcon.className = "play-icon";
@@ -1116,10 +1143,14 @@
       entries.forEach(entry => {
         const v = entry.target;
         const card = v.parentElement;
-        if (entry.isIntersecting && appEntered) {
-          v.muted = isGlobalMuted;
-          card.classList.remove("paused");
-          v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
+        if (entry.isIntersecting) {
+          v.preload = "auto";
+          if (appEntered) {
+            v.muted = isGlobalMuted;
+            card.classList.remove("paused");
+            v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
+          }
+        } else {
           if (isProfileMode) {
             const vidObj = allVideosCache.find(x => String(x.id) === String(card.dataset.videoId));
             const views = (vidObj?.likes || 0) * 12 + 16;
@@ -1150,9 +1181,14 @@
     const btn = document.getElementById("publishBtn");
     btn.disabled = true; btn.textContent = "Загрузка...";
     try {
-      const ext = file.name.split(".").pop() || "mp4";
+      const ext = (file.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "") || "mp4";
       const fileName = `${currentUser.id}_${Date.now()}.${ext}`;
-      const { error: upErr } = await sb.storage.from("videos").upload(fileName, file, { contentType: file.type || "video/mp4" });
+      btn.textContent = "Загрузка в облако...";
+      const { error: upErr } = await sb.storage.from("videos").upload(fileName, file, {
+        contentType: file.type || "video/mp4",
+        cacheControl: "3600",
+        upsert: false
+      });
       if (upErr) throw upErr;
       const { data: urlData } = sb.storage.from("videos").getPublicUrl(fileName);
       const { error: dbErr } = await sb.from("videos").insert([{
@@ -1177,7 +1213,7 @@
     document.getElementById("profTopName").textContent = userProfile.name;
     document.getElementById("profHandle").textContent = userProfile.handle;
     document.getElementById("profBio").textContent = userProfile.bio || "";
-    document.getElementById("statFollowing").textContent = followingAuthors.length || 809;
+    document.getElementById("statFollowing").textContent = followingAuthors.length;
     const bubble = document.getElementById("thoughtBubble");
     if (bubble) bubble.textContent = userProfile.thought || "Что у вас на уме...";
     const bannerImg = document.getElementById("bannerImgDisplay");
@@ -1694,7 +1730,7 @@
       followingAuthors.splice(idx, 1);
     }
     localStorage.setItem("tt_following_authors", JSON.stringify(followingAuthors));
-    document.getElementById("statFollowing").textContent = followingAuthors.length || 809;
+    document.getElementById("statFollowing").textContent = followingAuthors.length;
     btn.classList.toggle("following", nowFollowing);
     btn.textContent = nowFollowing ? "Друзья ✓" : "+ Добавить";
     if (activeScreen === "friends") renderFriendsFeed();
@@ -1790,6 +1826,59 @@
     await loadVideosFromCloud();
     renderFriendsFeed();
   });
+
+  async function logoutUserFromSettings() {
+    closeModal("editProfileModal");
+    await logoutUser();
+  }
+
+  function getFollowersList() {
+    const myHandle = normalizeAuthorHandle(userProfile.handle);
+    const set = new Set();
+    allVideosCache.forEach(v => {
+      const h = normalizeAuthorHandle(v.author);
+      if (h !== myHandle) set.add(h);
+    });
+    followingAuthors.forEach(h => set.add(normalizeAuthorHandle(h)));
+    return Array.from(set);
+  }
+
+  function openFollowListModal(mode) {
+    const isFollowingMode = mode === "following";
+    const list = isFollowingMode
+      ? Array.from(new Set(followingAuthors.map(normalizeAuthorHandle)))
+      : getFollowersList();
+
+    document.getElementById("followListTitle").textContent = isFollowingMode
+      ? `Подписки (${list.length})`
+      : `Подписчики (${list.length})`;
+
+    const body = document.getElementById("followListBody");
+    if (!list.length) {
+      body.innerHTML = `<div style="text-align:center;color:#888;padding:24px 12px;font-size:13.5px;">${
+        isFollowingMode
+          ? "Вы пока ни на кого не подписаны. Нажмите + на аватарке автора в ленте или в поиске."
+          : "Список подписчиков пока пуст."
+      }</div>`;
+    } else {
+      body.innerHTML = list.map(handle => {
+        const isSub = followingAuthors.includes(handle);
+        const initial = escapeHtml(handle.replace(/^@/, "").charAt(0).toUpperCase() || "U");
+        return `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:#242428;padding:10px 12px;border-radius:10px;">
+            <div onclick="closeModal('followListModal'); applyFeedFilter('', '${escapeHtml(handle)}');" style="display:flex;align-items:center;gap:10px;cursor:pointer;min-width:0;flex:1;">
+              <div style="width:38px;height:38px;border-radius:50%;background:#121214;border:1px solid #444;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;">${initial}</div>
+              <div style="font-size:14px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(handle)}</div>
+            </div>
+            <button onclick="toggleFollowAuthor('${escapeHtml(handle)}', event); openFollowListModal('${mode}');" style="padding:6px 12px;border-radius:6px;border:none;font-size:12.5px;font-weight:700;cursor:pointer;background:${isSub ? '#3a3a40' : '#fe2c55'};color:#fff;">
+              ${isSub ? 'Вы подписаны' : 'Подписаться'}
+            </button>
+          </div>`;
+      }).join("");
+    }
+    openModal("followListModal");
+  }
+
   initAuth();
   loadVideosFromCloud();
   updateSoundButtonVisibility();
