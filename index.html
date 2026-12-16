@@ -111,41 +111,83 @@
     display: block;
   }
   video { width: 100%; height: 100%; object-fit: cover; cursor: pointer; display: block; background: #000; }
+  .video-card video::-webkit-media-controls,
+  .video-card video::-webkit-media-controls-enclosure {
+    display: none !important;
+  }
   .play-icon {
     position: absolute;
     left: 50%;
     top: 50%;
-    width: 86px;
-    height: 86px;
-    transform: translate(-50%, -50%) scale(0.92);
-    border-radius: 26px;
-    background: rgba(14, 14, 22, 0.8);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border: 1.5px solid rgba(255, 255, 255, 0.24);
-    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65), -4px 0 14px rgba(37, 244, 238, 0.35), 4px 0 14px rgba(254, 44, 85, 0.38);
+    width: 90px;
+    height: 90px;
+    transform: translate(-50%, -50%) scale(0.86);
+    border-radius: 50%;
+    background: rgba(13, 13, 20, 0.72);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     display: flex;
     align-items: center;
     justify-content: center;
     pointer-events: none;
     opacity: 0;
-    transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
     z-index: 12;
   }
+  .play-icon::before,
+  .play-icon::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    border: 2.5px solid transparent;
+    pointer-events: none;
+  }
   .play-icon::before {
-    content: "TC";
-    font-size: 29px;
-    font-weight: 900;
-    letter-spacing: -1.5px;
+    border-top-color: #25f4ee;
+    border-left-color: #25f4ee;
+    filter: drop-shadow(0 0 8px rgba(37, 244, 238, 0.75));
+  }
+  .play-icon::after {
+    border-bottom-color: #fe2c55;
+    border-right-color: #fe2c55;
+    filter: drop-shadow(0 0 8px rgba(254, 44, 85, 0.75));
+  }
+  .play-icon .tt-play-glyph {
+    position: relative;
+    z-index: 2;
+    margin-left: 5px;
+    font-size: 33px;
     line-height: 1;
     background: linear-gradient(125deg, #25f4ee 0%, #ffffff 50%, #fe2c55 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.55));
+    animation: ttGlyphPulse 1.4s ease-in-out infinite;
   }
   .video-card.paused .play-icon {
     opacity: 1;
     transform: translate(-50%, -50%) scale(1);
+  }
+  .video-card.paused .play-icon::before {
+    animation: ttRingCyan 1.6s linear infinite;
+  }
+  .video-card.paused .play-icon::after {
+    animation: ttRingPink 1.6s linear infinite reverse;
+  }
+  @keyframes ttRingCyan {
+    0% { transform: rotate(0deg) scale(1); }
+    50% { transform: rotate(180deg) scale(1.07); }
+    100% { transform: rotate(360deg) scale(1); }
+  }
+  @keyframes ttRingPink {
+    0% { transform: rotate(0deg) scale(1); }
+    50% { transform: rotate(180deg) scale(1.07); }
+    100% { transform: rotate(360deg) scale(1); }
+  }
+  @keyframes ttGlyphPulse {
+    0%, 100% { transform: scale(0.96); }
+    50% { transform: scale(1.08); }
   }
 
   .sound-badge { position: absolute; top: 16px; right: 16px; background: rgba(0,0,0,0.65); backdrop-filter: blur(6px); border: 1px solid rgba(255,255,255,0.25); color: #fff; padding: 7px 13px; border-radius: 20px; font-size: 12.5px; font-weight: 600; cursor: pointer; z-index: 20; }
@@ -1595,6 +1637,7 @@
   <div class="bottom-nav">
     <button class="nav-item active" id="navHome" onclick="switchScreen('home')"><span class="nav-icon">🏠</span><span>Главная</span></button>
     <button class="nav-item" id="navFriends" onclick="switchScreen('friends')"><span class="nav-icon">👥</span><span>Друзья</span></button>
+    <button class="nav-item" id="navLive" onclick="switchScreen('live')"><span class="nav-icon">🔴</span><span>Эфир</span></button>
     <div class="upload-nav-slot">
       <button class="upload-btn" type="button" onclick="handleUploadClick()" title="Загрузить видео"><span>+</span></button>
       <span class="upload-nav-label">Загрузка</span>
@@ -2576,7 +2619,10 @@
   async function logoutUser() {
     try { if (sb && sb.auth) await sb.auth.signOut(); } catch (_e) {}
     currentUser = null;
+    try { stopPlusCamera(); } catch (_e) {}
+    try { closeLiveRoom(); } catch (_e) {}
     updateAuthUI();
+    switchScreen("home");
   }
   function handleUploadClick() { openPlusStudio(); }
 
@@ -2940,7 +2986,7 @@
       const el = document.getElementById(id);
       if (el) el.classList.remove("active");
     });
-    ["navHome", "navFriends", "navInbox", "navProfile"].forEach(id => {
+    ["navHome", "navFriends", "navLive", "navInbox", "navProfile"].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.classList.remove("active");
     });
@@ -3037,12 +3083,17 @@
         ...row,
         comments: normalizeCommentsArray(row.comments)
       }));
-      if (cloudList.length > 0) {
-        allVideosCache = cloudList;
-        try { localStorage.setItem("tt_videos_cache_v1", JSON.stringify(allVideosCache.slice(0, 25))); } catch (_e) {}
-      } else if (!allVideosCache.length) {
-        allVideosCache = STOCK_VERTICAL_VIDEOS.map(x => ({ ...x }));
-      }
+      // A successful response is authoritative, including an empty result.
+      // Never keep stale cached videos after the last cloud video was deleted.
+      allVideosCache = cloudList.length
+        ? cloudList
+        : STOCK_VERTICAL_VIDEOS.map(x => ({ ...x }));
+      try {
+        localStorage.setItem(
+          "tt_videos_cache_v1",
+          JSON.stringify(cloudList.slice(0, 25))
+        );
+      } catch (_e) {}
       if (activeFeedQuery || activeFeedAuthorFilter) {
         applyFeedFilter(activeFeedQuery, activeFeedAuthorFilter);
       } else {
@@ -3256,6 +3307,7 @@
     const playIcon = document.createElement("div");
     playIcon.className = "play-icon";
     playIcon.setAttribute("aria-hidden", "true");
+    playIcon.innerHTML = `<span class="tt-play-glyph">▶</span>`;
 
     const isFollowing = followingAuthors.includes(author);
     const isLiked = likedIds.includes(video.id);
@@ -4560,7 +4612,21 @@
     }
   }
 
-  function shareVideo() { navigator.clipboard?.writeText(window.location.href); alert("Ссылка скопирована!"); }
+  async function shareVideo() {
+    const shareUrl = window.location.href;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "TeleClone", url: shareUrl });
+        return;
+      }
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard API недоступен");
+      await navigator.clipboard.writeText(shareUrl);
+      alert("Ссылка скопирована!");
+    } catch (err) {
+      if (err?.name === "AbortError") return;
+      window.prompt("Скопируйте ссылку:", shareUrl);
+    }
+  }
   function openModal(id) { document.getElementById(id).classList.add("open"); }
   function closeModal(id) { document.getElementById(id).classList.remove("open"); }
   function buildFallbackPosterDataUri(videoObj, authorHandle) {
