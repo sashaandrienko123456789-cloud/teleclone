@@ -646,14 +646,16 @@
     cursor: pointer;
   }
 
-  /* Увеличенная нижняя панель TikTok из 5 кнопок */
+  /* Нижняя панель TikTok: Главная, Друзья, [+] Загрузка, Входящие, Профиль */
   .bottom-nav { flex-shrink: 0; width: 100%; height: 74px; padding-bottom: env(safe-area-inset-bottom, 0px); background: #000; border-top: 1px solid #222; display: flex; justify-content: space-around; align-items: center; z-index: 25; }
   .nav-item { flex: 1; height: 100%; background: none; border: none; color: #888; font-size: 11.5px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; padding: 6px 2px; position: relative; }
   .nav-item.active { color: #fff; font-weight: 700; }
   .nav-icon { font-size: 24px; line-height: 1.1; }
   .nav-badge { position: absolute; top: 4px; right: 20%; background: #fe2c55; color: #fff; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 9px; display: none; }
-  .upload-btn { width: 52px; height: 34px; background: linear-gradient(90deg, #25f4ee 0%, #fff 50%, #fe2c55 100%); border-radius: 10px; display: flex; align-items: center; justify-content: center; cursor: pointer; border: none; margin: 0 6px; flex-shrink: 0; }
-  .upload-btn span { background: #fff; color: #000; width: 46px; height: 29px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: bold; line-height: 1; }
+  .upload-nav-slot { flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+  .upload-btn { width: 48px; height: 30px; background: linear-gradient(90deg, #25f4ee 0%, #fff 50%, #fe2c55 100%); border-radius: 9px; display: flex; align-items: center; justify-content: center; cursor: pointer; border: none; flex-shrink: 0; }
+  .upload-btn span { background: #fff; color: #000; width: 42px; height: 25px; border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800; line-height: 1; }
+  .upload-nav-label { font-size: 10.5px; color: #ccc; font-weight: 600; line-height: 1; }
 
   /* Модальные окна */
   .modal { position: absolute; inset: 0; background: rgba(0,0,0,0.88); z-index: 70; display: none; flex-direction: column; justify-content: flex-end; }
@@ -1190,12 +1192,14 @@
     </div>
   </div>
 
-  <!-- Нижняя панель TikTok из 5 кнопок -->
+  <!-- Нижняя панель TikTok с плюсиком загрузки в центре -->
   <div class="bottom-nav">
     <button class="nav-item active" id="navHome" onclick="switchScreen('home')"><span class="nav-icon">🏠</span><span>Главная</span></button>
     <button class="nav-item" id="navFriends" onclick="switchScreen('friends')"><span class="nav-icon">👥</span><span>Друзья</span></button>
-    <button class="nav-item" id="navLive" onclick="switchScreen('live')"><span class="nav-icon">📡</span><span>Эфиры</span></button>
-    <button class="upload-btn" onclick="handleUploadClick()"><span>+</span></button>
+    <div class="upload-nav-slot">
+      <button class="upload-btn" type="button" onclick="handleUploadClick()" title="Загрузить видео"><span>+</span></button>
+      <span class="upload-nav-label">Загрузка</span>
+    </div>
     <button class="nav-item" id="navInbox" onclick="switchScreen('inbox')"><span class="nav-icon">💬</span><span>Входящие</span><span class="nav-badge" id="inboxBadge">1</span></button>
     <button class="nav-item" id="navProfile" onclick="switchScreen('profile')"><span class="nav-icon">👤</span><span>Профиль</span></button>
   </div>
@@ -1593,6 +1597,9 @@
   let activeLiveRoom = null;
   let activeCameraStream = null;
   let liveViewerTimer = null;
+  let livePollTimer = null;
+  let liveRealtimeChannel = null;
+  const seenLiveMsgKeys = new Set();
 
   function renderLiveRoomsGrid() {
     const grid = document.getElementById("liveRoomsGrid");
@@ -1720,7 +1727,13 @@
       }
     }
 
+    (room.messages || []).forEach(m => {
+      const k = m.id ? String(m.id) : `${m.user || ""}|${m.text || ""}|${m.created_at || ""}`;
+      seenLiveMsgKeys.add(k);
+    });
     renderLiveChatMessages();
+    loadLiveChatHistoryFromCloud(room);
+    subscribeLiveRoomCloud(room);
     overlay.classList.add("open");
     updateSoundButtonVisibility();
 
@@ -1735,6 +1748,7 @@
   }
 
   function closeLiveRoom() {
+    unsubscribeLiveRoomCloud();
     const overlay = document.getElementById("liveRoomOverlay");
     const vid = document.getElementById("liveRoomVideo");
     if (overlay) overlay.classList.remove("open");
@@ -1771,24 +1785,133 @@
     box.scrollTop = box.scrollHeight;
   }
 
+  function appendLiveMessageLocal(room, msg) {
+    if (!room || !msg) return false;
+    const key = msg.id
+      ? String(msg.id)
+      : `${msg.user || ""}|${msg.text || ""}|${msg.created_at || ""}`;
+    if (seenLiveMsgKeys.has(key)) return false;
+    seenLiveMsgKeys.add(key);
+    room.messages = room.messages || [];
+    room.messages.push(msg);
+    return true;
+  }
+
+  async function persistLiveChatToCloud(roomId, sender, text, isGift = false) {
+    if (!sb || !roomId) return;
+    try {
+      await sb.from("live_messages").insert([{
+        room_id: String(roomId),
+        author: sender,
+        text,
+        is_gift: Boolean(isGift)
+      }]);
+    } catch (_e) {}
+  }
+
+  async function loadLiveChatHistoryFromCloud(room) {
+    if (!sb || !room) return;
+    try {
+      const { data, error } = await sb
+        .from("live_messages")
+        .select("*")
+        .eq("room_id", String(room.id))
+        .order("created_at", { ascending: true })
+        .limit(80);
+      if (error || !Array.isArray(data)) return;
+      let added = false;
+      data.forEach(row => {
+        const didAdd = appendLiveMessageLocal(room, {
+          id: row.id ? "db-" + row.id : undefined,
+          user: row.author || "@user",
+          text: row.text || "",
+          isGift: Boolean(row.is_gift),
+          created_at: row.created_at
+        });
+        if (didAdd) added = true;
+      });
+      if (added && activeLiveRoom && String(activeLiveRoom.id) === String(room.id)) {
+        renderLiveChatMessages();
+      }
+    } catch (_e) {}
+  }
+
+  function subscribeLiveRoomCloud(room) {
+    unsubscribeLiveRoomCloud();
+    if (!room) return;
+
+    if (sb && typeof sb.channel === "function") {
+      try {
+        liveRealtimeChannel = sb
+          .channel("live-chat-" + String(room.id))
+          .on(
+            "postgres_changes",
+            {
+              event: "INSERT",
+              schema: "public",
+              table: "live_messages",
+              filter: `room_id=eq.${String(room.id)}`
+            },
+            (payload) => {
+              const row = payload?.new;
+              if (!row || !activeLiveRoom || String(activeLiveRoom.id) !== String(room.id)) return;
+              const added = appendLiveMessageLocal(activeLiveRoom, {
+                id: row.id ? "db-" + row.id : undefined,
+                user: row.author || "@user",
+                text: row.text || "",
+                isGift: Boolean(row.is_gift),
+                created_at: row.created_at
+              });
+              if (added) renderLiveChatMessages();
+            }
+          )
+          .subscribe();
+      } catch (_e) {}
+    }
+
+    if (sb) {
+      livePollTimer = setInterval(() => {
+        if (activeLiveRoom && String(activeLiveRoom.id) === String(room.id)) {
+          loadLiveChatHistoryFromCloud(activeLiveRoom);
+        }
+      }, 2500);
+    }
+  }
+
+  function unsubscribeLiveRoomCloud() {
+    if (livePollTimer) {
+      clearInterval(livePollTimer);
+      livePollTimer = null;
+    }
+    if (liveRealtimeChannel && sb && typeof sb.removeChannel === "function") {
+      try {
+        sb.removeChannel(liveRealtimeChannel);
+      } catch (_e) {}
+    }
+    liveRealtimeChannel = null;
+  }
+
   function sendLiveChatMessage() {
     if (!activeLiveRoom) return;
     const inp = document.getElementById("liveChatInput");
     const text = (inp?.value || "").trim();
     if (!text) return;
     const sender = currentUser ? userProfile.handle : "@вы";
-    activeLiveRoom.messages = activeLiveRoom.messages || [];
-    activeLiveRoom.messages.push({ user: sender, text });
+    const msg = { user: sender, text, created_at: new Date().toISOString() };
+    appendLiveMessageLocal(activeLiveRoom, msg);
     inp.value = "";
     renderLiveChatMessages();
+    persistLiveChatToCloud(activeLiveRoom.id, sender, text, false);
   }
 
   function sendLiveGift(emoji, label) {
     if (!activeLiveRoom) return;
     const sender = currentUser ? userProfile.handle : "@вы";
-    activeLiveRoom.messages = activeLiveRoom.messages || [];
-    activeLiveRoom.messages.push({ user: sender, text: `отправил(а) подарок ${emoji} (${label})`, isGift: true });
+    const text = `отправил(а) подарок ${emoji} (${label})`;
+    const msg = { user: sender, text, isGift: true, created_at: new Date().toISOString() };
+    appendLiveMessageLocal(activeLiveRoom, msg);
     renderLiveChatMessages();
+    persistLiveChatToCloud(activeLiveRoom.id, sender, text, true);
   }
 
   async function initAuth() {
@@ -1987,8 +2110,14 @@
       playerOverlay.classList.remove("open");
       playerOverlay.style.transform = "translateX(0)";
     }
-    ["homeScreen", "friendsScreen", "liveScreen", "inboxScreen", "profileScreen"].forEach(id => document.getElementById(id).classList.remove("active"));
-    ["navHome", "navFriends", "navLive", "navInbox", "navProfile"].forEach(id => document.getElementById(id).classList.remove("active"));
+    ["homeScreen", "friendsScreen", "liveScreen", "inboxScreen", "profileScreen"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove("active");
+    });
+    ["navHome", "navFriends", "navLive", "navInbox", "navProfile"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove("active");
+    });
     pauseAllVideosEverywhere();
 
     if (name === "home") {
