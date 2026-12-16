@@ -1196,6 +1196,7 @@
   <div class="bottom-nav">
     <button class="nav-item active" id="navHome" onclick="switchScreen('home')"><span class="nav-icon">🏠</span><span>Главная</span></button>
     <button class="nav-item" id="navFriends" onclick="switchScreen('friends')"><span class="nav-icon">👥</span><span>Друзья</span></button>
+    <button class="nav-item" id="navLive" onclick="switchScreen('live')"><span class="nav-icon">📡</span><span>Эфиры</span></button>
     <div class="upload-nav-slot">
       <button class="upload-btn" type="button" onclick="handleUploadClick()" title="Загрузить видео"><span>+</span></button>
       <span class="upload-nav-label">Загрузка</span>
@@ -2229,15 +2230,20 @@
         }
         return;
       }
-      allVideosCache = (data || []).map(row => ({
+      const cloudList = (data || []).map(row => ({
         ...row,
         comments: normalizeCommentsArray(row.comments)
       }));
-      try { localStorage.setItem("tt_videos_cache_v1", JSON.stringify(allVideosCache.slice(0, 25))); } catch (_e) {}
+      if (cloudList.length > 0) {
+        allVideosCache = cloudList;
+        try { localStorage.setItem("tt_videos_cache_v1", JSON.stringify(allVideosCache.slice(0, 25))); } catch (_e) {}
+      } else if (!allVideosCache.length) {
+        allVideosCache = STOCK_VERTICAL_VIDEOS.map(x => ({ ...x }));
+      }
       if (activeFeedQuery || activeFeedAuthorFilter) {
         applyFeedFilter(activeFeedQuery, activeFeedAuthorFilter);
       } else {
-        renderFeedList("feed", allVideosCache, "В облаке пока нет видео. Нажмите + чтобы загрузить!");
+        renderFeedList("feed", allVideosCache, "Видео пока нет. Нажмите + чтобы загрузить!");
       }
       syncFollowingUI();
       if (activeScreen === "friends") renderFriendsFeed();
@@ -4175,8 +4181,10 @@
     allVideosCache = cachedBootVideos;
     renderFeedList("feed", allVideosCache, "В облаке пока нет видео. Нажмите + чтобы загрузить!");
   } else {
-    renderFeedList("feed", [], "Загрузка ленты... Если загрузка затянулась, потяните экран вниз.");
+    allVideosCache = STOCK_VERTICAL_VIDEOS.map(x => ({ ...x }));
+    renderFeedList("feed", allVideosCache, "Видео пока нет. Нажмите + чтобы загрузить!");
   }
+  renderLiveRoomsGrid();
   initAuth();
   loadVideosFromCloud();
   updateSoundButtonVisibility();
