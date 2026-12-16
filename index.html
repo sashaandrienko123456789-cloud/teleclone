@@ -116,24 +116,12 @@
     display: none !important;
   }
   .play-icon {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 96px;
-    height: 96px;
-    transform: translate(-50%, -50%) scale(0.92);
-    border-radius: 50%;
-    background: rgba(10, 10, 15, 0.82);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    box-shadow: 0 0 26px rgba(37, 244, 238, 0.65), 0 0 32px rgba(254, 44, 85, 0.65), inset 0 0 16px rgba(37, 244, 238, 0.25);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-    z-index: 12;
+    display: none !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    width: 0 !important;
+    height: 0 !important;
+    overflow: hidden !important;
   }
   .play-icon::before {
     content: "";
@@ -166,9 +154,10 @@
     animation: none;
   }
   .video-card.user-paused:not(.scrolling) .play-icon {
-    opacity: 1 !important;
-    transform: translate(-50%, -50%) scale(1);
-    animation: neonCenterPulse 1.8s ease-in-out infinite;
+    opacity: 0 !important;
+    transform: translate(-50%, -50%) scale(0.92);
+    animation: none;
+    display: none !important;
   }
   @keyframes neonCenterPulse {
     0%, 100% {
