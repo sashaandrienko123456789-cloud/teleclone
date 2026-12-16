@@ -911,6 +911,7 @@
         <span style="font-size:17px; flex-shrink:0;">❌</span>
         <span id="uploadErrorBannerText">Ошибка загрузки файла</span>
       </div>
+      <button class="secondary-btn" id="fillStockVideosBtn" type="button" onclick="injectStockVideosIntoFeed()">🎞️ Подставить стоковые видео (Pexels / Pixabay)</button>
       <button class="primary-btn" id="publishBtn" onclick="uploadVideo()">Опубликовать в облако</button>
     </div>
   </div>
@@ -968,6 +969,73 @@
       return raw ? JSON.parse(raw) : fallback;
     } catch (_e) {
       return fallback;
+    }
+  }
+
+
+  const STOCK_VERTICAL_VIDEOS = [
+    {
+      id: "stock-pexels-1",
+      author: "@pexels_stock",
+      caption: "Вертикальный кадр с Pexels · природа и движение #рек #влог",
+      video_url: "https://videos.pexels.com/video-files/8538237/8538237-hd_1080_1868_30fps.mp4",
+      likes: 124,
+      comments: [],
+      created_at: new Date().toISOString(),
+      is_stock: true
+    },
+    {
+      id: "stock-pexels-2",
+      author: "@nature_reels",
+      caption: "Атмосферный стоковый ролик 9:16 #тренды #природа",
+      video_url: "https://videos.pexels.com/video-files/3015488/3015488-hd_1080_1920_24fps.mp4",
+      likes: 89,
+      comments: [],
+      created_at: new Date().toISOString(),
+      is_stock: true
+    },
+    {
+      id: "stock-pexels-3",
+      author: "@city_vibes",
+      caption: "Городской ритм в вертикальном формате #музыка #рек",
+      video_url: "https://videos.pexels.com/video-files/4434246/4434246-hd_1080_1920_24fps.mp4",
+      likes: 215,
+      comments: [],
+      created_at: new Date().toISOString(),
+      is_stock: true
+    },
+    {
+      id: "stock-pixabay-4",
+      author: "@pixabay_clip",
+      caption: "Короткое видео для теста ленты и скролла #влог #тренды",
+      video_url: "https://cdn.pixabay.com/video/2020/05/25/40149-424930032_large.mp4",
+      likes: 67,
+      comments: [],
+      created_at: new Date().toISOString(),
+      is_stock: true
+    }
+  ];
+
+  function injectStockVideosIntoFeed() {
+    let changed = false;
+    STOCK_VERTICAL_VIDEOS.forEach(sv => {
+      if (!allVideosCache.some(x => String(x.id) === String(sv.id) || x.video_url === sv.video_url)) {
+        allVideosCache.push({ ...sv });
+        changed = true;
+      }
+    });
+    if (changed) {
+      activeFeedQuery = "";
+      activeFeedAuthorFilter = "";
+      if (typeof updateHomeFilterPill === "function") updateHomeFilterPill();
+      if (!allVideosCache.length) {
+          allVideosCache = STOCK_VERTICAL_VIDEOS.map(x => ({ ...x }));
+        }
+        renderFeedList("feed", allVideosCache, "В облаке пока нет видео. Нажмите + чтобы загрузить!");
+      playVisibleVideoIn("feed");
+      if (typeof addNotification === "function") {
+        addNotification("🎞️", "Добавлены бесплатные стоковые ролики (Pexels / Pixabay) в ленту.");
+      }
     }
   }
 
