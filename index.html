@@ -1631,6 +1631,33 @@
     openModal("goLiveModal");
   }
 
+  function getFriendlyMediaErrorMessage(err) {
+    const isIOS = /iP(hone|ad|od)/i.test(navigator.userAgent || "");
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      return "Браузер не поддерживает доступ к камере в этом контексте. Можно нажать «Эфир из стока».";
+    }
+    switch (err?.name) {
+      case "NotAllowedError":
+      case "PermissionDeniedError":
+        return isIOS
+          ? "Доступ к камере заблокирован в Safari или контексте страницы. Проверьте разрешение камеры в настройках сайта/iPhone или нажмите «Эфир из стока»."
+          : "Доступ к камере или экрану отклонён. Разрешите доступ в браузере или нажмите «Эфир из стока».";
+      case "NotFoundError":
+      case "DevicesNotFoundError":
+        return "Камера на устройстве не найдена. Можно нажать «Эфир из стока».";
+      case "NotReadableError":
+      case "TrackStartError":
+        return "Камера уже используется другим приложением или недоступна. Можно нажать «Эфир из стока».";
+      case "NotSupportedError":
+      case "TypeError":
+        return isIOS
+          ? "В iOS Safari захват экрана или источник в браузере не поддерживается. Можно нажать «Эфир из стока»."
+          : "Выбранный источник трансляции не поддерживается этим браузером. Можно нажать «Эфир из стока».";
+      default:
+        return "Камера недоступна (" + (err?.message || err?.name || "ошибка доступа") + "). Можно нажать «Эфир из стока».";
+    }
+  }
+
   async function startUserLiveStream(mode) {
     const titleInp = document.getElementById("liveStreamTitleInput");
     const st = document.getElementById("goLiveStatus");
@@ -1641,7 +1668,7 @@
 
     if (mode === "camera") {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        if (st) st.textContent = "Браузер не поддерживает getUserMedia. Запустите «Эфир из стока».";
+        if (st) st.textContent = getFriendlyMediaErrorMessage(null);
         return;
       }
       try {
@@ -1664,7 +1691,7 @@
         openLiveRoom(myRoom.id);
         return;
       } catch (err) {
-        if (st) st.textContent = "Камера недоступна (" + (err?.message || "отказ доступа") + "). Можно нажать «Эфир из стока».";
+        if (st) st.textContent = getFriendlyMediaErrorMessage(err);
         return;
       }
     }
