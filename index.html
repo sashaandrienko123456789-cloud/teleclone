@@ -731,19 +731,20 @@
   .upload-nav-slot { flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
   .upload-btn {
     position: relative;
-    width: 52px;
-    height: 32px;
-    background: linear-gradient(90deg, #25f4ee 0%, #25f4ee 46%, #fe2c55 54%, #fe2c55 100%);
-    border-radius: 10px;
+    width: 54px;
+    height: 34px;
+    background: linear-gradient(90deg, #25f4ee 0%, #25f4ee 45%, #fe2c55 55%, #fe2c55 100%);
+    border-radius: 11px;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    border: none;
+    border: 1.5px solid rgba(255, 255, 255, 0.9);
     flex-shrink: 0;
-    box-shadow: 0 0 14px rgba(37, 244, 238, 0.25), 0 0 14px rgba(254, 44, 85, 0.28);
+    box-shadow: 0 0 18px rgba(37, 244, 238, 0.55), 0 0 18px rgba(254, 44, 85, 0.55);
     transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
     -webkit-tap-highlight-color: transparent;
+    z-index: 2;
   }
   .upload-btn:hover {
     transform: translateY(-1px) scale(1.04);
@@ -1637,7 +1638,7 @@
   <div class="bottom-nav">
     <button class="nav-item active" id="navHome" onclick="switchScreen('home')"><span class="nav-icon">🏠</span><span>Главная</span></button>
     <button class="nav-item" id="navFriends" onclick="switchScreen('friends')"><span class="nav-icon">👥</span><span>Друзья</span></button>
-    <button class="nav-item" id="navLive" onclick="switchScreen('live')"><span class="nav-icon">🔴</span><span>Эфир</span></button>
+    <button class="nav-item" id="navLive" onclick="switchScreen('live')"><span class="nav-icon">📺</span><span>Эфир</span></button>
     <div class="upload-nav-slot">
       <button class="upload-btn" type="button" onclick="handleUploadClick()" title="Загрузить видео"><span>+</span></button>
       <span class="upload-nav-label">Загрузка</span>
@@ -1769,6 +1770,7 @@
       <div id="videoCheckBox" style="display:none; background:#232328; border:1px solid #383842; border-radius:10px; padding:10px 12px; font-size:12.5px; line-height:1.4; flex-direction:column; gap:8px;">
         <div id="videoCheckSummary" style="color:#e5e5ea; font-weight:600; display:flex; align-items:center; gap:6px;"><span id="videoCheckCross" style="display:none; color:#ff4d6d; font-size:16px; line-height:1;">❌</span><span id="videoCheckSummaryText">Проверка файла...</span></div>
         <div id="videoCheckHint" style="color:#a0a0ab; font-size:11.5px;"></div>
+        <video id="uploadPreviewVideo" controls playsinline muted style="display:none; width:100%; max-height:190px; border-radius:8px; background:#000; object-fit:contain;"></video>
         <label id="transcodeOptionRow" style="display:flex; align-items:center; gap:8px; cursor:pointer; color:#fff; font-size:12.5px; user-select:none;">
           <input type="checkbox" id="forceTranscodeCheck" style="width:16px; height:16px; accent-color:#fe2c55; cursor:pointer;">
           <span>Уменьшить размер и качество (до 720p, лёгкий битрейт) перед отправкой</span>
@@ -2795,20 +2797,35 @@
     if (shutter) shutter.classList.toggle("photo-mode", plusCaptureMode === "photo");
   }
 
-  function attachCapturedFileToUploadModal(file, captionPrefix = "") {
+  let pendingCapturedMediaFile = null;
+
+  function getActiveUploadFile() {
     const fileInput = document.getElementById("videoFile");
-    if (!fileInput || typeof DataTransfer === "undefined") {
+    const fromInput = fileInput?.files?.[0];
+    if (fromInput) return fromInput;
+    return pendingCapturedMediaFile || null;
+  }
+
+  function attachCapturedFileToUploadModal(file, captionPrefix = "") {
+    if (!file) {
       openUploadPublishModal("file");
       return;
     }
-    const dt = new DataTransfer();
-    dt.items.add(file);
-    fileInput.files = dt.files;
+    pendingCapturedMediaFile = file;
+    const fileInput = document.getElementById("videoFile");
+    if (fileInput && typeof DataTransfer !== "undefined") {
+      try {
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        fileInput.files = dt.files;
+      } catch (_e) {}
+    }
     if (captionPrefix) {
       const cap = document.getElementById("captionInput");
       if (cap && !cap.value.trim()) cap.value = captionPrefix;
     }
     openUploadPublishModal("file");
+    pendingCapturedMediaFile = file;
     inspectSelectedVideoFile({ target: { files: [file] } });
   }
 
@@ -3792,8 +3809,9 @@
     if (cross) cross.style.display = visible ? "inline" : "none";
   }
 
-  function resetUploadModalState() {
+  function resetUploadModalState(clearCaptured = false) {
     selectedVideoAnalysis = null;
+    if (clearCaptured) pendingCapturedMediaFile = null;
     if (activeTranscodeAbort) {
       try { activeTranscodeAbort(); } catch (_e) {}
       activeTranscodeAbort = null;
@@ -3804,6 +3822,16 @@
     if (prog) prog.style.display = "none";
     const bar = document.getElementById("transcodeProgressBar");
     if (bar) bar.style.width = "0%";
+    const prevVid = document.getElementById("uploadPreviewVideo");
+    if (prevVid) {
+      try { prevVid.pause(); } catch (_e) {}
+      if (prevVid.dataset.blobUrl) {
+        try { URL.revokeObjectURL(prevVid.dataset.blobUrl); } catch (_e) {}
+        delete prevVid.dataset.blobUrl;
+      }
+      prevVid.removeAttribute("src");
+      prevVid.style.display = "none";
+    }
     const urlInp = document.getElementById("videoUrlInput");
     if (urlInp) urlInp.value = "";
     setUploadSourceMode("file");
@@ -3819,7 +3847,7 @@
   }
 
   function cancelUploadAndClose() {
-    resetUploadModalState();
+    resetUploadModalState(true);
     closeModal("uploadModal");
   }
 
@@ -3917,7 +3945,11 @@
   }
 
   async function inspectSelectedVideoFile(event) {
-    const file = event?.target?.files?.[0];
+    const picked = event?.target?.files?.[0] || document.getElementById("videoFile")?.files?.[0];
+    if (picked) {
+      pendingCapturedMediaFile = picked;
+    }
+    const file = picked || pendingCapturedMediaFile;
     const box = document.getElementById("videoCheckBox");
     const summaryEl = document.getElementById("videoCheckSummary");
     const hintEl = document.getElementById("videoCheckHint");
@@ -4017,6 +4049,16 @@
       hintEl.textContent = `${resInfo}. Видео готово к быстрой публикации (при желании можно включить перекодирование для сжатия).`;
     }
 
+    const prevVid = document.getElementById("uploadPreviewVideo");
+    if (prevVid && file && (!file.type || !file.type.startsWith("image/"))) {
+      if (prevVid.dataset.blobUrl) {
+        try { URL.revokeObjectURL(prevVid.dataset.blobUrl); } catch (_e) {}
+      }
+      const bUrl = URL.createObjectURL(file);
+      prevVid.dataset.blobUrl = bUrl;
+      prevVid.src = bUrl;
+      prevVid.style.display = "block";
+    }
     btn.disabled = false;
   }
 
@@ -4216,7 +4258,7 @@
     }
 
     const fileInput = document.getElementById("videoFile");
-    const file = fileInput.files?.[0];
+    const file = fileInput?.files?.[0] || pendingCapturedMediaFile;
     if (!file) { setUploadErrorBanner("Выберите видеофайл перед публикацией."); return; }
     if (!currentUser) {
       closeModal("uploadModal");
@@ -4280,9 +4322,9 @@
       const { data: urlData } = sb.storage.from("videos").getPublicUrl(fileName);
       await insertVideoRecordToDb(urlData.publicUrl, captionText);
       addNotification("🎬", `Ваше видео опубликовано от имени ${userProfile.handle}`);
-      fileInput.value = "";
+      if (fileInput) fileInput.value = "";
       document.getElementById("captionInput").value = "";
-      resetUploadModalState();
+      resetUploadModalState(true);
       closeModal("uploadModal");
       await loadVideosFromCloud();
     } catch (e) {
