@@ -678,6 +678,306 @@
   .comment-item { background: #262626; padding: 10px; border-radius: 8px; font-size: 14px; }
   .comment-form { display: flex; gap: 8px; }
   .empty-state { text-align: center; color: #888; margin-top: 42%; padding: 20px; line-height: 1.5; }
+
+  /* ПРЯМЫЕ ЭФИРЫ (LIVE) */
+  .live-badge-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #fe2c55;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 5px;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    box-shadow: 0 2px 8px rgba(254, 44, 85, 0.45);
+  }
+  .live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #fff;
+    animation: livePulse 1.1s infinite ease-in-out;
+  }
+  @keyframes livePulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.35; transform: scale(0.75); }
+  }
+  .live-screen {
+    background: #0b0b0e;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .live-screen::-webkit-scrollbar { display: none; }
+  .live-top-bar {
+    position: sticky;
+    top: 0;
+    z-index: 15;
+    background: rgba(11, 11, 14, 0.92);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid #22222a;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .live-top-title {
+    font-size: 17px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .live-start-btn {
+    background: linear-gradient(135deg, #fe2c55 0%, #e01e48 100%);
+    color: #fff;
+    border: none;
+    border-radius: 999px;
+    padding: 7px 13px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .live-grid {
+    padding: 12px;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    padding-bottom: 24px;
+  }
+  .live-card {
+    position: relative;
+    aspect-ratio: 3 / 4.2;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #17171d;
+    border: 1px solid #282832;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .live-card-bg {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+    filter: brightness(0.76);
+  }
+  .live-card-grad {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.08) 45%, rgba(0,0,0,0.88) 100%);
+  }
+  .live-card-top {
+    position: relative;
+    z-index: 2;
+    padding: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .live-viewers-chip {
+    background: rgba(0, 0, 0, 0.62);
+    backdrop-filter: blur(4px);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 7px;
+    border-radius: 6px;
+  }
+  .live-card-bottom {
+    position: relative;
+    z-index: 2;
+    padding: 9px;
+  }
+  .live-card-author {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #fff;
+    margin-bottom: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .live-card-title {
+    font-size: 11.5px;
+    color: rgba(255,255,255,0.86);
+    line-height: 1.28;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* Комната просмотра / вещания эфира */
+  .live-room-overlay {
+    position: absolute;
+    inset: 0;
+    background: #000;
+    z-index: 62;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .live-room-overlay.open { display: flex; }
+  .live-room-stage {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    background: #09090d;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .live-room-media {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .live-room-header {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .live-host-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(15, 15, 20, 0.72);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 999px;
+    padding: 4px 10px 4px 5px;
+    max-width: 72%;
+  }
+  .live-host-av {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #262632;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 800;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .live-host-av img { width: 100%; height: 100%; object-fit: cover; }
+  .live-room-close {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: rgba(15, 15, 20, 0.72);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: #fff;
+    font-size: 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .live-chat-overlay {
+    position: absolute;
+    left: 12px;
+    right: 76px;
+    bottom: 14px;
+    max-height: 190px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    z-index: 10;
+    scrollbar-width: none;
+  }
+  .live-chat-overlay::-webkit-scrollbar { display: none; }
+  .live-chat-msg {
+    align-self: flex-start;
+    max-width: 100%;
+    background: rgba(12, 12, 16, 0.62);
+    backdrop-filter: blur(4px);
+    border-radius: 12px;
+    padding: 5px 10px;
+    font-size: 12.5px;
+    line-height: 1.3;
+  }
+  .live-chat-msg b { color: #25f4ee; margin-right: 5px; }
+  .live-chat-msg.gift b { color: #face15; }
+  .live-room-gifts {
+    position: absolute;
+    right: 10px;
+    bottom: 18px;
+    z-index: 12;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-items: center;
+  }
+  .live-gift-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(24, 24, 30, 0.78);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255,255,255,0.22);
+    color: #fff;
+    font-size: 19px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .live-room-footer {
+    flex-shrink: 0;
+    background: #0d0d11;
+    border-top: 1px solid #22222c;
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    z-index: 12;
+  }
+  .live-room-footer input {
+    flex: 1;
+    height: 36px;
+    background: #1c1c24;
+    border: 1px solid #323240;
+    border-radius: 999px;
+    color: #fff;
+    padding: 0 14px;
+    font-size: 13.5px;
+    outline: none;
+  }
+  .live-room-footer button {
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: none;
+    background: #fe2c55;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
 </style>
 </head>
 <body>
@@ -738,6 +1038,19 @@
     <div class="ptr-indicator" id="friendsPtrIndicator">↓ Тяните вниз для обновления</div>
     <div class="feed" id="friendsFeed"></div>
   </div>
+
+  <!-- 2.5 ПРЯМЫЕ ЭФИРЫ -->
+  <div class="screen live-screen" id="liveScreen">
+    <div class="live-top-bar">
+      <div class="live-top-title">
+        <span class="live-badge-pill"><span class="live-dot"></span>LIVE</span>
+        <span>Эфиры</span>
+      </div>
+      <button class="live-start-btn" onclick="openGoLiveModal()">🎥 Выйти в эфир</button>
+    </div>
+    <div class="live-grid" id="liveRoomsGrid"></div>
+  </div>
+
 
   <!-- 3. ВХОДЯЩИЕ -->
   <div class="screen inbox-screen" id="inboxScreen">
@@ -834,10 +1147,54 @@
     </div>
   </div>
 
+  <!-- КОМНАТА ЭФИРА (ПРОСМОТР И СВОЙ СТРИМ) -->
+  <div class="live-room-overlay" id="liveRoomOverlay">
+    <div class="live-room-stage" id="liveRoomStage">
+      <video class="live-room-media" id="liveRoomVideo" playsinline autoplay loop muted></video>
+      <div class="live-room-header">
+        <div class="live-host-pill">
+          <div class="live-host-av" id="liveRoomHostAvatar">♪</div>
+          <div style="min-width:0;">
+            <div style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="liveRoomHostName">@host</div>
+            <div style="font-size:11px;color:#ddd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="liveRoomTitle">Прямой эфир</div>
+          </div>
+          <span class="live-badge-pill" style="margin-left:4px;"><span class="live-dot"></span><span id="liveRoomViewers">0</span></span>
+        </div>
+        <button class="live-room-close" onclick="closeLiveRoom()" title="Закрыть эфир">&times;</button>
+      </div>
+      <div class="live-chat-overlay" id="liveChatMessages"></div>
+      <div class="live-room-gifts">
+        <button class="live-gift-btn" onclick="sendLiveGift('❤️', 'Сердце')" title="Отправить сердце">❤️</button>
+        <button class="live-gift-btn" onclick="sendLiveGift('🔥', 'Огонь')" title="Отправить огонь">🔥</button>
+        <button class="live-gift-btn" onclick="sendLiveGift('🌹', 'Розу')" title="Отправить розу">🌹</button>
+      </div>
+    </div>
+    <div class="live-room-footer">
+      <input type="text" id="liveChatInput" placeholder="Написать в чат эфира..." onkeydown="if(event.key==='Enter') sendLiveChatMessage()">
+      <button type="button" onclick="sendLiveChatMessage()">➤</button>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО ЗАПУСКА СВОЕГО ЭФИРА -->
+  <div class="modal" id="goLiveModal">
+    <div class="modal-content">
+      <div class="modal-header"><span>Запустить прямой эфир</span><button class="close-btn" onclick="closeModal('goLiveModal')">&times;</button></div>
+      <div class="field-label">Название эфира</div>
+      <input type="text" id="liveStreamTitleInput" placeholder="Например: Болтаем, смотрим ролики и отвечаем на вопросы">
+      <div class="field-label">Источник трансляции</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="primary-btn" style="flex:1;" type="button" onclick="startUserLiveStream('camera')">📷 Камера / экран</button>
+        <button class="secondary-btn" style="flex:1;" type="button" onclick="startUserLiveStream('demo')">🎞️ Эфир из стока</button>
+      </div>
+      <div id="goLiveStatus" style="font-size:12px;color:#a0a0ab;line-height:1.35;">Если камера недоступна или вы в браузере без HTTPS, можно запустить эфир из готового видеопотока.</div>
+    </div>
+  </div>
+
   <!-- Нижняя панель TikTok из 5 кнопок -->
   <div class="bottom-nav">
     <button class="nav-item active" id="navHome" onclick="switchScreen('home')"><span class="nav-icon">🏠</span><span>Главная</span></button>
     <button class="nav-item" id="navFriends" onclick="switchScreen('friends')"><span class="nav-icon">👥</span><span>Друзья</span></button>
+    <button class="nav-item" id="navLive" onclick="switchScreen('live')"><span class="nav-icon">📡</span><span>Эфиры</span></button>
     <button class="upload-btn" onclick="handleUploadClick()"><span>+</span></button>
     <button class="nav-item" id="navInbox" onclick="switchScreen('inbox')"><span class="nav-icon">💬</span><span>Входящие</span><span class="nav-badge" id="inboxBadge">1</span></button>
     <button class="nav-item" id="navProfile" onclick="switchScreen('profile')"><span class="nav-icon">👤</span><span>Профиль</span></button>
@@ -911,7 +1268,11 @@
         <span style="font-size:17px; flex-shrink:0;">❌</span>
         <span id="uploadErrorBannerText">Ошибка загрузки файла</span>
       </div>
-      <button class="secondary-btn" id="fillStockVideosBtn" type="button" onclick="injectStockVideosIntoFeed()">🎞️ Подставить стоковые видео (Pexels / Pixabay)</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="secondary-btn" id="fillStockVideosBtn" type="button" style="flex:1;" onclick="injectStockVideosIntoFeed()">🎞️ В ленту (локально)</button>
+        <button class="secondary-btn" id="openStockCloudListBtn" type="button" style="flex:1;border-color:#25f4ee;color:#5efaf5;" onclick="renderStockPickerList()">☁️ Опубликовать в облако</button>
+      </div>
+      <div id="stockCatalogPicker" style="display:none;flex-direction:column;gap:7px;max-height:185px;overflow-y:auto;"></div>
       <button class="primary-btn" id="publishBtn" onclick="uploadVideo()">Опубликовать в облако</button>
     </div>
   </div>
@@ -1015,6 +1376,66 @@
       is_stock: true
     }
   ];
+
+
+  async function publishStockVideoToCloud(stockId, btnEl) {
+    const item = STOCK_VERTICAL_VIDEOS.find(x => String(x.id) === String(stockId));
+    if (!item) return;
+    if (!sb) {
+      setUploadErrorBanner("Нет подключения к облаку Supabase.");
+      return;
+    }
+    if (!currentUser) {
+      closeModal("uploadModal");
+      openAuthModal("login");
+      return;
+    }
+
+    const customCaption = (document.getElementById("captionInput")?.value || "").trim();
+    const captionToPublish = customCaption || item.caption;
+    const origText = btnEl ? btnEl.textContent : "";
+
+    setUploadErrorBanner("");
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.textContent = "Публикация...";
+    }
+
+    try {
+      await insertVideoRecordToDb(item.video_url, captionToPublish);
+      addNotification("☁️", `Стоковое видео опубликовано в облако от ${userProfile.handle}`);
+      closeModal("uploadModal");
+      await loadVideosFromCloud();
+      switchScreen("home");
+    } catch (e) {
+      setUploadErrorBanner("Ошибка публикации стока в облако: " + (e?.message || e));
+    } finally {
+      if (btnEl) {
+        btnEl.disabled = false;
+        btnEl.textContent = origText || "☁️ В облако";
+      }
+    }
+  }
+
+  function renderStockPickerList() {
+    const wrap = document.getElementById("stockCatalogPicker");
+    if (!wrap) return;
+    const isVisible = wrap.style.display === "flex";
+    if (isVisible) {
+      wrap.style.display = "none";
+      return;
+    }
+    wrap.style.display = "flex";
+    wrap.innerHTML = STOCK_VERTICAL_VIDEOS.map((sv, idx) => `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#24242a;border:1px solid #383842;border-radius:10px;padding:8px 10px;">
+        <div style="min-width:0;flex:1;">
+          <div style="font-size:12.5px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${idx + 1}. ${escapeHtml(sv.caption)}</div>
+          <div style="font-size:11px;color:#9a9aa6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(sv.author)} · ${escapeHtml(sv.video_url)}</div>
+        </div>
+        <button type="button" onclick="publishStockVideoToCloud('${escapeHtml(sv.id)}', this)" style="background:linear-gradient(135deg,#25f4ee 0%,#00b8d4 100%);color:#050709;border:none;border-radius:8px;padding:7px 11px;font-size:12px;font-weight:800;cursor:pointer;flex-shrink:0;">☁️ В облако</button>
+      </div>
+    `).join("");
+  }
 
   function injectStockVideosIntoFeed() {
     let changed = false;
@@ -1132,6 +1553,242 @@
       badge.style.display = "block";
       badge.textContent = notifications.length;
     }
+  }
+
+
+  const DEMO_LIVE_STREAMS = [
+    {
+      id: "live-room-1",
+      author: "@night_dj_live",
+      title: "Вечерний микс и общение со зрителями #live",
+      viewers: 342,
+      video_url: "https://videos.pexels.com/video-files/4434246/4434246-hd_1080_1920_24fps.mp4",
+      messages: [
+        { user: "@max_k", text: "Привет из эфира! Отличный вайб 🔥" },
+        { user: "@anna_v", text: "Звук супер, передайте привет!" }
+      ]
+    },
+    {
+      id: "live-room-2",
+      author: "@nature_cam",
+      title: "Живая природа и спокойный эфир без суеты",
+      viewers: 128,
+      video_url: "https://videos.pexels.com/video-files/8538237/8538237-hd_1080_1868_30fps.mp4",
+      messages: [
+        { user: "@oleg_99", text: "Очень залипательно смотреть" }
+      ]
+    },
+    {
+      id: "live-room-3",
+      author: "@travel_reels",
+      title: "Прогулка и ответы на вопросы в чате",
+      viewers: 215,
+      video_url: "https://videos.pexels.com/video-files/3015488/3015488-hd_1080_1920_24fps.mp4",
+      messages: [
+        { user: "@katya_m", text: "Как там погода сейчас?" }
+      ]
+    }
+  ];
+
+  let activeLiveRoom = null;
+  let activeCameraStream = null;
+  let liveViewerTimer = null;
+
+  function renderLiveRoomsGrid() {
+    const grid = document.getElementById("liveRoomsGrid");
+    if (!grid) return;
+    const rooms = [...DEMO_LIVE_STREAMS];
+    if (!rooms.length) {
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">Сейчас нет активных эфиров. Нажмите «Выйти в эфир», чтобы начать первым.</div>`;
+      return;
+    }
+    grid.innerHTML = rooms.map(r => `
+      <div class="live-card" onclick="openLiveRoom('${escapeHtml(r.id)}')">
+        <div class="live-card-bg" style="background:radial-gradient(circle at 30% 20%, rgba(254,44,85,0.45), rgba(37,244,238,0.18) 55%, #121218 100%);"></div>
+        <div class="live-card-grad"></div>
+        <div class="live-card-top">
+          <span class="live-badge-pill"><span class="live-dot"></span>LIVE</span>
+          <span class="live-viewers-chip">👁 ${r.viewers}</span>
+        </div>
+        <div class="live-card-bottom">
+          <div class="live-card-author">${escapeHtml(r.author)}</div>
+          <div class="live-card-title">${escapeHtml(r.title)}</div>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function openGoLiveModal() {
+    const st = document.getElementById("goLiveStatus");
+    if (st) st.textContent = "Если камера недоступна или вы в браузере без HTTPS, можно запустить эфир из готового видеопотока.";
+    openModal("goLiveModal");
+  }
+
+  async function startUserLiveStream(mode) {
+    const titleInp = document.getElementById("liveStreamTitleInput");
+    const st = document.getElementById("goLiveStatus");
+    const customTitle = (titleInp?.value || "").trim() || "Мой прямой эфир";
+    const hostHandle = currentUser ? userProfile.handle : "@guest_live";
+
+    stopCameraStream();
+
+    if (mode === "camera") {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        if (st) st.textContent = "Браузер не поддерживает getUserMedia. Запустите «Эфир из стока».";
+        return;
+      }
+      try {
+        if (st) st.textContent = "Запрашиваем доступ к камере...";
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: true });
+        activeCameraStream = stream;
+        const myRoom = {
+          id: "my-live-" + Date.now(),
+          author: hostHandle,
+          title: customTitle,
+          viewers: 1,
+          video_url: "",
+          cameraStream: stream,
+          isHost: true,
+          messages: [{ user: "Система", text: "Вы в эфире! Зрители могут писать в чат." }]
+        };
+        DEMO_LIVE_STREAMS.unshift(myRoom);
+        renderLiveRoomsGrid();
+        closeModal("goLiveModal");
+        openLiveRoom(myRoom.id);
+        return;
+      } catch (err) {
+        if (st) st.textContent = "Камера недоступна (" + (err?.message || "отказ доступа") + "). Можно нажать «Эфир из стока».";
+        return;
+      }
+    }
+
+    const fallbackUrl = STOCK_VERTICAL_VIDEOS[0]?.video_url || "";
+    const myStockRoom = {
+      id: "my-live-" + Date.now(),
+      author: hostHandle,
+      title: customTitle,
+      viewers: 12,
+      video_url: fallbackUrl,
+      isHost: true,
+      messages: [{ user: "Система", text: "Эфир запущен! Добро пожаловать в чат." }]
+    };
+    DEMO_LIVE_STREAMS.unshift(myStockRoom);
+    renderLiveRoomsGrid();
+    closeModal("goLiveModal");
+    openLiveRoom(myStockRoom.id);
+  }
+
+  function stopCameraStream() {
+    if (activeCameraStream) {
+      try {
+        activeCameraStream.getTracks().forEach(t => t.stop());
+      } catch (_e) {}
+      activeCameraStream = null;
+    }
+  }
+
+  function openLiveRoom(roomId) {
+    const room = DEMO_LIVE_STREAMS.find(r => String(r.id) === String(roomId));
+    if (!room) return;
+    activeLiveRoom = room;
+    pauseAllVideosEverywhere();
+
+    const overlay = document.getElementById("liveRoomOverlay");
+    const vid = document.getElementById("liveRoomVideo");
+    document.getElementById("liveRoomHostName").textContent = room.author;
+    document.getElementById("liveRoomTitle").textContent = room.title;
+    document.getElementById("liveRoomViewers").textContent = String(room.viewers || 1);
+
+    const avEl = document.getElementById("liveRoomHostAvatar");
+    if (avEl) avEl.innerHTML = renderAvatarInnerHtml(room.author);
+
+    if (vid) {
+      if (room.cameraStream) {
+        vid.removeAttribute("src");
+        vid.srcObject = room.cameraStream;
+        vid.muted = true;
+        vid.play().catch(() => {});
+      } else {
+        vid.srcObject = null;
+        vid.src = room.video_url || "";
+        vid.muted = isGlobalMuted;
+        vid.load();
+        vid.play().catch(() => {
+          vid.muted = true;
+          vid.play().catch(() => {});
+        });
+      }
+    }
+
+    renderLiveChatMessages();
+    overlay.classList.add("open");
+    updateSoundButtonVisibility();
+
+    if (liveViewerTimer) clearInterval(liveViewerTimer);
+    liveViewerTimer = setInterval(() => {
+      if (!activeLiveRoom) return;
+      const delta = Math.floor(Math.random() * 5) - 1;
+      activeLiveRoom.viewers = Math.max(1, (activeLiveRoom.viewers || 1) + delta);
+      const vEl = document.getElementById("liveRoomViewers");
+      if (vEl) vEl.textContent = String(activeLiveRoom.viewers);
+    }, 3500);
+  }
+
+  function closeLiveRoom() {
+    const overlay = document.getElementById("liveRoomOverlay");
+    const vid = document.getElementById("liveRoomVideo");
+    if (overlay) overlay.classList.remove("open");
+    if (vid) {
+      try { vid.pause(); } catch (_e) {}
+      vid.srcObject = null;
+      vid.removeAttribute("src");
+    }
+    if (activeLiveRoom?.isHost) {
+      stopCameraStream();
+      const idx = DEMO_LIVE_STREAMS.findIndex(x => x.id === activeLiveRoom.id);
+      if (idx >= 0) DEMO_LIVE_STREAMS.splice(idx, 1);
+      renderLiveRoomsGrid();
+    }
+    activeLiveRoom = null;
+    if (liveViewerTimer) {
+      clearInterval(liveViewerTimer);
+      liveViewerTimer = null;
+    }
+    updateSoundButtonVisibility();
+    if (activeScreen === "home") playVisibleVideoIn("feed");
+    if (activeScreen === "friends") playVisibleVideoIn("friendsFeed");
+  }
+
+  function renderLiveChatMessages() {
+    const box = document.getElementById("liveChatMessages");
+    if (!box || !activeLiveRoom) return;
+    const msgs = activeLiveRoom.messages || [];
+    box.innerHTML = msgs.map(m => `
+      <div class="live-chat-msg ${m.isGift ? 'gift' : ''}">
+        <b>${escapeHtml(m.user)}</b><span>${escapeHtml(m.text)}</span>
+      </div>
+    `).join("");
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function sendLiveChatMessage() {
+    if (!activeLiveRoom) return;
+    const inp = document.getElementById("liveChatInput");
+    const text = (inp?.value || "").trim();
+    if (!text) return;
+    const sender = currentUser ? userProfile.handle : "@вы";
+    activeLiveRoom.messages = activeLiveRoom.messages || [];
+    activeLiveRoom.messages.push({ user: sender, text });
+    inp.value = "";
+    renderLiveChatMessages();
+  }
+
+  function sendLiveGift(emoji, label) {
+    if (!activeLiveRoom) return;
+    const sender = currentUser ? userProfile.handle : "@вы";
+    activeLiveRoom.messages = activeLiveRoom.messages || [];
+    activeLiveRoom.messages.push({ user: sender, text: `отправил(а) подарок ${emoji} (${label})`, isGift: true });
+    renderLiveChatMessages();
   }
 
   async function initAuth() {
@@ -1295,8 +1952,9 @@
     const appContainer = document.querySelector(".app-container");
     const isSearchOpen = document.getElementById("homeSearchOverlay")?.classList.contains("open");
     const isPlayerOpen = document.getElementById("profilePlayerOverlay")?.classList.contains("open");
+    const isLiveOpen = document.getElementById("liveRoomOverlay")?.classList.contains("open");
 
-    if (isSearchOpen) {
+    if (isSearchOpen || isLiveOpen) {
       btn.style.display = "none";
       return;
     }
@@ -1329,8 +1987,8 @@
       playerOverlay.classList.remove("open");
       playerOverlay.style.transform = "translateX(0)";
     }
-    ["homeScreen", "friendsScreen", "inboxScreen", "profileScreen"].forEach(id => document.getElementById(id).classList.remove("active"));
-    ["navHome", "navFriends", "navInbox", "navProfile"].forEach(id => document.getElementById(id).classList.remove("active"));
+    ["homeScreen", "friendsScreen", "liveScreen", "inboxScreen", "profileScreen"].forEach(id => document.getElementById(id).classList.remove("active"));
+    ["navHome", "navFriends", "navLive", "navInbox", "navProfile"].forEach(id => document.getElementById(id).classList.remove("active"));
     pauseAllVideosEverywhere();
 
     if (name === "home") {
@@ -1342,6 +2000,11 @@
       document.getElementById("friendsScreen").classList.add("active");
       document.getElementById("navFriends").classList.add("active");
       renderFriendsFeed();
+    }
+    if (name === "live") {
+      document.getElementById("liveScreen").classList.add("active");
+      document.getElementById("navLive").classList.add("active");
+      renderLiveRoomsGrid();
     }
     if (name === "inbox") {
       document.getElementById("inboxScreen").classList.add("active");
