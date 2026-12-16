@@ -123,10 +123,13 @@
     height: 96px;
     transform: translate(-50%, -50%) scale(0.92);
     border-radius: 50%;
-    background: rgba(10, 10, 15, 0.82);
+    background: radial-gradient(circle at 50% 50%, rgba(16, 16, 24, 0.88) 62%, rgba(10, 10, 16, 0.72) 100%);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    box-shadow: 0 0 26px rgba(37, 244, 238, 0.65), 0 0 32px rgba(254, 44, 85, 0.65), inset 0 0 16px rgba(37, 244, 238, 0.25);
+    box-shadow:
+      0 0 22px rgba(37, 244, 238, 0.55),
+      0 0 34px rgba(254, 44, 85, 0.45),
+      inset 0 0 18px rgba(37, 244, 238, 0.22);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -138,37 +141,69 @@
   .play-icon::before {
     content: "";
     position: absolute;
-    inset: -5px;
+    inset: -4px;
     border-radius: 50%;
-    padding: 3px;
-    background: linear-gradient(135deg, #25f4ee 0%, #fe2c55 100%);
+    padding: 3.5px;
+    background: conic-gradient(from 140deg, #25f4ee 0%, #6be6ff 24%, rgba(255,255,255,0.28) 48%, #fe2c55 72%, #ff5c7c 88%, #25f4ee 100%);
     -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
     -webkit-mask-composite: xor;
     mask-composite: exclude;
     pointer-events: none;
-    filter: drop-shadow(0 0 10px rgba(37, 244, 238, 0.85)) drop-shadow(0 0 12px rgba(254, 44, 85, 0.85));
+    filter: drop-shadow(0 0 9px rgba(37, 244, 238, 0.8)) drop-shadow(0 0 12px rgba(254, 44, 85, 0.75));
   }
   .play-icon .tt-play-glyph {
     position: relative;
     z-index: 2;
     margin-left: 5px;
-    font-size: 35px;
+    font-size: 36px;
     line-height: 1;
-    background: linear-gradient(125deg, #25f4ee 0%, #ffffff 50%, #fe2c55 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 0 10px rgba(37, 244, 238, 0.75)) drop-shadow(0 0 12px rgba(254, 44, 85, 0.75));
+    color: #ffffff;
+    text-shadow: 0 0 12px rgba(37, 244, 238, 0.75), 0 0 18px rgba(254, 44, 85, 0.65);
+  }
+  .play-icon .tt-pause-bars {
+    position: relative;
+    z-index: 2;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 30px;
+  }
+  .play-icon .tt-pause-bars span {
+    display: block;
+    width: 7px;
+    height: 28px;
+    border-radius: 999px;
+    background: #ffffff;
+    box-shadow: 0 0 10px rgba(37, 244, 238, 0.85), 0 0 16px rgba(254, 44, 85, 0.75);
   }
   .video-card.scrolling .play-icon,
-  .video-card:not(.user-paused) .play-icon {
+  .video-card:not(.user-paused):not(.show-pause-flash) .play-icon {
     opacity: 0 !important;
     transform: translate(-50%, -50%) scale(0.92);
     animation: none;
+  }
+  .video-card.show-pause-flash:not(.user-paused):not(.scrolling) .play-icon {
+    opacity: 1 !important;
+    transform: translate(-50%, -50%) scale(1);
+    animation: neonCenterPulse 1.6s ease-in-out infinite;
+  }
+  .video-card.show-pause-flash:not(.user-paused):not(.scrolling) .play-icon .tt-play-glyph {
+    display: none;
+  }
+  .video-card.show-pause-flash:not(.user-paused):not(.scrolling) .play-icon .tt-pause-bars {
+    display: flex;
   }
   .video-card.user-paused:not(.scrolling) .play-icon {
     opacity: 1 !important;
     transform: translate(-50%, -50%) scale(1);
     animation: neonCenterPulse 1.8s ease-in-out infinite;
+  }
+  .video-card.user-paused:not(.scrolling) .play-icon .tt-play-glyph {
+    display: inline-block;
+  }
+  .video-card.user-paused:not(.scrolling) .play-icon .tt-pause-bars {
+    display: none;
   }
   @keyframes neonCenterPulse {
     0%, 100% {
@@ -4032,19 +4067,21 @@
       }
       if (v.paused) {
         v.dataset.userPaused = "0";
-        card.classList.remove("paused", "user-paused");
+        card.classList.remove("paused", "user-paused", "show-pause-flash");
+        if (card._pauseFlashTimer) clearTimeout(card._pauseFlashTimer);
         if (!v.getAttribute("src") && v.dataset.src) {
           v.src = v.dataset.src;
           v.load();
         }
         v.muted = isGlobalMuted;
-        v.play().then(() => card.classList.remove("paused", "user-paused")).catch(() => {
+        v.play().then(() => card.classList.remove("paused", "user-paused", "show-pause-flash")).catch(() => {
           v.muted = true;
-          v.play().then(() => card.classList.remove("paused", "user-paused")).catch(() => {});
+          v.play().then(() => card.classList.remove("paused", "user-paused", "show-pause-flash")).catch(() => {});
         });
       } else {
         v.dataset.userPaused = "1";
         card.classList.add("paused", "user-paused");
+        card.classList.remove("show-pause-flash");
         v.pause();
       }
     };
@@ -4052,7 +4089,7 @@
     const playIcon = document.createElement("div");
     playIcon.className = "play-icon";
     playIcon.setAttribute("aria-hidden", "true");
-    playIcon.innerHTML = `<span class="tt-play-glyph">▶</span>`;
+    playIcon.innerHTML = `<span class="tt-play-glyph">▶</span><span class="tt-pause-bars"><span></span><span></span></span>`;
 
     const isFollowing = followingAuthors.includes(author);
     const isLiked = likedIds.includes(video.id);
