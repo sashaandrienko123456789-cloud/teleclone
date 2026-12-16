@@ -980,6 +980,256 @@
     cursor: pointer;
   }
 
+
+  /* Экран создания / среднего плюсика в стиле экрана съёмки TikTok */
+  .plus-studio-screen {
+    position: absolute;
+    inset: 0;
+    background: #050507;
+    z-index: 63;
+    display: none;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    color: #fff;
+    user-select: none;
+  }
+  .plus-studio-screen.open { display: flex; }
+  .plus-studio-bg {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 38%, rgba(254, 44, 85, 0.14), rgba(37, 244, 238, 0.08) 45%, #040406 85%);
+    pointer-events: none;
+  }
+  .plus-studio-top {
+    position: relative;
+    z-index: 5;
+    padding: 14px 16px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .plus-close-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.08);
+    border: none;
+    color: #fff;
+    font-size: 22px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .plus-sound-pill {
+    background: rgba(34, 34, 38, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #fff;
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    max-width: 220px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .plus-top-spacer { width: 36px; height: 36px; }
+
+  .plus-right-rail {
+    position: absolute;
+    right: 12px;
+    top: 72px;
+    z-index: 6;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+  .plus-rail-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: rgba(20, 20, 24, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 17px;
+    position: relative;
+  }
+  .plus-rail-btn.active {
+    background: rgba(254, 44, 85, 0.25);
+    border-color: #fe2c55;
+    color: #25f4ee;
+  }
+  .plus-rail-badge {
+    position: absolute;
+    right: -2px;
+    bottom: -2px;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: #fe2c55;
+    color: #fff;
+    font-size: 9px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .plus-center-hint {
+    position: relative;
+    z-index: 3;
+    margin: auto 28px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: rgba(20, 20, 26, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    text-align: center;
+    font-size: 12.5px;
+    color: #c7c7d1;
+    line-height: 1.4;
+  }
+
+  .plus-bottom-stack {
+    position: relative;
+    z-index: 6;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    background: linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.85) 35%, #000 100%);
+  }
+  .plus-length-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: 0 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .plus-length-row::-webkit-scrollbar { display: none; }
+  .plus-length-item {
+    background: none;
+    border: none;
+    color: rgba(255, 255, 255, 0.68);
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .plus-length-item.active {
+    background: #fff;
+    color: #000;
+  }
+
+  .plus-capture-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 0 12px;
+  }
+  .plus-preset-circle {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: #1d1d24;
+    border: 1.5px solid rgba(255, 255, 255, 0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 19px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .plus-shutter-ring {
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+    border: 4px solid #fff;
+    padding: 4px;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .plus-shutter-core {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: #fe2c55;
+    display: block;
+  }
+
+  .plus-footer-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 16px 6px;
+  }
+  .plus-gallery-thumb {
+    width: 36px;
+    height: 44px;
+    border-radius: 6px;
+    border: 1.5px solid rgba(255, 255, 255, 0.65);
+    background: #1a1a22;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    overflow: hidden;
+  }
+  .plus-mode-tabs {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+  .plus-mode-tab {
+    background: none;
+    border: none;
+    color: rgba(255, 255, 255, 0.62);
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    padding: 4px 0;
+    position: relative;
+  }
+  .plus-mode-tab.active {
+    color: #fff;
+  }
+  .plus-mode-tab.active::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: -2px;
+    transform: translateX(-50%);
+    width: 24px;
+    height: 2px;
+    background: #fff;
+    border-radius: 2px;
+  }
+
 </style>
 </head>
 <body>
@@ -1203,6 +1453,60 @@
     </div>
     <button class="nav-item" id="navInbox" onclick="switchScreen('inbox')"><span class="nav-icon">💬</span><span>Входящие</span><span class="nav-badge" id="inboxBadge">1</span></button>
     <button class="nav-item" id="navProfile" onclick="switchScreen('profile')"><span class="nav-icon">👤</span><span>Профиль</span></button>
+  </div>
+
+  
+  <!-- ЭКРАН СРЕДНЕГО ПЛЮСИКА (РАСПОРЯДОК КНОПОК КАК НА СКРИНШОТЕ, БЕЗ РЕЖИМА ФОТО) -->
+  <div class="plus-studio-screen" id="plusStudioScreen">
+    <div class="plus-studio-bg"></div>
+    <div class="plus-studio-top">
+      <button class="plus-close-btn" type="button" onclick="closePlusStudio()" aria-label="Закрыть">&times;</button>
+      <button class="plus-sound-pill" type="button" id="plusSoundPillBtn" onclick="openUploadPublishModal('url')">♪ Добавить звук</button>
+      <div class="plus-top-spacer"></div>
+    </div>
+
+    <div class="plus-right-rail">
+      <button class="plus-rail-btn" type="button" title="Перевернуть" onclick="togglePlusRailState(this, 'Поворот кадра переключён')">↻</button>
+      <button class="plus-rail-btn" type="button" title="Скорость" onclick="togglePlusRailState(this, 'Скорость воспроизведения: 1x')">✦</button>
+      <button class="plus-rail-btn" type="button" title="Таймер" onclick="togglePlusRailState(this, 'Таймер готов')">⏱</button>
+      <button class="plus-rail-btn" type="button" title="Сетка" onclick="togglePlusRailState(this, 'Сетка кадра переключена')">⊞</button>
+      <button class="plus-rail-btn" type="button" title="Эффекты" onclick="openUploadPublishModal('file')">✨<span class="plus-rail-badge">✓</span></button>
+      <button class="plus-rail-btn" type="button" title="Текст / ссылка" onclick="openUploadPublishModal('url')">📝</button>
+      <button class="plus-rail-btn" type="button" title="Ещё" onclick="togglePlusRailState(this, 'Дополнительные опции')">⌄</button>
+    </div>
+
+    <div class="plus-center-hint" id="plusStudioStatusText">
+      Выберите видеофайл, ссылку или стоковый ролик для публикации
+    </div>
+
+    <div class="plus-bottom-stack">
+      <div class="plus-length-row" id="plusLengthRow">
+        <button class="plus-length-item" type="button" onclick="selectPlusDuration(this, '10 м')">10 м</button>
+        <button class="plus-length-item active" type="button" onclick="selectPlusDuration(this, '60 с')">60 с</button>
+        <button class="plus-length-item" type="button" onclick="selectPlusDuration(this, '15 с')">15 с</button>
+        <button class="plus-length-item" type="button" onclick="openUploadPublishModal('url')">ТЕКСТ</button>
+      </div>
+
+      <div class="plus-capture-row">
+        <button class="plus-preset-circle" type="button" title="Сток 1" onclick="openUploadPublishModal('file')">🎬</button>
+        <button class="plus-preset-circle" type="button" title="Сток 2" onclick="openUploadPublishModal('file')">✨</button>
+        <button class="plus-shutter-ring" type="button" title="Выбрать видео / опубликовать" onclick="openUploadPublishModal('file')">
+          <span class="plus-shutter-core"></span>
+        </button>
+        <button class="plus-preset-circle" type="button" title="По ссылке" onclick="openUploadPublishModal('url')">🔗</button>
+        <button class="plus-preset-circle" type="button" title="Из файла" onclick="openUploadPublishModal('file')">📁</button>
+      </div>
+
+      <div class="plus-footer-bar">
+        <button class="plus-gallery-thumb" type="button" title="Загрузить из галереи" onclick="openUploadPublishModal('file')">▶</button>
+        <div class="plus-mode-tabs">
+          <button class="plus-mode-tab active" type="button" onclick="openUploadPublishModal('file')">ВИДЕО</button>
+          <button class="plus-mode-tab" type="button" onclick="openUploadPublishModal('url')">ССЫЛКА</button>
+          <button class="plus-mode-tab" type="button" onclick="closePlusStudio(); switchScreen('live');">LIVE-эфир</button>
+        </div>
+        <div style="width:36px;"></div>
+      </div>
+    </div>
   </div>
 
   <!-- Авторизация -->
@@ -2077,7 +2381,46 @@
     currentUser = null;
     updateAuthUI();
   }
-  function handleUploadClick() { if (!currentUser) return openAuthModal("login"); resetUploadModalState(); document.getElementById("videoFile").value = ""; openModal("uploadModal"); }
+  function handleUploadClick() { openPlusStudio(); }
+
+  function openPlusStudio() {
+    if (!currentUser) return openAuthModal("login");
+    pauseAllVideosEverywhere();
+    const el = document.getElementById("plusStudioScreen");
+    if (el) el.classList.add("open");
+    updateSoundButtonVisibility();
+  }
+
+  function closePlusStudio() {
+    const el = document.getElementById("plusStudioScreen");
+    if (el) el.classList.remove("open");
+    updateSoundButtonVisibility();
+    if (activeScreen === "home") playVisibleVideoIn("feed");
+    if (activeScreen === "friends") playVisibleVideoIn("friendsFeed");
+  }
+
+  function selectPlusDuration(btn, label) {
+    document.querySelectorAll("#plusLengthRow .plus-length-item").forEach(b => b.classList.remove("active"));
+    if (btn) btn.classList.add("active");
+    const st = document.getElementById("plusStudioStatusText");
+    if (st) st.textContent = `Выбрана длительность: ${label}. Нажмите красную кнопку для выбора видео или публикации.`;
+  }
+
+  function togglePlusRailState(btn, msg) {
+    if (btn) btn.classList.toggle("active");
+    const st = document.getElementById("plusStudioStatusText");
+    if (st && msg) st.textContent = msg;
+  }
+
+  function openUploadPublishModal(mode = "file") {
+    closePlusStudio();
+    resetUploadModalState();
+    const fileInp = document.getElementById("videoFile");
+    if (fileInp) fileInp.value = "";
+    openModal("uploadModal");
+    setUploadSourceMode(mode === "url" ? "url" : "file");
+  }
+
 
   function enterAppWithSound() {
     const s = document.getElementById("splashScreen");
@@ -2105,7 +2448,8 @@
     const isPlayerOpen = document.getElementById("profilePlayerOverlay")?.classList.contains("open");
     const isLiveOpen = document.getElementById("liveRoomOverlay")?.classList.contains("open");
 
-    if (isSearchOpen || isLiveOpen) {
+    const isPlusOpen = document.getElementById("plusStudioScreen")?.classList.contains("open");
+    if (isSearchOpen || isLiveOpen || isPlusOpen) {
       btn.style.display = "none";
       return;
     }
