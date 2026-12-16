@@ -40,7 +40,7 @@
   /* Лента */
   .feed { flex: 1; width: 100%; min-height: 0; overflow-y: auto; scroll-snap-type: y mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; background: #000; }
   .feed::-webkit-scrollbar { display: none; }
-  .video-card { position: relative; width: 100%; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; background: #000; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .video-card { position: relative; width: 100%; height: 100%; scroll-snap-align: start; scroll-snap-stop: normal; background: #000; display: flex; align-items: center; justify-content: center; overflow: hidden; }
   .video-progress-bar {
     position: absolute;
     left: 0;
@@ -115,33 +115,33 @@
     position: absolute;
     left: 50%;
     top: 50%;
-    width: 78px;
-    height: 78px;
-    transform: translate(-50%, -50%) scale(0.9);
-    border-radius: 50%;
-    background: rgba(14, 14, 20, 0.62);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    width: 86px;
+    height: 86px;
+    transform: translate(-50%, -50%) scale(0.92);
+    border-radius: 26px;
+    background: rgba(14, 14, 22, 0.8);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
     border: 1.5px solid rgba(255, 255, 255, 0.24);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), -3px 0 12px rgba(37, 244, 238, 0.25), 3px 0 12px rgba(254, 44, 85, 0.28);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65), -4px 0 14px rgba(37, 244, 238, 0.35), 4px 0 14px rgba(254, 44, 85, 0.38);
     display: flex;
     align-items: center;
     justify-content: center;
     pointer-events: none;
     opacity: 0;
-    transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     z-index: 12;
   }
   .play-icon::before {
-    content: "";
-    display: block;
-    width: 0;
-    height: 0;
-    margin-left: 5px;
-    border-style: solid;
-    border-width: 15px 0 15px 26px;
-    border-color: transparent transparent transparent #ffffff;
-    filter: drop-shadow(-2px 0 0 rgba(37, 244, 238, 0.65)) drop-shadow(2px 0 0 rgba(254, 44, 85, 0.65));
+    content: "TC";
+    font-size: 29px;
+    font-weight: 900;
+    letter-spacing: -1.5px;
+    line-height: 1;
+    background: linear-gradient(125deg, #25f4ee 0%, #ffffff 50%, #fe2c55 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.55));
   }
   .video-card.paused .play-icon {
     opacity: 1;
@@ -1921,25 +1921,35 @@
   }
 
   function injectStockVideosIntoFeed() {
-    let changed = false;
+    if (!Array.isArray(allVideosCache)) allVideosCache = [];
+    let addedCount = 0;
     STOCK_VERTICAL_VIDEOS.forEach(sv => {
-      if (!allVideosCache.some(x => String(x.id) === String(sv.id) || x.video_url === sv.video_url)) {
+      if (!allVideosCache.some(x => String(x.id) === String(sv.id) || (sv.video_url && x.video_url === sv.video_url))) {
         allVideosCache.push({ ...sv });
-        changed = true;
+        addedCount += 1;
       }
     });
-    if (changed) {
-      activeFeedQuery = "";
-      activeFeedAuthorFilter = "";
-      if (typeof updateHomeFilterPill === "function") updateHomeFilterPill();
-      if (!allVideosCache.length) {
-          allVideosCache = STOCK_VERTICAL_VIDEOS.map(x => ({ ...x }));
-        }
-        renderFeedList("feed", allVideosCache, "В облаке пока нет видео. Нажмите + чтобы загрузить!");
-      playVisibleVideoIn("feed");
-      if (typeof addNotification === "function") {
-        addNotification("🎞️", "Добавлены бесплатные стоковые ролики (Pexels / Pixabay) в ленту.");
-      }
+    if (!allVideosCache.length) {
+      allVideosCache = STOCK_VERTICAL_VIDEOS.map(x => ({ ...x }));
+      addedCount = allVideosCache.length;
+    }
+    activeFeedQuery = "";
+    activeFeedAuthorFilter = "";
+    if (typeof updateHomeFilterPill === "function") updateHomeFilterPill();
+    if (typeof switchScreen === "function" && activeScreen !== "home") {
+      switchScreen("home");
+    }
+    renderFeedList("feed", allVideosCache, "В облаке пока нет видео. Нажмите + чтобы загрузить!");
+    const feedEl = document.getElementById("feed");
+    if (feedEl) feedEl.scrollTop = 0;
+    requestAnimationFrame(() => playVisibleVideoIn("feed"));
+    if (typeof addNotification === "function") {
+      addNotification(
+        "🎞️",
+        addedCount > 0
+          ? `Добавлено бесплатных стоковых роликов (Pexels / Pixabay): ${addedCount}.`
+          : "Локальная лента обновлена и запущена."
+      );
     }
   }
 
@@ -2027,14 +2037,27 @@
     renderProfileHeader();
     syncFeedAvatars();
   }
+  let unreadNotificationsCount = 0;
   function addNotification(icon, text) {
     notifications.unshift({ icon, text });
     notifications = notifications.slice(0, 30);
     try { localStorage.setItem("tt_notifications", JSON.stringify(notifications)); } catch (_e) {}
+    const inboxScreen = document.getElementById("inboxScreen");
+    const isInboxOpen = Boolean(inboxScreen && inboxScreen.classList.contains("active"));
     const badge = document.getElementById("inboxBadge");
-    if (badge) {
-      badge.style.display = "block";
-      badge.textContent = notifications.length;
+    if (isInboxOpen) {
+      unreadNotificationsCount = 0;
+      if (badge) {
+        badge.style.display = "none";
+        badge.textContent = "0";
+      }
+      if (typeof renderInbox === "function") renderInbox();
+    } else {
+      unreadNotificationsCount = Math.min(30, unreadNotificationsCount + 1);
+      if (badge) {
+        badge.style.display = "block";
+        badge.textContent = String(unreadNotificationsCount);
+      }
     }
   }
 
@@ -2782,6 +2805,7 @@
     const recTimerEl = document.getElementById("plusRecTimer");
 
     if (plusMediaRecorder && plusMediaRecorder.state === "recording") {
+      try { if (typeof plusMediaRecorder.requestData === "function") plusMediaRecorder.requestData(); } catch (_e) {}
       plusMediaRecorder.stop();
       return;
     }
@@ -2938,9 +2962,14 @@
       renderLiveRoomsGrid();
     }
     if (name === "inbox") {
+      unreadNotificationsCount = 0;
       document.getElementById("inboxScreen").classList.add("active");
       document.getElementById("navInbox").classList.add("active");
-      document.getElementById("inboxBadge").style.display = "none";
+      const badge = document.getElementById("inboxBadge");
+      if (badge) {
+        badge.style.display = "none";
+        badge.textContent = "0";
+      }
       renderInbox();
     }
     if (name === "profile") {
@@ -3092,8 +3121,13 @@
     card.dataset.author = author;
     card.dataset.isActive = "0";
 
-    const v = document.createElement("video");
     const rawVideoUrl = String(video.video_url || "").trim();
+    const isImageMedia = Boolean(
+      video.media_type === "image" ||
+      /^data:image\//i.test(rawVideoUrl) ||
+      /\.(jpe?g|png|gif|webp|avif)(\?|#|$)/i.test(rawVideoUrl)
+    );
+    const v = document.createElement("video");
     const explicitPoster = String(video.poster_url || video.poster || "").trim();
     const posterSrc = explicitPoster || buildFallbackPosterDataUri(video, author);
     if (posterSrc) {
@@ -3105,9 +3139,17 @@
     v.playsInline = true;
     v.setAttribute("playsinline", "");
     v.setAttribute("webkit-playsinline", "");
-    v.dataset.src = rawVideoUrl;
+    v.dataset.src = isImageMedia ? "" : rawVideoUrl;
     v.dataset.userPaused = "0";
     v.preload = "none";
+    let photoImgEl = null;
+    if (isImageMedia && rawVideoUrl) {
+      v.style.display = "none";
+      photoImgEl = document.createElement("img");
+      photoImgEl.src = rawVideoUrl;
+      photoImgEl.alt = escapeHtml(video.caption || "Фото");
+      photoImgEl.style.cssText = "width:100%;height:100%;object-fit:cover;display:block;background:#000;";
+    }
 
     const resumeIfActive = () => {
       const banner = card.querySelector(".video-err-banner");
@@ -3347,6 +3389,7 @@
     progBar.addEventListener("pointerup", endScrub);
     progBar.addEventListener("pointercancel", endScrub);
 
+    if (photoImgEl) card.appendChild(photoImgEl);
     card.appendChild(v);
     card.appendChild(playIcon);
     card.appendChild(info);
@@ -3467,7 +3510,7 @@
       const slot = document.createElement("div");
       slot.className = "feed-slot";
       slot.dataset.slotIdx = String(idx);
-      slot.style.cssText = `width:100%;height:100%;min-height:${slotH}px;flex-shrink:0;scroll-snap-align:start;scroll-snap-stop:always;position:relative;background:#000;`;
+      slot.style.cssText = `width:100%;height:100%;min-height:${slotH}px;flex-shrink:0;scroll-snap-align:start;scroll-snap-stop:normal;position:relative;background:#000;`;
       feed.appendChild(slot);
     });
 
@@ -3845,6 +3888,24 @@
     btn.disabled = true;
 
     const ext = (file.name.split(".").pop() || "").toLowerCase();
+    if (file.type && file.type.startsWith("image/")) {
+      selectedVideoAnalysis = {
+        file,
+        ext,
+        isImage: true,
+        probe: { canDecode: true, width: 0, height: 0, duration: 0 },
+        needsTranscode: false,
+        recorderMime: ""
+      };
+      summaryEl.style.color = "#25f4ee";
+      setVideoCheckCross(false);
+      sumTextEl.textContent = "✅ Фото готово к публикации";
+      hintEl.textContent = `Файл: ${file.name} (${formatBytesMb(file.size)}) — будет опубликовано в ленту как фото-карточка.`;
+      if (optionRow) optionRow.style.display = "none";
+      if (forceCheck) forceCheck.checked = false;
+      btn.disabled = false;
+      return;
+    }
     const headerInfo = await detectMp4CodecsFromHeader(file);
     const probe = await probeVideoElementDecode(file);
     const recorderMime = getSupportedMp4RecorderMime();
@@ -4105,6 +4166,11 @@
     const fileInput = document.getElementById("videoFile");
     const file = fileInput.files?.[0];
     if (!file) { setUploadErrorBanner("Выберите видеофайл перед публикацией."); return; }
+    if (!currentUser) {
+      closeModal("uploadModal");
+      openAuthModal("login");
+      return;
+    }
 
     const shouldTranscode = Boolean(document.getElementById("forceTranscodeCheck")?.checked);
     const progWrap = document.getElementById("transcodeProgressWrap");
