@@ -1839,9 +1839,10 @@
       </div>
       <div id="authStepOtp" style="display:none; flex-direction:column; gap:8px;">
         <div class="field-label">Код подтверждения из письма</div>
-        <input type="text" id="authOtpInput" placeholder="123456" maxlength="8" style="text-align:center; font-size:20px; letter-spacing:4px;">
+        <input type="text" id="authOtpInput" placeholder="123456" maxlength="10" style="text-align:center; font-size:20px; letter-spacing:4px;">
         <button class="primary-btn" onclick="verifyEmailCode()">Подтвердить код</button>
-        <button class="secondary-btn" onclick="backToCredentials()">← Назад</button>
+        <button class="secondary-btn" type="button" onclick="resendSignupCode()">Отправить код повторно</button>
+        <button class="secondary-btn" type="button" onclick="backToCredentials()">← Назад</button>
       </div>
     </div>
   </div>
@@ -2650,10 +2651,16 @@
       if (authMode === "register") {
         let h = document.getElementById("authHandleInput").value.trim() || ("@" + email.split("@")[0]);
         if (!h.startsWith("@")) h = "@" + h;
+        const cleanRedirectUrl = (window.location.origin && window.location.origin !== "null")
+          ? (window.location.origin + window.location.pathname)
+          : undefined;
         const { data, error } = await sb.auth.signUp({
           email,
           password,
-          options: { data: { handle: h, name: h.replace("@", "") } }
+          options: {
+            data: { handle: h, name: h.replace("@", "") },
+            ...(cleanRedirectUrl ? { emailRedirectTo: cleanRedirectUrl } : {})
+          }
         });
         if (error) {
           showAuthStatus("Ошибка: " + error.message, true);
@@ -2692,15 +2699,43 @@
       }
     }
   }
+  async function resendSignupCode() {
+    if (!sb || !sb.auth) return showAuthStatus("Сервис авторизации недоступен.", true);
+    const email = (pendingEmail || document.getElementById("authEmailInput").value || "").trim();
+    if (!email || !email.includes("@")) return showAuthStatus("Введите корректный Email.", true);
+    pendingEmail = email;
+    try {
+      const cleanRedirectUrl = (window.location.origin && window.location.origin !== "null")
+        ? (window.location.origin + window.location.pathname)
+        : undefined;
+      const { error } = await sb.auth.resend({
+        type: "signup",
+        email,
+        ...(cleanRedirectUrl ? { options: { emailRedirectTo: cleanRedirectUrl } } : {})
+      });
+      if (error) return showAuthStatus("Не удалось отправить код повторно: " + error.message, true);
+      showAuthStatus("Код/ссылка отправлены повторно на " + email + ". Проверьте «Входящие» и «Спам».", false);
+    } catch (err) {
+      showAuthStatus("Ошибка при повторной отправке: " + (err?.message || err), true);
+    }
+  }
+
   async function verifyEmailCode() {
     if (!sb || !sb.auth) return;
-    const token = document.getElementById("authOtpInput").value.trim();
-    const email = pendingEmail || document.getElementById("authEmailInput").value.trim();
+    const token = (document.getElementById("authOtpInput").value || "").trim();
+    const email = (pendingEmail || document.getElementById("authEmailInput").value || "").trim();
+    if (!email) return showAuthStatus("Введите Email для проверки кода.", true);
     if (!token) return showAuthStatus("Введите код из письма.", true);
+    pendingEmail = email;
     try {
-      const { data, error } = await sb.auth.verifyOtp({ email, token, type: "signup" });
-      if (error) return showAuthStatus("Неверный код: " + error.message, true);
-      currentUser = data?.user || null;
+      let res = await sb.auth.verifyOtp({ email, token, type: "signup" });
+      if (res.error) {
+        res = await sb.auth.verifyOtp({ email, token, type: "email" });
+      }
+      if (res.error) {
+        return showAuthStatus("Неверный или просроченный код: " + res.error.message, true);
+      }
+      currentUser = res.data?.user || null;
       if (currentUser) loadLocalProfile();
       updateAuthUI();
       closeModal("authModal");
@@ -2708,6 +2743,55 @@
     } catch (err) {
       showAuthStatus("Ошибка проверки кода: " + (err?.message || err), true);
     }
+  }
+
+  async function handleAuthCallbackFromUrl() {
+    try {
+      const hashStr = String(window.location.hash || "");
+      const searchStr = String(window.location.search || "");
+      const hashParams = new URLSearchParams(hashStr.replace(/^#/, ""));
+      const queryParams = new URLSearchParams(searchStr);
+
+      const errDesc = hashParams.get("error_description") || queryParams.get("error_description")
+        || hashParams.get("error") || queryParams.get("error");
+      const tokenHash = queryParams.get("token_hash") || hashParams.get("token_hash");
+      const otpType = queryParams.get("type") || hashParams.get("type") || "signup";
+      const codeParam = queryParams.get("code");
+
+      if (sb && sb.auth) {
+        if (tokenHash) {
+          const { data, error } = await sb.auth.verifyOtp({ token_hash: tokenHash, type: otpType });
+          if (!error && data?.user) {
+            currentUser = data.user;
+            loadLocalProfile();
+            updateAuthUI();
+          } else if (error) {
+            showToastMessage("Ссылка подтверждения недействительна или устарела: " + error.message);
+          }
+        } else if (codeParam && typeof sb.auth.exchangeCodeForSession === "function") {
+          const { data, error } = await sb.auth.exchangeCodeForSession(codeParam);
+          if (!error && data?.user) {
+            currentUser = data.user;
+            loadLocalProfile();
+            updateAuthUI();
+          } else if (error) {
+            showToastMessage("Ошибка обработки ссылки входа: " + error.message);
+          }
+        }
+      }
+
+      if (errDesc) {
+        const readableErr = decodeURIComponent(errDesc.replace(/\+/g, " "));
+        openAuthModal("login");
+        showAuthStatus("Ошибка по ссылке: " + readableErr + ". Запросите новый код или ссылку.", true);
+      }
+
+      if (tokenHash || codeParam || errDesc || hashStr.includes("access_token=") || hashStr.includes("error=")) {
+        try {
+          window.history.replaceState({}, document.title, window.location.pathname + (searchStr ? searchStr.replace(/([?&])(code|token_hash|type|error|error_description)=[^&]*/g, "").replace(/^[?&]/, "?").replace(/\?$/, "") : ""));
+        } catch (_histErr) {}
+      }
+    } catch (_e) {}
   }
   async function logoutUser() {
     try { if (sb && sb.auth) await sb.auth.signOut(); } catch (_e) {}
@@ -5359,9 +5443,12 @@
     renderFeedList("feed", allVideosCache, "Видео пока нет. Нажмите + чтобы загрузить!");
   }
   renderLiveRoomsGrid();
-  initAuth();
-  loadVideosFromCloud();
-  updateSoundButtonVisibility();
+  (async () => {
+    await initAuth();
+    await handleAuthCallbackFromUrl();
+    await loadVideosFromCloud();
+    updateSoundButtonVisibility();
+  })();
 </script>
 </body>
 </html>
