@@ -166,7 +166,13 @@
     filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.55));
     animation: ttGlyphPulse 1.4s ease-in-out infinite;
   }
-  .video-card.paused .play-icon {
+  .video-card.scrolling .play-icon,
+  .video-card:not(.user-paused) .play-icon {
+    opacity: 0 !important;
+    transform: translate(-50%, -50%) scale(0.92);
+    animation: none;
+  }
+  .video-card.user-paused:not(.scrolling) .play-icon {
     opacity: 1;
     transform: translate(-50%, -50%) scale(1);
     animation: neonCenterPulse 1.8s ease-in-out infinite;
@@ -3321,21 +3327,31 @@
     });
 
     v.onclick = () => {
+      if (card.dataset.isActive !== "1") {
+        const feedParent = card.closest(".feed");
+        if (feedParent) {
+          const idxNum = Number(card.dataset.videoIdx || 0);
+          const isProf = feedParent.id === "profilePlayerFeed";
+          syncWindowAroundIndex(feedParent, idxNum, isProf);
+        }
+        return;
+      }
       if (v.paused) {
         v.dataset.userPaused = "0";
+        card.classList.remove("paused", "user-paused");
         if (!v.getAttribute("src") && v.dataset.src) {
           v.src = v.dataset.src;
           v.load();
         }
         v.muted = isGlobalMuted;
-        v.play().then(() => card.classList.remove("paused")).catch(() => {
+        v.play().then(() => card.classList.remove("paused", "user-paused")).catch(() => {
           v.muted = true;
-          v.play().then(() => card.classList.remove("paused")).catch(() => {});
+          v.play().then(() => card.classList.remove("paused", "user-paused")).catch(() => {});
         });
       } else {
         v.dataset.userPaused = "1";
+        card.classList.add("paused", "user-paused");
         v.pause();
-        card.classList.add("paused");
       }
     };
 
@@ -3538,6 +3554,12 @@
       const isCurrent = idx === centerIdx;
       const v = card.querySelector("video");
       card.dataset.isActive = isCurrent ? "1" : "0";
+      if (!isCurrent) {
+        card.classList.remove("paused", "user-paused", "scrolling");
+        if (v) v.dataset.userPaused = "0";
+      } else {
+        card.classList.remove("scrolling");
+      }
 
       if (!v) continue;
       const wantedSrc = v.dataset.src || "";
@@ -3712,6 +3734,7 @@
 
     const settleActiveCard = () => {
       clearTimeout(feedEl._scrollTimer);
+      feedEl.querySelectorAll(".video-card").forEach(c => c.classList.remove("scrolling"));
       const best = getMostVisibleCard(feedEl);
       if (best) activateSingleCardInFeed(feedEl, best, isProfileMode);
     };
@@ -3719,16 +3742,21 @@
     feedEl._scrollHandler = () => {
       const best = getMostVisibleCard(feedEl);
       feedEl.querySelectorAll(".video-card").forEach(c => {
+        c.classList.add("scrolling");
         if (c !== best) {
           c.dataset.isActive = "0";
+          c.classList.remove("paused", "user-paused");
           const vid = c.querySelector("video");
-          if (vid && !vid.paused) {
-            try { vid.pause(); } catch (_e) {}
+          if (vid) {
+            vid.dataset.userPaused = "0";
+            if (!vid.paused) {
+              try { vid.pause(); } catch (_e) {}
+            }
           }
         }
       });
       clearTimeout(feedEl._scrollTimer);
-      feedEl._scrollTimer = setTimeout(settleActiveCard, 60);
+      feedEl._scrollTimer = setTimeout(settleActiveCard, 90);
     };
 
     feedEl._scrollEndHandler = settleActiveCard;
