@@ -41,6 +41,75 @@
   .feed { flex: 1; width: 100%; min-height: 0; overflow-y: auto; scroll-snap-type: y mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; background: #000; }
   .feed::-webkit-scrollbar { display: none; }
   .video-card { position: relative; width: 100%; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; background: #000; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .video-progress-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 18px;
+    display: flex;
+    align-items: flex-end;
+    z-index: 18;
+    cursor: pointer;
+    touch-action: none;
+    background: transparent;
+  }
+  .video-progress-track {
+    position: relative;
+    width: 100%;
+    height: 3px;
+    background: rgba(255, 255, 255, 0.24);
+    transition: height 0.14s ease;
+    pointer-events: none;
+  }
+  .video-progress-bar:hover .video-progress-track,
+  .video-progress-bar.scrubbing .video-progress-track {
+    height: 5px;
+  }
+  .video-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #25f4ee 0%, #fe2c55 100%);
+    pointer-events: none;
+  }
+  .video-progress-thumb {
+    position: absolute;
+    right: -5px;
+    top: 50%;
+    transform: translateY(-50%) scale(0);
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 6px rgba(0, 0, 0, 0.7);
+    transition: transform 0.14s ease;
+    pointer-events: none;
+  }
+  .video-progress-bar:hover .video-progress-thumb,
+  .video-progress-bar.scrubbing .video-progress-thumb {
+    transform: translateY(-50%) scale(1);
+  }
+  .video-seek-time-badge {
+    position: absolute;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(14, 14, 18, 0.88);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: 999px;
+    z-index: 22;
+    pointer-events: none;
+    display: none;
+    white-space: nowrap;
+  }
+  .video-seek-time-badge.visible {
+    display: block;
+  }
   video { width: 100%; height: 100%; object-fit: cover; cursor: pointer; display: block; background: #000; }
   .play-icon { position: absolute; font-size: 64px; color: rgba(255,255,255,0.85); pointer-events: none; opacity: 0; transition: 0.2s; z-index: 12; }
   .video-card.paused .play-icon { opacity: 1; }
@@ -1324,6 +1393,8 @@
     const p = v.play();
     if (p && typeof p.then === "function") {
       p.then(() => {
+        const pill = card.querySelector(".video-buf-pill");
+        if (pill) pill.remove();
         if (card.dataset.isActive === "1") {
           card.classList.remove("paused");
           if (appEntered && !isGlobalMuted && v.muted) {
@@ -1335,6 +1406,8 @@
         if (err && err.name === "AbortError") return;
         v.muted = true;
         v.play().then(() => {
+          const pill = card.querySelector(".video-buf-pill");
+          if (pill) pill.remove();
           if (card.dataset.isActive === "1") card.classList.remove("paused");
         }).catch(() => {});
       });
@@ -1407,21 +1480,43 @@
       if (banner) banner.remove();
     });
 
+    const handleStreamIssue = () => {
+      hideBufferingHint();
+      if (card.dataset.isActive !== "1") return;
+      if (!v.getAttribute("src")) return;
+      if (card.querySelector(".video-err-banner")) return;
+
+      const isPageLink = /^https?:\/\/(www\.|vm\.|m\.)?(tiktok\.com|youtube\.com|youtu\.be|instagram\.com|vk\.com|ok\.ru|rutube\.ru|twitch\.tv|facebook\.com|fb\.watch|x\.com|twitter\.com)/i.test(rawVideoUrl) ||
+        (/^https?:\/\//i.test(rawVideoUrl) && !/\.(mp4|webm|ogg|ogv|m3u8|mov|m4v)(\?|#|$)/i.test(rawVideoUrl) && !rawVideoUrl.includes("/storage/v1/object/public/"));
+      const errDiv = document.createElement("div");
+      errDiv.className = "video-err-banner";
+      errDiv.style.cssText = "position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(180deg,#121216 0%,#09090b 100%);color:#e5e5ea;font-size:13px;gap:10px;z-index:8;padding:22px;text-align:center;";
+      errDiv.innerHTML = isPageLink
+        ? `<div style="font-size:30px;">❌</div><div style="font-weight:700;color:#ff6b86;">Не прямой видеопоток (ссылка на страницу)</div><div style="font-size:12px;color:#a0a0ab;max-width:280px;line-height:1.4;">Встроенный плеер проигрывает прямые видеофайлы, а ссылку на страницу можно открыть напрямую.</div><div style="display:flex;gap:8px;margin-top:4px;">${rawVideoUrl ? `<a href="${escapeHtml(rawVideoUrl)}" target="_blank" rel="noopener" style="background:#fe2c55;color:#fff;padding:8px 14px;border-radius:8px;text-decoration:none;font-size:12.5px;font-weight:700;">Открыть ролик</a>` : ""}<button onclick="retryVideoCard(this)" style="background:#2a2a2e;color:#fff;border:1px solid #444;padding:8px 12px;border-radius:8px;cursor:pointer;font-size:12.5px;">Повторить</button></div>`
+        : `<div style="font-size:30px;">❌</div><div style="font-weight:700;color:#ff6b86;">Ошибка воспроизведения потока</div><div style="font-size:12px;color:#a0a0ab;max-width:280px;line-height:1.4;">Можно повторить запуск или открыть источник напрямую.</div><div style="display:flex;gap:8px;margin-top:4px;"><button onclick="retryVideoCard(this)" style="background:#2a2a2e;color:#fff;border:1px solid #444;padding:8px 12px;border-radius:8px;cursor:pointer;font-size:12.5px;">Повторить</button>${rawVideoUrl ? `<a href="${escapeHtml(rawVideoUrl)}" target="_blank" rel="noopener" style="background:#1c1c20;color:#25f4ee;border:1px solid #2b4c4e;padding:8px 12px;border-radius:8px;text-decoration:none;font-size:12.5px;">Открыть источник</a>` : ""}</div>`;
+      card.appendChild(errDiv);
+    };
+
+    v.addEventListener("stalled", () => {
+      if (card.dataset.isActive !== "1") return;
+      clearTimeout(v._stallTimer);
+      v._stallTimer = setTimeout(() => {
+        if (card.dataset.isActive === "1" && v.readyState < 2) {
+          handleStreamIssue();
+        }
+      }, 4500);
+    });
+
+    v.addEventListener("loadeddata", () => {
+      clearTimeout(v._stallTimer);
+    });
+
     v.addEventListener("error", () => {
+      clearTimeout(v._stallTimer);
       if (!v.getAttribute("src")) return;
       const mediaErr = v.error;
       if (mediaErr && mediaErr.code === 1) return;
-
-      if (!card.querySelector(".video-err-banner")) {
-        const isPageLink = /^https?:\/\/(www\.|vm\.|m\.)?(tiktok\.com|youtube\.com|youtu\.be|instagram\.com|vk\.com)/i.test(rawVideoUrl);
-        const errDiv = document.createElement("div");
-        errDiv.className = "video-err-banner";
-        errDiv.style.cssText = "position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(180deg,#121216 0%,#09090b 100%);color:#e5e5ea;font-size:13px;gap:10px;z-index:8;padding:22px;text-align:center;";
-        errDiv.innerHTML = isPageLink
-          ? `<div style="font-size:30px;">❌</div><div style="font-weight:700;color:#ff6b86;">Не прямой видеопоток (ссылка на страницу)</div><div style="font-size:12px;color:#a0a0ab;max-width:280px;line-height:1.4;">Встроенный плеер проигрывает прямые видеофайлы, а ссылку на страницу можно открыть напрямую.</div><div style="display:flex;gap:8px;margin-top:4px;">${rawVideoUrl ? `<a href="${escapeHtml(rawVideoUrl)}" target="_blank" rel="noopener" style="background:#fe2c55;color:#fff;padding:8px 14px;border-radius:8px;text-decoration:none;font-size:12.5px;font-weight:700;">Открыть ролик</a>` : ""}<button onclick="retryVideoCard(this)" style="background:#2a2a2e;color:#fff;border:1px solid #444;padding:8px 12px;border-radius:8px;cursor:pointer;font-size:12.5px;">Повторить</button></div>`
-          : `<div style="font-size:30px;">❌</div><div style="font-weight:700;color:#ff6b86;">Ошибка воспроизведения потока</div><div style="font-size:12px;color:#a0a0ab;max-width:280px;line-height:1.4;">Можно повторить запуск или открыть источник напрямую.</div><div style="display:flex;gap:8px;margin-top:4px;"><button onclick="retryVideoCard(this)" style="background:#2a2a2e;color:#fff;border:1px solid #444;padding:8px 12px;border-radius:8px;cursor:pointer;font-size:12.5px;">Повторить</button>${rawVideoUrl ? `<a href="${escapeHtml(rawVideoUrl)}" target="_blank" rel="noopener" style="background:#1c1c20;color:#25f4ee;border:1px solid #2b4c4e;padding:8px 12px;border-radius:8px;text-decoration:none;font-size:12.5px;">Открыть источник</a>` : ""}</div>`;
-        card.appendChild(errDiv);
-      }
+      handleStreamIssue();
     });
 
     v.onclick = () => {
@@ -1480,10 +1575,111 @@
       </button>
     `;
 
+    const progBar = document.createElement("div");
+    progBar.className = "video-progress-bar";
+    progBar.innerHTML = `<div class="video-progress-track"><div class="video-progress-fill"></div><div class="video-progress-thumb"></div></div>`;
+
+    const timeBadge = document.createElement("div");
+    timeBadge.className = "video-seek-time-badge";
+
+    const updateProgressUi = () => {
+      if (progBar.dataset.scrubbing === "1") return;
+      const dur = v.duration;
+      const fill = progBar.querySelector(".video-progress-fill");
+      if (!fill) return;
+      if (Number.isFinite(dur) && dur > 0) {
+        const pct = Math.max(0, Math.min(100, (v.currentTime / dur) * 100));
+        fill.style.width = `${pct}%`;
+      } else {
+        fill.style.width = "0%";
+      }
+    };
+
+    v.addEventListener("timeupdate", updateProgressUi);
+    v.addEventListener("loadedmetadata", updateProgressUi);
+
+    const seekToClientX = (clientX) => {
+      const dur = v.duration;
+      if (!Number.isFinite(dur) || dur <= 0) return null;
+      const rect = progBar.getBoundingClientRect();
+      if (!rect.width) return null;
+      const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      const targetTime = ratio * dur;
+      try {
+        if (typeof v.fastSeek === "function") {
+          v.fastSeek(targetTime);
+        } else {
+          v.currentTime = targetTime;
+        }
+      } catch (_e) {
+        try { v.currentTime = targetTime; } catch (__e) {}
+      }
+      const fill = progBar.querySelector(".video-progress-fill");
+      if (fill) fill.style.width = `${(ratio * 100).toFixed(2)}%`;
+      const fmt = (sec) => {
+        const s = Math.max(0, Math.floor(sec || 0));
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return `${m}:${String(r).padStart(2, "0")}`;
+      };
+      timeBadge.textContent = `${fmt(targetTime)} / ${fmt(dur)}`;
+      timeBadge.classList.add("visible");
+      return targetTime;
+    };
+
+    progBar.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+    });
+
+    progBar.addEventListener("pointerdown", (ev) => {
+      ev.stopPropagation();
+      if (!v.getAttribute("src") && v.dataset.src) {
+        v.src = v.dataset.src;
+        v.load();
+      }
+      progBar.dataset.scrubbing = "1";
+      progBar.classList.add("scrubbing");
+      const wasPlaying = !v.paused && !v.ended;
+      progBar.dataset.wasPlaying = wasPlaying ? "1" : "0";
+      if (wasPlaying) {
+        try { v.pause(); } catch (_e) {}
+      }
+      try { progBar.setPointerCapture(ev.pointerId); } catch (_e) {}
+      seekToClientX(ev.clientX);
+    });
+
+    progBar.addEventListener("pointermove", (ev) => {
+      if (progBar.dataset.scrubbing !== "1") return;
+      ev.stopPropagation();
+      seekToClientX(ev.clientX);
+    });
+
+    const endScrub = (ev) => {
+      if (progBar.dataset.scrubbing !== "1") return;
+      if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
+      if (ev && typeof ev.clientX === "number") {
+        seekToClientX(ev.clientX);
+      }
+      const shouldResume = progBar.dataset.wasPlaying === "1" && v.dataset.userPaused !== "1";
+      progBar.dataset.scrubbing = "0";
+      progBar.dataset.wasPlaying = "0";
+      progBar.classList.remove("scrubbing");
+      timeBadge.classList.remove("visible");
+      updateProgressUi();
+      if (shouldResume) {
+        v.play().catch(() => {});
+      }
+    };
+
+    progBar.addEventListener("pointerup", endScrub);
+    progBar.addEventListener("pointercancel", endScrub);
+
     card.appendChild(v);
     card.appendChild(playIcon);
     card.appendChild(info);
     card.appendChild(side);
+    card.appendChild(timeBadge);
+    card.appendChild(progBar);
     return card;
   }
 
@@ -1492,6 +1688,8 @@
     card.dataset.isActive = "0";
     const pill = card.querySelector(".video-buf-pill");
     if (pill) pill.remove();
+    const banner = card.querySelector(".video-err-banner");
+    if (banner) banner.remove();
     const v = card.querySelector("video");
     if (v) {
       try {
@@ -1512,7 +1710,6 @@
     const minKeep = Math.max(0, centerIdx - 1);
     const maxKeep = Math.min(total - 1, centerIdx + 1);
 
-    // Release any mounted card outside [minKeep, maxKeep]
     Array.from(feedEl.querySelectorAll(".video-card")).forEach(existing => {
       const idx = Number(existing.dataset.videoIdx);
       if (idx < minKeep || idx > maxKeep) {
@@ -1526,7 +1723,6 @@
       }
     });
 
-    // Mount cards inside [minKeep, maxKeep]
     for (let idx = minKeep; idx <= maxKeep; idx++) {
       const slot = feedEl.querySelector(`.feed-slot[data-slot-idx="${idx}"]`);
       if (!slot) continue;
@@ -1536,7 +1732,6 @@
         slot.appendChild(card);
       }
 
-      const dist = Math.abs(idx - centerIdx);
       const isCurrent = idx === centerIdx;
       const v = card.querySelector("video");
       card.dataset.isActive = isCurrent ? "1" : "0";
@@ -1809,7 +2004,6 @@
       hint.textContent = "Убедитесь, что ссылка ведёт напрямую на видеофайл MP4, а не на страницу просмотра.";
     }
   }
-
 
   function setUploadErrorBanner(msg) {
     const banner = document.getElementById("uploadErrorBanner");
@@ -2089,7 +2283,6 @@
           const srcH = video.videoHeight || 960;
           const maxLongSide = 720;
           const scale = Math.min(1, maxLongSide / Math.max(srcW, srcH));
-          // Ensure even dimensions required by H.264 encoders
           const outW = Math.max(2, Math.floor((srcW * scale) / 2) * 2);
           const outH = Math.max(2, Math.floor((srcH * scale) / 2) * 2);
 
@@ -2112,9 +2305,7 @@
               const audioTracks = destNode.stream.getAudioTracks();
               if (audioTracks.length) combinedTracks.push(...audioTracks);
             }
-          } catch (_audioErr) {
-            // Proceed with video track if audio capture is unavailable
-          }
+          } catch (_audioErr) {}
 
           const finalStream = new MediaStream(combinedTracks);
           const chunks = [];
@@ -2214,6 +2405,11 @@
       if (!/^https?:\/\//i.test(directUrl)) {
         setUploadErrorBanner("Введите корректную прямую ссылку на видео (https://...)"); return;
       }
+      if (/^https?:\/\/(www\.|vm\.|m\.)?(tiktok\.com|youtube\.com|youtu\.be|instagram\.com|vk\.com|ok\.ru|rutube\.ru|twitch\.tv|facebook\.com|fb\.watch|x\.com|twitter\.com)/i.test(directUrl)) {
+        setUploadErrorBanner("Это ссылка на веб-страницу, а не на прямой видеофайл (.mp4). Встроенный плеер проигрывает прямые ссылки на видеофайлы.");
+        return;
+      }
+      setUploadErrorBanner("");
       btn.disabled = true;
       btn.textContent = "Публикация...";
       try {
@@ -2235,8 +2431,6 @@
     const fileInput = document.getElementById("videoFile");
     const file = fileInput.files?.[0];
     if (!file) { setUploadErrorBanner("Выберите видеофайл перед публикацией."); return; }
-
-    // Allow publishing any selected format and file size without blocking
 
     const shouldTranscode = Boolean(document.getElementById("forceTranscodeCheck")?.checked);
     const progWrap = document.getElementById("transcodeProgressWrap");
@@ -2759,7 +2953,7 @@
       });
     }
     allVideosCache.forEach(v => {
-      const h = v.author || "@user";
+      const h = normalizeAuthorHandle(v.author);
       if (!map.has(h)) {
         map.set(h, {
           handle: h,
