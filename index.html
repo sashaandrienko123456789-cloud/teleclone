@@ -2601,7 +2601,7 @@
     if (!total) return;
 
     const minKeep = Math.max(0, centerIdx - 1);
-    const maxKeep = Math.min(total - 1, centerIdx + 1);
+    const maxKeep = Math.min(total - 1, centerIdx + 2);
 
     Array.from(feedEl.querySelectorAll(".video-card")).forEach(existing => {
       const idx = Number(existing.dataset.videoIdx);
@@ -2644,13 +2644,14 @@
           document.getElementById("playerViewsCount").textContent = `Просмотры: ${views}`;
         }
         attemptPlayVideo(v, card);
-      } else if (idx === centerIdx + 1) {
+      } else if (idx === centerIdx + 1 || idx === centerIdx + 2) {
         if (!v.paused) {
           try { v.pause(); } catch (_e) {}
         }
-        v.preload = "metadata";
+        v.preload = "auto";
         if (wantedSrc && v.getAttribute("src") !== wantedSrc) {
           v.src = wantedSrc;
+          try { v.load(); } catch (_e) {}
         }
       } else {
         if (!v.paused) {
