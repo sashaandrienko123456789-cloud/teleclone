@@ -653,9 +653,54 @@
   .nav-icon { font-size: 24px; line-height: 1.1; }
   .nav-badge { position: absolute; top: 4px; right: 20%; background: #fe2c55; color: #fff; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 9px; display: none; }
   .upload-nav-slot { flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
-  .upload-btn { width: 48px; height: 30px; background: linear-gradient(90deg, #25f4ee 0%, #fff 50%, #fe2c55 100%); border-radius: 9px; display: flex; align-items: center; justify-content: center; cursor: pointer; border: none; flex-shrink: 0; }
-  .upload-btn span { background: #fff; color: #000; width: 42px; height: 25px; border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800; line-height: 1; }
-  .upload-nav-label { font-size: 10.5px; color: #ccc; font-weight: 600; line-height: 1; }
+  .upload-btn {
+    position: relative;
+    width: 52px;
+    height: 32px;
+    background: linear-gradient(90deg, #25f4ee 0%, #25f4ee 46%, #fe2c55 54%, #fe2c55 100%);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border: none;
+    flex-shrink: 0;
+    box-shadow: 0 0 14px rgba(37, 244, 238, 0.25), 0 0 14px rgba(254, 44, 85, 0.28);
+    transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .upload-btn:hover {
+    transform: translateY(-1px) scale(1.04);
+    box-shadow: 0 0 18px rgba(37, 244, 238, 0.42), 0 0 18px rgba(254, 44, 85, 0.45);
+  }
+  .upload-btn:active {
+    transform: scale(0.93);
+  }
+  .upload-btn span {
+    background: #ffffff;
+    color: #0b0b0e;
+    width: 44px;
+    height: 26px;
+    border-radius: 7.5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 21px;
+    font-weight: 900;
+    line-height: 1;
+    box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.08);
+  }
+  .upload-nav-label {
+    font-size: 10.5px;
+    color: #e4e4ea;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.2px;
+    transition: color 0.16s ease;
+  }
+  .upload-nav-slot:hover .upload-nav-label {
+    color: #ffffff;
+  }
 
   /* Модальные окна */
   .modal { position: absolute; inset: 0; background: rgba(0,0,0,0.88); z-index: 70; display: none; flex-direction: column; justify-content: flex-end; }
