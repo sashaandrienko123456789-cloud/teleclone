@@ -115,37 +115,33 @@
   .video-card video::-webkit-media-controls-enclosure {
     display: none !important;
   }
-  .play-icon {
-    display: none !important;
+    .play-icon {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.94);
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    background: rgba(18, 18, 22, 0.72);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1.5px solid rgba(255, 255, 255, 0.28);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    z-index: 12;
     opacity: 0 !important;
     pointer-events: none !important;
-    width: 0 !important;
-    height: 0 !important;
-    overflow: hidden !important;
-  }
-  .play-icon::before {
-    content: "";
-    position: absolute;
-    inset: -5px;
-    border-radius: 50%;
-    padding: 3px;
-    background: linear-gradient(135deg, #25f4ee 0%, #fe2c55 100%);
-    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    pointer-events: none;
-    filter: drop-shadow(0 0 10px rgba(37, 244, 238, 0.85)) drop-shadow(0 0 12px rgba(254, 44, 85, 0.85));
+    transition: opacity 0.16s ease, transform 0.16s ease;
   }
   .play-icon .tt-play-glyph {
-    position: relative;
-    z-index: 2;
-    margin-left: 5px;
-    font-size: 35px;
+    margin-left: 4px;
+    font-size: 28px;
     line-height: 1;
-    background: linear-gradient(125deg, #25f4ee 0%, #ffffff 50%, #fe2c55 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 0 10px rgba(37, 244, 238, 0.75)) drop-shadow(0 0 12px rgba(254, 44, 85, 0.75));
+    color: #ffffff;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
   }
   .video-card.scrolling .play-icon,
   .video-card:not(.user-paused) .play-icon {
@@ -153,11 +149,10 @@
     transform: translate(-50%, -50%) scale(0.92);
     animation: none;
   }
-  .video-card.user-paused:not(.scrolling) .play-icon {
-    opacity: 0 !important;
-    transform: translate(-50%, -50%) scale(0.92);
-    animation: none;
-    display: none !important;
+    .video-card.user-paused:not(.scrolling) .play-icon {
+    opacity: 1 !important;
+    transform: translate(-50%, -50%) scale(1);
+    display: flex !important;
   }
   @keyframes neonCenterPulse {
     0%, 100% {
@@ -4000,7 +3995,7 @@
     );
     const v = document.createElement("video");
     const explicitPoster = String(video.poster_url || video.poster || "").trim();
-    const posterSrc = explicitPoster || buildFallbackPosterDataUri(video, author);
+    const posterSrc = explicitPoster || "";
     if (posterSrc) {
       v.poster = posterSrc;
       v.setAttribute("poster", posterSrc);
@@ -4031,15 +4026,7 @@
     };
 
     const showBufferingHint = () => {
-      if (card.dataset.isActive !== "1") return;
-      if (v.readyState >= 3) return;
-      if (card.querySelector(".video-err-banner")) return;
-      if (card.querySelector(".video-buf-pill")) return;
-      const pill = document.createElement("div");
-      pill.className = "video-buf-pill";
-      pill.style.cssText = "position:absolute;top:56px;left:50%;transform:translateX(-50%);background:rgba(18,18,22,0.72);backdrop-filter:blur(6px);color:#fff;font-size:12px;font-weight:600;padding:5px 12px;border-radius:999px;z-index:11;pointer-events:none;border:1px solid rgba(255,255,255,0.16);";
-      pill.textContent = "⏳ Загрузка потока...";
-      card.appendChild(pill);
+      return;
     };
 
     const hideBufferingHint = () => {
@@ -5469,14 +5456,7 @@
     });
   }
 
-  function buildFallbackPosterDataUri(video, authorHandle) {
-    const cleanAuthor = normalizeAuthorHandle(authorHandle || "@user");
-    const initial = cleanAuthor.replace(/^@/, "").charAt(0).toUpperCase() || "♪";
-    const rawCap = String(video?.caption || "").replace(/[#<>"]/g, " ").trim();
-    const shortCap = rawCap.slice(0, 26) + (rawCap.length > 26 ? "…" : "");
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="640" viewBox="0 0 360 640"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#141824"/><stop offset="50%" stop-color="#221226"/><stop offset="100%" stop-color="#0d0e14"/></linearGradient></defs><rect width="360" height="640" fill="url(#g)"/><circle cx="180" cy="285" r="54" fill="rgba(255,255,255,0.08)" stroke="#25f4ee" stroke-opacity="0.45" stroke-width="2"/><text x="180" y="303" text-anchor="middle" fill="#ffffff" font-size="40" font-weight="800" font-family="Arial,sans-serif">${initial}</text><text x="180" y="370" text-anchor="middle" fill="#25f4ee" font-size="15" font-weight="700" font-family="Arial,sans-serif">${cleanAuthor}</text>${shortCap ? `<text x="180" y="396" text-anchor="middle" fill="#b8bac6" font-size="12" font-family="Arial,sans-serif">${shortCap}</text>` : ""}</svg>`;
-    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-  }
+  
 
   async function changeAvatar(e) {
     const f = e.target.files[0];
