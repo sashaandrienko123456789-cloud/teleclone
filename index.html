@@ -119,14 +119,14 @@
     position: absolute;
     left: 50%;
     top: 50%;
-    width: 92px;
-    height: 92px;
+    width: 96px;
+    height: 96px;
     transform: translate(-50%, -50%) scale(0.92);
     border-radius: 50%;
-    background: rgba(12, 12, 18, 0.76);
+    background: rgba(10, 10, 15, 0.82);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    box-shadow: 0 0 24px rgba(37, 244, 238, 0.45), 0 0 28px rgba(254, 44, 85, 0.45), inset 0 0 14px rgba(37, 244, 238, 0.2);
+    box-shadow: 0 0 26px rgba(37, 244, 238, 0.65), 0 0 32px rgba(254, 44, 85, 0.65), inset 0 0 16px rgba(37, 244, 238, 0.25);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -135,36 +135,29 @@
     transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
     z-index: 12;
   }
-  .play-icon::before,
-  .play-icon::after {
+  .play-icon::before {
     content: "";
     position: absolute;
-    inset: -4px;
+    inset: -5px;
     border-radius: 50%;
-    border: 2.5px solid transparent;
+    padding: 3px;
+    background: linear-gradient(135deg, #25f4ee 0%, #fe2c55 100%);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
     pointer-events: none;
-  }
-  .play-icon::before {
-    border-top-color: #25f4ee;
-    border-left-color: #25f4ee;
-    filter: drop-shadow(0 0 8px rgba(37, 244, 238, 0.75));
-  }
-  .play-icon::after {
-    border-bottom-color: #fe2c55;
-    border-right-color: #fe2c55;
-    filter: drop-shadow(0 0 8px rgba(254, 44, 85, 0.75));
+    filter: drop-shadow(0 0 10px rgba(37, 244, 238, 0.85)) drop-shadow(0 0 12px rgba(254, 44, 85, 0.85));
   }
   .play-icon .tt-play-glyph {
     position: relative;
     z-index: 2;
     margin-left: 5px;
-    font-size: 33px;
+    font-size: 35px;
     line-height: 1;
     background: linear-gradient(125deg, #25f4ee 0%, #ffffff 50%, #fe2c55 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.55));
-    animation: ttGlyphPulse 1.4s ease-in-out infinite;
+    filter: drop-shadow(0 0 10px rgba(37, 244, 238, 0.75)) drop-shadow(0 0 12px rgba(254, 44, 85, 0.75));
   }
   .video-card.scrolling .play-icon,
   .video-card:not(.user-paused) .play-icon {
@@ -173,33 +166,27 @@
     animation: none;
   }
   .video-card.user-paused:not(.scrolling) .play-icon {
-    opacity: 1;
+    opacity: 1 !important;
     transform: translate(-50%, -50%) scale(1);
     animation: neonCenterPulse 1.8s ease-in-out infinite;
   }
   @keyframes neonCenterPulse {
     0%, 100% {
-      box-shadow: 0 0 22px rgba(37, 244, 238, 0.55), 0 0 28px rgba(254, 44, 85, 0.55), inset 0 0 14px rgba(37, 244, 238, 0.25);
+      box-shadow: 0 0 24px rgba(37, 244, 238, 0.65), 0 0 30px rgba(254, 44, 85, 0.65), inset 0 0 14px rgba(37, 244, 238, 0.25);
     }
     50% {
-      box-shadow: 0 0 34px rgba(37, 244, 238, 0.9), 0 0 40px rgba(254, 44, 85, 0.9), inset 0 0 20px rgba(254, 44, 85, 0.35);
+      box-shadow: 0 0 36px rgba(37, 244, 238, 0.95), 0 0 42px rgba(254, 44, 85, 0.95), inset 0 0 20px rgba(254, 44, 85, 0.35);
     }
   }
-  .video-card.paused .play-icon::before {
-    animation: ttRingCyan 1.6s linear infinite;
+  .video-card.user-paused:not(.scrolling) .play-icon::before {
+    animation: neonRingSpin 2.4s linear infinite;
   }
-  .video-card.paused .play-icon::after {
-    animation: ttRingPink 1.6s linear infinite reverse;
+  .video-card.user-paused:not(.scrolling) .play-icon .tt-play-glyph {
+    animation: ttGlyphPulse 1.4s ease-in-out infinite;
   }
-  @keyframes ttRingCyan {
-    0% { transform: rotate(0deg) scale(1); }
-    50% { transform: rotate(180deg) scale(1.07); }
-    100% { transform: rotate(360deg) scale(1); }
-  }
-  @keyframes ttRingPink {
-    0% { transform: rotate(0deg) scale(1); }
-    50% { transform: rotate(180deg) scale(1.07); }
-    100% { transform: rotate(360deg) scale(1); }
+  @keyframes neonRingSpin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
   }
   @keyframes ttGlyphPulse {
     0%, 100% { transform: scale(0.96); }
@@ -278,7 +265,82 @@
   .profile-screen .grid-item { position: relative; aspect-ratio: 3 / 4; background: #1c1c1c; overflow: hidden; cursor: pointer; }
   .profile-screen .grid-item video { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
   .profile-screen .grid-views { position: absolute; bottom: 5px; left: 6px; font-size: 12px; font-weight: 600; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.95); }
-  .profile-screen .grid-del-btn { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 4px; background: rgba(0,0,0,0.65); color: #fff; border: none; font-size: 11px; cursor: pointer; z-index: 5; }
+  .profile-screen .grid-del-btn {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    background: rgba(18, 18, 22, 0.78);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #ff6b86;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    cursor: pointer;
+    z-index: 6;
+    transition: transform 0.14s ease, background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  }
+  .profile-screen .grid-del-btn:hover {
+    background: #fe2c55;
+    border-color: #fe2c55;
+    color: #fff;
+    transform: scale(1.06);
+  }
+  .profile-screen .grid-del-btn:active {
+    transform: scale(0.92);
+  }
+  .player-delete-btn {
+    background: rgba(254, 44, 85, 0.16);
+    color: #ff758f;
+    border: 1px solid rgba(254, 44, 85, 0.45);
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .player-delete-btn:hover {
+    background: #fe2c55;
+    color: #fff;
+  }
+  .tt-toast-msg {
+    position: absolute;
+    left: 50%;
+    bottom: 88px;
+    transform: translateX(-50%) translateY(10px);
+    background: rgba(20, 20, 26, 0.94);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(37, 244, 238, 0.35);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 9px 16px;
+    border-radius: 999px;
+    z-index: 95;
+    opacity: 0;
+    pointer-events: none;
+    white-space: nowrap;
+    max-width: calc(100% - 32px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+    transition: opacity 0.2s ease, transform 0.22s ease;
+  }
+  .tt-toast-msg.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
   .profile-screen .grid-empty { grid-column: 1 / -1; text-align: center; color: #737580; padding: 40px 20px; font-size: 13.5px; background: #ffffff; }
 
   /* Pull-to-refresh при свайпе вниз на верхнем краю ленты */
@@ -1611,7 +1673,10 @@
         <span>▷</span>
         <span id="playerViewsCount">Просмотры: 1</span>
       </div>
-      <button class="player-privacy-btn" onclick="toggleVideoPrivacy()">Конфиденциальность</button>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button class="player-delete-btn" id="playerDeleteVideoBtn" onclick="deleteCurrentPlayerVideo()" style="display:none;" title="Удалить видео">🗑 Удалить</button>
+        <button class="player-privacy-btn" onclick="toggleVideoPrivacy()">Конфиденциальность</button>
+      </div>
     </div>
   </div>
 
@@ -1853,6 +1918,8 @@
       <div id="followListBody" style="display:flex; flex-direction:column; gap:8px; max-height:360px; overflow-y:auto;"></div>
     </div>
   </div>
+
+  <div class="tt-toast-msg" id="ttToastMsg" role="status" aria-live="polite"></div>
 
   <!-- Комментарии -->
   <div class="modal" id="commentsModal">
@@ -3130,9 +3197,21 @@
         ? cloudList
         : STOCK_VERTICAL_VIDEOS.map(x => ({ ...x }));
       try {
+        const compactCache = cloudList.slice(0, 18).map(item => ({
+          id: item.id,
+          author: item.author,
+          caption: item.caption,
+          video_url: item.video_url,
+          poster_url: item.poster_url || item.poster || "",
+          likes: item.likes || 0,
+          comments: normalizeCommentsArray(item.comments).slice(-15),
+          created_at: item.created_at,
+          user_id: item.user_id || null,
+          media_type: item.media_type || "video"
+        }));
         localStorage.setItem(
           "tt_videos_cache_v1",
-          JSON.stringify(cloudList.slice(0, 25))
+          JSON.stringify(compactCache)
         );
       } catch (_e) {}
       if (activeFeedQuery || activeFeedAuthorFilter) {
@@ -3505,6 +3584,7 @@
   function releaseCardMedia(card) {
     if (!card) return;
     card.dataset.isActive = "0";
+    card.classList.remove("paused", "user-paused", "scrolling");
     const pill = card.querySelector(".video-buf-pill");
     if (pill) pill.remove();
     const banner = card.querySelector(".video-err-banner");
@@ -3512,10 +3592,12 @@
     const v = card.querySelector("video");
     if (v) {
       try {
+        if (v._stallTimer) { clearTimeout(v._stallTimer); v._stallTimer = null; }
         v.pause();
         v.preload = "none";
         if (v.getAttribute("src")) {
           v.removeAttribute("src");
+          try { v.load(); } catch (_loadErr) {}
         }
       } catch (_e) {}
     }
@@ -3574,13 +3656,19 @@
           const vidObj = list[idx];
           const views = (vidObj?.likes || 0) * 12 + 16;
           document.getElementById("playerViewsCount").textContent = `Просмотры: ${views}`;
+          const delPlayerBtn = document.getElementById("playerDeleteVideoBtn");
+          if (delPlayerBtn) {
+            const canDel = Boolean(vidObj && isOwnVideo(vidObj));
+            delPlayerBtn.style.display = canDel ? "inline-flex" : "none";
+            delPlayerBtn.dataset.videoId = vidObj ? String(vidObj.id) : "";
+          }
         }
         attemptPlayVideo(v, card);
-      } else if (idx === centerIdx + 1 || idx === centerIdx + 2) {
+      } else if (idx === centerIdx + 1) {
         if (!v.paused) {
           try { v.pause(); } catch (_e) {}
         }
-        v.preload = "auto";
+        v.preload = "metadata";
         if (wantedSrc && v.getAttribute("src") !== wantedSrc) {
           v.src = wantedSrc;
           try { v.load(); } catch (_e) {}
@@ -4481,34 +4569,99 @@
     list.forEach((video, idx) => {
       const item = document.createElement("div");
       item.className = "grid-item";
-      item.innerHTML = `<video src="${escapeHtml(video.video_url || "")}#t=0.1" preload="metadata" muted playsinline style="width:100%;height:100%;object-fit:cover;pointer-events:none;background:#151519;"></video><div class="grid-views">▷ ${(video.likes || 0) * 12 + 16}</div>`;
+      const thumbSrc = video.poster_url || video.poster || buildFallbackPosterDataUri(video, video.author);
+      item.innerHTML = `<img src="${escapeHtml(thumbSrc)}" alt="${escapeHtml(video.caption || "Видео")}" loading="lazy" style="width:100%;height:100%;object-fit:cover;pointer-events:none;background:#151519;display:block;"><div class="grid-views">▷ ${(video.likes || 0) * 12 + 16}</div>`;
       if (isOwnVideo(video)) {
         const del = document.createElement("button");
-        del.className = "grid-del-btn"; del.textContent = "✕";
+        del.type = "button";
+        del.className = "grid-del-btn";
+        del.title = "Удалить видео";
+        del.setAttribute("aria-label", "Удалить видео");
+        del.textContent = "🗑";
         del.onclick = async ev => {
           ev.stopPropagation();
-          if (!sb) return;
-          if (!confirm("Удалить это видео из профиля и облака?")) return;
-          try {
-            const storagePath = (video.video_url || "").split("/videos/")[1];
-            if (storagePath) await sb.storage.from("videos").remove([decodeURIComponent(storagePath)]);
-            const { error } = await sb.from("videos").delete().eq("id", video.id);
-            if (error) {
-              alert("Не удалось удалить видео: " + error.message);
-              return;
-            }
-            allVideosCache = allVideosCache.filter(x => String(x.id) !== String(video.id));
-            try { localStorage.setItem("tt_videos_cache_v1", JSON.stringify(allVideosCache.slice(0, 25))); } catch (_e) {}
-            await loadVideosFromCloud();
-          } catch (err) {
-            alert("Ошибка при удалении: " + (err?.message || err));
-          }
+          await deleteVideoById(video, del);
         };
         item.appendChild(del);
       }
       item.onclick = () => openProfilePlayer(list, idx);
       grid.appendChild(item);
     });
+  }
+
+
+  let __toastTimer = null;
+  function showToastMessage(msg) {
+    const el = document.getElementById("ttToastMsg");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add("show");
+    if (__toastTimer) clearTimeout(__toastTimer);
+    __toastTimer = setTimeout(() => {
+      el.classList.remove("show");
+    }, 2600);
+  }
+
+  async function deleteVideoById(videoObj, btnEl = null) {
+    if (!videoObj) return false;
+    if (!sb) {
+      showToastMessage("Нет подключения к облаку");
+      return false;
+    }
+    if (!confirm("Удалить это видео из профиля и ленты?")) return false;
+    const prevText = btnEl ? btnEl.textContent : "";
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.textContent = "⏳";
+    }
+    try {
+      const storagePath = (videoObj.video_url || "").split("/videos/")[1];
+      if (storagePath) {
+        try { await sb.storage.from("videos").remove([decodeURIComponent(storagePath)]); } catch (_stErr) {}
+      }
+      const { error } = await sb.from("videos").delete().eq("id", videoObj.id);
+      if (error) {
+        showToastMessage("Ошибка удаления: " + (error.message || "попробуйте снова"));
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.textContent = prevText || "🗑";
+        }
+        return false;
+      }
+      allVideosCache = allVideosCache.filter(x => String(x.id) !== String(videoObj.id));
+      try {
+        localStorage.setItem("tt_videos_cache_v1", JSON.stringify(allVideosCache.slice(0, 18)));
+      } catch (_e) {}
+      showToastMessage("Видео удалено ✓");
+      addNotification("🗑", `Видео «${(videoObj.caption || "без названия").slice(0, 36)}» удалено`);
+      await loadVideosFromCloud();
+      return true;
+    } catch (err) {
+      showToastMessage("Ошибка при удалении: " + (err?.message || err));
+      if (btnEl) {
+        btnEl.disabled = false;
+        btnEl.textContent = prevText || "🗑";
+      }
+      return false;
+    }
+  }
+
+  async function deleteCurrentPlayerVideo() {
+    const feed = document.getElementById("profilePlayerFeed");
+    const activeCard = feed ? getMostVisibleCard(feed) : null;
+    const vidId = activeCard?.dataset?.videoId || document.getElementById("playerDeleteVideoBtn")?.dataset?.videoId;
+    const videoObj = allVideosCache.find(x => String(x.id) === String(vidId));
+    if (!videoObj) return;
+    const btn = document.getElementById("playerDeleteVideoBtn");
+    const ok = await deleteVideoById(videoObj, btn);
+    if (ok) {
+      const remainingMine = allVideosCache.filter(v => currentProfileTab === "mine" ? isOwnVideo(v) : likedIds.some(id => String(id) === String(v.id)));
+      if (!remainingMine.length) {
+        closeProfilePlayer();
+      } else {
+        openProfilePlayer(remainingMine, 0);
+      }
+    }
   }
 
   function openProfilePlayer(list, startIdx) {
