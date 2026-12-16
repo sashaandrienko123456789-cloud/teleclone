@@ -2457,7 +2457,7 @@
   }
 
   function subscribeDmCloud(peerKey) {
-    if (dmPollTimer) { clearInterval(dmPollTimer); dmPollTimer = null; }
+    if (dmPollTimer) clearInterval(dmPollTimer);
     if (dmRealtimeChannel && sb && typeof sb.removeChannel === "function") {
       try { sb.removeChannel(dmRealtimeChannel); } catch (_e) {}
       dmRealtimeChannel = null;
@@ -2810,7 +2810,6 @@
       }
     }
 
-    seenLiveMsgKeys.clear();
     (room.messages || []).forEach(m => {
       const k = m.id ? String(m.id) : `${m.user || ""}|${m.text || ""}|${m.created_at || ""}`;
       seenLiveMsgKeys.add(k);
@@ -3074,6 +3073,7 @@
     document.getElementById("authStepCredentials").style.display = "flex";
   }
 
+  /* Отправка проверочного кода на Email (OTP) вместо перехода по ссылке */
   async function sendVerificationCodeViaOtp(email, handle, password, isSignup = true) {
     if (!isSignup) {
       const otpRes = await sb.auth.signInWithOtp({
@@ -3087,6 +3087,8 @@
       return { ok: true, session: null, user: null, alreadyConfirmed: false };
     }
 
+    // При регистрации сначала пробуем signUp без emailRedirectTo, чтобы Supabase отправил код (OTP),
+    // а при необходимости дополнительно запрашиваем OTP через resend({ type: 'signup' }) / signInWithOtp.
     const signUpRes = await sb.auth.signUp({
       email,
       password,
@@ -3097,6 +3099,7 @@
 
     if (signUpRes.error) {
       const errMsg = String(signUpRes.error.message || "");
+      // Если пользователь уже создан, но email не подтверждён — отправляем проверочный код повторно
       if (errMsg.toLowerCase().includes("already registered") || errMsg.toLowerCase().includes("already exists")) {
         if (typeof sb.auth.resend === "function") {
           const rRes = await sb.auth.resend({ type: "signup", email }).catch(() => null);
@@ -4052,8 +4055,8 @@
     playIcon.innerHTML = `<span class="tt-play-glyph">▶</span>`;
 
     const isFollowing = followingAuthors.includes(author);
-    const isLiked = likedIds.some(x => String(x) === String(video.id));
-    const isBookmarked = bookmarkedIds.some(x => String(x) === String(video.id));
+    const isLiked = likedIds.includes(video.id);
+    const isBookmarked = bookmarkedIds.includes(video.id);
     const commentsCount = normalizeCommentsArray(video.comments).length;
     const dateStr = video.created_at ? new Date(video.created_at).toLocaleDateString("ru-RU") : "";
     const safeId = escapeHtml(String(video.id));
@@ -4317,11 +4320,12 @@
       return;
     }
 
+    const slotH = feed.clientHeight || window.innerHeight || 700;
     feed._itemsList.forEach((_video, idx) => {
       const slot = document.createElement("div");
       slot.className = "feed-slot";
       slot.dataset.slotIdx = String(idx);
-      slot.style.cssText = `width:100%;height:100%;flex-shrink:0;scroll-snap-align:start;scroll-snap-stop:normal;position:relative;background:#000;`;
+      slot.style.cssText = `width:100%;height:100%;min-height:${slotH}px;flex-shrink:0;scroll-snap-align:start;scroll-snap-stop:normal;position:relative;background:#000;`;
       feed.appendChild(slot);
     });
 
@@ -4507,7 +4511,7 @@
         btn.textContent = "Опубликовать по ссылке";
       } else {
         btn.textContent = "Опубликовать в облако";
-        btn.disabled = Boolean(selectedVideoAnalysis && !selectedVideoAnalysis.probe?.canDecode && !selectedVideoAnalysis.isImage);
+        btn.disabled = Boolean(selectedVideoAnalysis && !selectedVideoAnalysis.probe?.canDecode);
       }
     }
   }
@@ -4886,61 +4890,54 @@
             videoBitsPerSecond: 1400000
           });
 
-          recorder.ondataavailable = (e) => {
-            if (e.data && e.data.size > 0) chunks.push(e.data);
-          };
-
-          recorder.onerror = () => {
-            cleanup();
-            reject(new Error("Ошибка записи перекодированного видеопотока."));
+          recorder.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) chunks.push(ev.data);
           };
 
           recorder.onstop = () => {
-            cleanup();
-            if (cancelled) return reject(new Error("Перекодирование отменено."));
-            const actualMime = recorder.mimeType || mimeType;
-            const isMp4Out = actualMime.includes("mp4");
-            const outExt = isMp4Out ? "mp4" : "webm";
-            const outContentType = isMp4Out ? "video/mp4" : "video/webm";
-            const blob = new Blob(chunks, { type: outContentType });
-            if (!blob.size) {
-              return reject(new Error("Перекодированный файл получился пустым."));
+            if (cancelled) {
+              cleanup();
+              return reject(new Error("Перекодирование отменено."));
             }
+            const outBlob = new Blob(chunks, { type: mimeType });
+            cleanup();
+            if (!outBlob.size) {
+              return reject(new Error("Результат перекодирования пуст."));
+            }
+            const isMp4Out = mimeType.includes("mp4");
             const baseName = file.name.replace(/\.[^/.]+$/, "");
-            const outFile = new File([blob], `${baseName}_compat.${outExt}`, { type: outContentType });
+            const outFile = new File(
+              [outBlob],
+              `${baseName}_compat.${isMp4Out ? "mp4" : "webm"}`,
+              { type: isMp4Out ? "video/mp4" : "video/webm" }
+            );
+            if (onProgress) onProgress(100);
             resolve(outFile);
           };
 
-          const duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0;
+          const duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 1;
 
           const drawFrame = () => {
-            if (cancelled || video.ended || video.paused) return;
+            if (cancelled) return;
             ctx.drawImage(video, 0, 0, outW, outH);
-            if (onProgress && duration > 0) {
-              const pct = Math.min(99, Math.round((video.currentTime / duration) * 100));
-              onProgress(pct);
+            const pct = Math.min(98, Math.round((video.currentTime / duration) * 100));
+            if (onProgress) onProgress(pct);
+            if (!video.ended && !video.paused) {
+              rafId = requestAnimationFrame(drawFrame);
             }
-            rafId = requestAnimationFrame(drawFrame);
           };
 
           video.onended = () => {
-            if (onProgress) onProgress(100);
+            if (rafId) cancelAnimationFrame(rafId);
+            ctx.drawImage(video, 0, 0, outW, outH);
+            if (onProgress) onProgress(99);
             if (recorder && recorder.state === "recording") {
-              try { if (typeof recorder.requestData === "function") recorder.requestData(); } catch (_e) {}
-              setTimeout(() => {
-                if (recorder && recorder.state === "recording") recorder.stop();
-              }, 120);
+              recorder.stop();
             }
           };
 
           recorder.start(250);
-          video.muted = false;
-          try {
-            await video.play();
-          } catch (_playUnmutedErr) {
-            video.muted = true;
-            await video.play();
-          }
+          await video.play();
           drawFrame();
         } catch (err) {
           cleanup();
@@ -4950,216 +4947,203 @@
     });
   }
 
-  async function insertVideoRecordToDb(videoUrl, caption, mediaType = "video", posterUrl = "") {
+  async function insertVideoRecordToDb(mediaUrl, caption, mediaType = "video", posterUrl = "") {
+    if (!sb) throw new Error("Клиент Supabase не инициализирован");
     const basePayload = {
       author: userProfile.handle,
       caption,
-      video_url: videoUrl,
+      video_url: mediaUrl,
       likes: 0,
       comments: [],
       user_id: currentUser.id
     };
+    if (posterUrl) basePayload.poster_url = posterUrl;
+    if (mediaType === "image") basePayload.media_type = "image";
 
-    const fullPayload = { ...basePayload };
-    if (posterUrl) fullPayload.poster_url = posterUrl;
-    if (mediaType && mediaType !== "video") fullPayload.media_type = mediaType;
-
-    const tryInsert = async (payloadObj) => {
-      return await sb.from("videos").insert([payloadObj]).select();
-    };
-
-    let res = await tryInsert(fullPayload);
-    if (res.error && (posterUrl || (mediaType && mediaType !== "video"))) {
-      res = await tryInsert(basePayload);
+    let res = await sb.from("videos").insert([basePayload]);
+    if (res.error && (mediaType === "image" || posterUrl)) {
+      const fallbackPayload = {
+        author: userProfile.handle,
+        caption,
+        video_url: mediaUrl,
+        likes: 0,
+        comments: [],
+        user_id: currentUser.id
+      };
+      res = await sb.from("videos").insert([fallbackPayload]);
     }
-    if (res.error) {
-      throw res.error;
-    }
-
-    const insertedRow = Array.isArray(res.data) && res.data[0] ? res.data[0] : null;
-    if (insertedRow && (posterUrl || (mediaType && mediaType !== "video"))) {
-      insertedRow.poster_url = insertedRow.poster_url || posterUrl || "";
-      insertedRow.media_type = insertedRow.media_type || mediaType || "video";
-    }
-    return insertedRow;
+    if (res.error) throw res.error;
   }
 
   async function uploadVideo() {
-    if (!currentUser) {
-      closeModal("uploadModal");
-      openAuthModal("login");
-      return;
-    }
-    if (!sb) {
-      setUploadErrorBanner("Нет подключения к облаку Supabase.");
-      return;
-    }
-
+    if (!currentUser) return openAuthModal("login");
     const caption = document.getElementById("captionInput").value.trim() || "Без описания";
     const btn = document.getElementById("publishBtn");
-    const progWrap = document.getElementById("transcodeProgressWrap");
-    const progBar = document.getElementById("transcodeProgressBar");
-    const progPct = document.getElementById("transcodeProgressPct");
-    const progLabel = document.getElementById("transcodeProgressLabel");
-
     setUploadErrorBanner("");
-    btn.disabled = true;
 
-    try {
-      if (uploadSourceMode === "url") {
-        const directUrl = (document.getElementById("videoUrlInput")?.value || "").trim();
-        if (!directUrl || !/^https?:\/\//i.test(directUrl)) {
-          setUploadErrorBanner("Введите корректную прямую ссылку на видео (начинается с https:// или http://).");
-          btn.disabled = false;
-          return;
-        }
-        btn.textContent = "Публикация ссылки...";
-        await insertVideoRecordToDb(directUrl, caption);
-        addNotification("🎬", `Опубликовано видео по ссылке от ${userProfile.handle}`);
+    if (uploadSourceMode === "url") {
+      const rawUrl = (document.getElementById("videoUrlInput")?.value || "").trim();
+      if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) {
+        setUploadErrorBanner("Введите корректную прямую ссылку на видео (https://...).");
+        return;
+      }
+      if (!sb) {
+        setUploadErrorBanner("Нет подключения к облаку Supabase.");
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = "Публикация...";
+      try {
+        await insertVideoRecordToDb(rawUrl, caption);
+        addNotification("⬆️", `Опубликовано видео по ссылке от ${userProfile.handle}`);
         resetUploadModalState(true);
         closeModal("uploadModal");
-        document.getElementById("captionInput").value = "";
         await loadVideosFromCloud();
         switchScreen("home");
-        return;
-      }
-
-      const fileInput = document.getElementById("videoFile");
-      let fileToUpload = fileInput?.files?.[0] || pendingCapturedMediaFile;
-      if (!fileToUpload) {
-        setUploadErrorBanner("Выберите видеофайл, переключитесь на «По ссылке» или нажмите «В ленту».");
+      } catch (e) {
+        setUploadErrorBanner("Ошибка публикации: " + (e?.message || e));
+      } finally {
         btn.disabled = false;
+        btn.textContent = "Опубликовать по ссылке";
+      }
+      return;
+    }
+
+    const pickedFile = document.getElementById("videoFile").files[0] || pendingCapturedMediaFile;
+    if (!pickedFile) {
+      setUploadErrorBanner("Выберите видео или фото файл для публикации.");
+      return;
+    }
+
+    if (!selectedVideoAnalysis || selectedVideoAnalysis.file !== pickedFile) {
+      await inspectSelectedVideoFile({ target: { files: [pickedFile] } });
+    }
+
+    if (selectedVideoAnalysis?.isImage) {
+      if (!sb) {
+        setUploadErrorBanner("Нет подключения к облаку Supabase.");
         return;
       }
-
-      if (!selectedVideoAnalysis || selectedVideoAnalysis.file !== fileToUpload) {
-        await inspectSelectedVideoFile({ target: { files: [fileToUpload] } });
+      btn.disabled = true;
+      btn.textContent = "Публикация фото...";
+      try {
+        const imgExt = (pickedFile.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+        const imgPath = `${currentUser.id}/${Date.now()}_photo.${imgExt}`;
+        const upRes = await sb.storage.from("videos").upload(imgPath, pickedFile, {
+          contentType: pickedFile.type || "image/jpeg"
+        });
+        if (upRes.error) {
+          throw new Error("Не удалось загрузить фото в хранилище (bucket 'videos'): " + upRes.error.message);
+        }
+        const { data: pubData } = sb.storage.from("videos").getPublicUrl(imgPath);
+        const publicImgUrl = pubData?.publicUrl;
+        if (!publicImgUrl) throw new Error("Не удалось получить ссылку на загруженное фото.");
+        await insertVideoRecordToDb(publicImgUrl, caption, "image", publicImgUrl);
+        addNotification("📷", `Опубликовано фото от ${userProfile.handle}`);
+        resetUploadModalState(true);
+        closeModal("uploadModal");
+        await loadVideosFromCloud();
+        switchScreen("home");
+      } catch (e) {
+        setUploadErrorBanner("Ошибка загрузки фото: " + (e?.message || e));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Опубликовать в облако";
       }
+      return;
+    }
 
-      const forceTranscode = Boolean(document.getElementById("forceTranscodeCheck")?.checked);
-      const shouldTranscode = !selectedVideoAnalysis?.isImage && (forceTranscode || selectedVideoAnalysis?.needsTranscode);
+    const forceTranscode = Boolean(document.getElementById("forceTranscodeCheck")?.checked);
+    const shouldTranscode = Boolean(selectedVideoAnalysis?.recorderMime) && (forceTranscode || selectedVideoAnalysis?.needsTranscode);
 
-      if (shouldTranscode && getSupportedMp4RecorderMime()) {
-        progWrap.style.display = "flex";
-        progLabel.textContent = "Перекодирование в совместимый формат...";
-        progBar.style.width = "5%";
-        progPct.textContent = "5%";
+    btn.disabled = true;
+    let fileToUpload = pickedFile;
+
+    try {
+      if (shouldTranscode) {
+        const progWrap = document.getElementById("transcodeProgressWrap");
+        const progLabel = document.getElementById("transcodeProgressLabel");
+        const progPct = document.getElementById("transcodeProgressPct");
+        const progBar = document.getElementById("transcodeProgressBar");
+        if (progWrap) progWrap.style.display = "flex";
+        if (progLabel) progLabel.textContent = "Перекодирование в совместимый MP4...";
         btn.textContent = "Перекодирование...";
 
         try {
-          fileToUpload = await transcodeVideoToCompatibleMp4(fileToUpload, (pct) => {
-            progBar.style.width = `${pct}%`;
-            progPct.textContent = `${pct}%`;
+          fileToUpload = await transcodeVideoToCompatibleMp4(pickedFile, (pct) => {
+            if (progPct) progPct.textContent = `${pct}%`;
+            if (progBar) progBar.style.width = `${pct}%`;
           });
-          progBar.style.width = "100%";
-          progPct.textContent = "100%";
-          progLabel.textContent = "Перекодирование завершено, загрузка...";
-        } catch (tcErr) {
-          progWrap.style.display = "none";
-          setUploadErrorBanner("Ошибка перекодирования: " + (tcErr?.message || tcErr));
-          btn.disabled = false;
-          btn.textContent = "Опубликовать в облако";
-          return;
+        } catch (transErr) {
+          console.warn("Перекодирование не выполнено, пробуем исходный файл:", transErr);
+          if (progLabel) progLabel.textContent = "Не удалось перекодировать, загружаем оригинал...";
+          fileToUpload = pickedFile;
         }
       }
 
-      btn.textContent = "Загрузка в облако...";
-      const isImageFile = Boolean(fileToUpload.type && fileToUpload.type.startsWith("image/"));
-      let ext = (fileToUpload.name.split(".").pop() || (isImageFile ? "jpg" : "mp4")).toLowerCase().replace(/[^a-z0-9]/g, "") || (isImageFile ? "jpg" : "mp4");
-      if (!isImageFile && fileToUpload.type === "video/mp4") ext = "mp4";
-      if (!isImageFile && fileToUpload.type === "video/webm") ext = "webm";
-
-      const fileName = `${currentUser.id}/${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${ext}`;
-      const contentType = fileToUpload.type || (isImageFile ? "image/jpeg" : (ext === "webm" ? "video/webm" : "video/mp4"));
-
-      const { error: uploadErr } = await sb.storage
-        .from("videos")
-        .upload(fileName, fileToUpload, {
-          contentType,
-          cacheControl: "3600",
-          upsert: false
-        });
-      if (uploadErr) {
-        setUploadErrorBanner("Ошибка загрузки файла: " + uploadErr.message);
-        btn.disabled = false;
-        btn.textContent = "Опубликовать в облако";
-        return;
+      btn.textContent = "Загрузка...";
+      if (!sb) {
+        throw new Error("Нет подключения к облаку Supabase.");
       }
 
-      const { data: pubData } = sb.storage.from("videos").getPublicUrl(fileName);
-      const publicUrl = pubData.publicUrl;
+      const rawExt = (fileToUpload.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "") || "mp4";
+      const filePath = `${currentUser.id}/${Date.now()}.${rawExt}`;
+      const contentType = fileToUpload.type || (rawExt === "webm" ? "video/webm" : "video/mp4");
 
-      let posterUrl = "";
-      if (!isImageFile) {
-        try {
-          const thumbBlob = await extractVideoPosterBlob(fileToUpload);
-          if (thumbBlob && thumbBlob.size > 0) {
-            const thumbPath = `${currentUser.id}/thumbs/${Date.now()}_${Math.random().toString(36).slice(2, 7)}.jpg`;
-            const { error: thumbErr } = await sb.storage
-              .from("videos")
-              .upload(thumbPath, thumbBlob, {
-                contentType: "image/jpeg",
-                cacheControl: "3600",
-                upsert: false
-              });
-            if (!thumbErr) {
-              const { data: thumbPub } = sb.storage.from("videos").getPublicUrl(thumbPath);
-              posterUrl = thumbPub?.publicUrl || "";
-            }
-          }
-        } catch (_thumbErr) {}
+      const { error: upErr } = await sb.storage.from("videos").upload(filePath, fileToUpload, { contentType });
+      if (upErr) {
+        throw new Error("Ошибка загрузки в хранилище (bucket 'videos'): " + upErr.message);
       }
 
-      await insertVideoRecordToDb(
-        publicUrl,
-        caption,
-        isImageFile ? "image" : "video",
-        posterUrl
-      );
-      addNotification("🎬", isImageFile ? `Опубликовано фото от ${userProfile.handle}` : `Опубликовано видео от ${userProfile.handle}`);
+      const { data: pubData } = sb.storage.from("videos").getPublicUrl(filePath);
+      const videoUrl = pubData?.publicUrl;
+      if (!videoUrl) {
+        throw new Error("Не удалось получить публичную ссылку на видео.");
+      }
+
+      await insertVideoRecordToDb(videoUrl, caption);
+      addNotification("⬆️", `Вы опубликовали видео: «${caption.slice(0, 35)}»`);
       resetUploadModalState(true);
       closeModal("uploadModal");
-      fileInput.value = "";
-      document.getElementById("captionInput").value = "";
       await loadVideosFromCloud();
       switchScreen("home");
     } catch (e) {
-      setUploadErrorBanner("Ошибка: " + (e?.message || e));
+      setUploadErrorBanner("Ошибка загрузки: " + (e?.message || e));
     } finally {
+      activeTranscodeAbort = null;
       btn.disabled = false;
       btn.textContent = uploadSourceMode === "url" ? "Опубликовать по ссылке" : "Опубликовать в облако";
     }
   }
 
   async function toggleLike(id, btn) {
-    if (!currentUser) return openAuthModal("login");
     const v = allVideosCache.find(x => String(x.id) === String(id));
     if (!v) return;
-    const isLiked = likedIds.some(x => String(x) === String(v.id));
+    const isLiked = likedIds.includes(v.id);
     if (isLiked) {
-      likedIds = likedIds.filter(x => String(x) !== String(v.id));
+      likedIds = likedIds.filter(x => x !== v.id);
       v.likes = Math.max(0, (v.likes || 0) - 1);
       btn.classList.remove("liked");
     } else {
       likedIds.push(v.id);
       v.likes = (v.likes || 0) + 1;
       btn.classList.add("liked");
-      addNotification("♥", `${userProfile.handle} оценил(а) видео «${v.caption || "без названия"}»`);
+      addNotification("❤️", `Вам понравилось видео ${v.author}`);
     }
     btn.querySelector("span").textContent = v.likes;
     try { localStorage.setItem("tt_liked_ids", JSON.stringify(likedIds)); } catch (_e) {}
-    if (sb && !String(v.id).startsWith("stock-")) {
+    if (sb && !v.is_stock) {
       try { await sb.from("videos").update({ likes: v.likes }).eq("id", v.id); } catch (_e) {}
     }
+    if (currentUser) renderProfileHeader();
   }
 
   function toggleBookmark(id, btn) {
-    if (!currentUser) return openAuthModal("login");
     const v = allVideosCache.find(x => String(x.id) === String(id));
     if (!v) return;
-    const isBm = bookmarkedIds.some(x => String(x) === String(v.id));
-    if (isBm) {
-      bookmarkedIds = bookmarkedIds.filter(x => String(x) !== String(v.id));
+    const exists = bookmarkedIds.includes(v.id);
+    if (exists) {
+      bookmarkedIds = bookmarkedIds.filter(x => x !== v.id);
       btn.classList.remove("bookmarked");
       btn.querySelector("span").textContent = "0";
     } else {
@@ -5172,50 +5156,76 @@
 
   function openComments(id) {
     currentVideoId = id;
-    const v = allVideosCache.find(x => String(x.id) === String(id));
-    if (!v) return;
-    v.comments = normalizeCommentsArray(v.comments);
-    document.getElementById("commentsTitle").textContent = `Комментарии (${v.comments.length})`;
-    document.getElementById("commentsList").innerHTML = v.comments.length
-      ? v.comments.map(c => `<div class="comment-item"><b>${escapeHtml(c.user)}</b>: ${escapeHtml(c.text)}</div>`).join("")
-      : `<div style="color:#888;text-align:center;margin-top:30px;">Комментариев пока нет</div>`;
+    renderComments();
     openModal("commentsModal");
   }
 
+  function renderComments() {
+    const v = allVideosCache.find(x => String(x.id) === String(currentVideoId));
+    const list = document.getElementById("commentsList");
+    const comments = v ? normalizeCommentsArray(v.comments) : [];
+    document.getElementById("commentsTitle").textContent = `Комментарии (${comments.length})`;
+    list.innerHTML = comments.length
+      ? comments.map(c => `<div class="comment-item"><b>${escapeHtml(c.author || "@user")}:</b> ${escapeHtml(c.text)}</div>`).join("")
+      : `<div style="color:#777; text-align:center; padding:20px;">Пока нет комментариев</div>`;
+  }
+
   async function addComment() {
-    if (!currentUser) { closeModal("commentsModal"); return openAuthModal("login"); }
     const inp = document.getElementById("commentInput");
     const text = inp.value.trim();
-    if (!text || currentVideoId === null) return;
+    if (!text || !currentVideoId) return;
     const v = allVideosCache.find(x => String(x.id) === String(currentVideoId));
     if (!v) return;
-    v.comments = normalizeCommentsArray(v.comments);
-    v.comments.push({ user: userProfile.handle, text });
+    const comments = normalizeCommentsArray(v.comments);
+    comments.push({ author: currentUser ? userProfile.handle : "@гость", text });
+    v.comments = comments;
     inp.value = "";
-    openComments(v.id);
-    addNotification("💬", `${userProfile.handle} прокомментировал(а): «${text}»`);
-    if (sb && !String(v.id).startsWith("stock-")) {
+    renderComments();
+    if (sb && !v.is_stock) {
       try { await sb.from("videos").update({ comments: v.comments }).eq("id", v.id); } catch (_e) {}
     }
   }
 
+  function shareVideo() {
+    const url = window.location.href;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(() => showToastMessage("Ссылка на видео скопирована в буфер обмена")).catch(() => {});
+    }
+    showToastMessage("Ссылка на видео готова к отправке");
+  }
+
+  function renderProfileScreen() {
+    if (!currentUser) return;
+    updateAuthUI();
+    renderProfileGrid();
+  }
+
   function renderProfileHeader() {
-    const cleanHandle = normalizeAuthorHandle(userProfile.handle);
-    const displayName = (userProfile.name || cleanHandle.replace(/^@/, "") || "Kharkiv.ua").trim();
-    const bioText = (userProfile.bio || "Целуй экран пока онлайн ✓").trim();
-    const thoughtText = (userProfile.thought || "Что у вас на уме...").trim();
+    const displayName = userProfile.name || "Kharkiv.ua";
+    const rawHandle = (userProfile.handle || "@kharkiv_ua__").trim();
+    const handleText = rawHandle.startsWith("@") ? rawHandle : "@" + rawHandle;
+    const bioText = userProfile.bio || "Целуй экран пока онлайн ✓";
+    const thoughtText = userProfile.thought || "Что у вас на уме...";
 
     const topNameEl = document.getElementById("profTopName");
     const handleEl = document.getElementById("profHandle");
     const bioEl = document.getElementById("profBio");
     const thoughtEl = document.getElementById("thoughtBubble");
-    const bannerImg = document.getElementById("bannerImgDisplay");
-
     if (topNameEl) topNameEl.textContent = displayName;
-    if (handleEl) handleEl.textContent = cleanHandle;
+    if (handleEl) handleEl.textContent = handleText;
     if (bioEl) bioEl.textContent = bioText;
     if (thoughtEl) thoughtEl.textContent = thoughtText;
 
+    const av = document.getElementById("avatarDisplay");
+    if (av) {
+      if (userProfile.avatar) {
+        av.innerHTML = `<img src="${escapeHtml(userProfile.avatar)}" alt="${escapeHtml(displayName)}">`;
+      } else {
+        av.textContent = displayName.charAt(0).toUpperCase() || "♪";
+      }
+    }
+
+    const bannerImg = document.getElementById("bannerImgDisplay");
     if (bannerImg) {
       if (userProfile.banner) {
         bannerImg.src = userProfile.banner;
@@ -5226,16 +5236,18 @@
       }
     }
 
-    const av = document.getElementById("avatarDisplay");
-    if (av) {
-      av.innerHTML = userProfile.avatar
-        ? `<img src="${escapeHtml(userProfile.avatar)}" alt="${escapeHtml(displayName)}">`
-        : escapeHtml(displayName.charAt(0).toUpperCase() || "♪");
-    }
+    const mine = allVideosCache.filter(v => isOwnVideo(v));
+    const totalLikes = mine.reduce((s, v) => s + (v.likes || 0), 0);
+    const statFollowers = document.getElementById("statFollowers");
+    const statLikes = document.getElementById("statLikes");
+    if (statFollowers) statFollowers.textContent = String(mine.length);
+    if (statLikes) statLikes.textContent = String(totalLikes);
+    syncFollowingUI();
   }
 
   function editThoughtBubble() {
-    const nextThought = prompt("Что у вас на уме? (короткая заметка в профиле):", userProfile.thought || "Что у вас на уме...");
+    if (!currentUser) return openAuthModal("login");
+    const nextThought = prompt("Что у вас на уме? (короткая заметка у аватара)", userProfile.thought || "Что у вас на уме...");
     if (nextThought === null) return;
     userProfile.thought = nextThought.trim() || "Что у вас на уме...";
     persistProfile();
@@ -5249,165 +5261,21 @@
     if (type === "following") {
       titleEl.textContent = `Подписки (${followingAuthors.length})`;
       if (!followingAuthors.length) {
-        bodyEl.innerHTML = `<div style="color:#888;text-align:center;padding:24px;font-size:13.5px;">Вы пока ни на кого не подписаны. Нажмите <b>+</b> на аватарке автора в ленте.</div>`;
+        bodyEl.innerHTML = `<div style="color:#888; text-align:center; padding:24px; font-size:13.5px;">Вы пока ни на кого не подписаны. Нажмите + на аватарке автора в ленте.</div>`;
       } else {
-        bodyEl.innerHTML = followingAuthors.map(h => {
-          const norm = normalizeAuthorHandle(h);
-          return `
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:#242429;padding:10px 12px;border-radius:10px;">
-              <div style="font-weight:700;font-size:14px;cursor:pointer;" onclick="closeModal('followListModal'); filterVideosByPerson('${escapeHtml(norm)}');">${escapeHtml(norm)}</div>
-              <button type="button" class="secondary-btn" style="padding:6px 10px;font-size:12px;" onclick="toggleFollowAuthor('${escapeHtml(norm)}', event); openFollowListModal('following');">Отписаться</button>
-            </div>`;
-        }).join("");
+        bodyEl.innerHTML = followingAuthors.map(h => `
+          <div style="display:flex; align-items:center; justify-content:space-between; background:#252525; padding:10px 12px; border-radius:10px;">
+            <span style="font-weight:700; font-size:14px; cursor:pointer;" onclick="closeModal('followListModal'); filterVideosByPerson('${escapeHtml(h)}');">${escapeHtml(h)}</span>
+            <button onclick="toggleFollowAuthor('${escapeHtml(h)}', event); openFollowListModal('following');" style="background:#3a3a3a; color:#fff; border:none; padding:6px 10px; border-radius:7px; font-size:12px; cursor:pointer;">Отписаться</button>
+          </div>
+        `).join("");
       }
     } else {
-      const followerCount = Number(document.getElementById("statFollowers")?.textContent || 0);
-      titleEl.textContent = `Подписчики (${followerCount})`;
-      bodyEl.innerHTML = `<div style="color:#9a9aa6;text-align:center;padding:24px;font-size:13.5px;">У вас пока ${followerCount} подписчиков. Публикуйте больше видео и общайтесь в комментариях!</div>`;
+      const mine = allVideosCache.filter(v => isOwnVideo(v));
+      titleEl.textContent = `Публикации профиля (${mine.length})`;
+      bodyEl.innerHTML = `<div style="color:#aaa; padding:16px; text-align:center; font-size:13.5px; line-height:1.45;">У вас опубликовано видео: <b>${mine.length}</b>.<br>Подписчики на ваших роликах появляются автоматически при подписке других пользователей.</div>`;
     }
     openModal("followListModal");
-  }
-
-  function openEditProfile() {
-    document.getElementById("editNameInput").value = userProfile.name;
-    document.getElementById("editHandleInput").value = userProfile.handle;
-    document.getElementById("editBioInput").value = userProfile.bio;
-    openModal("editProfileModal");
-  }
-
-  async function logoutUserFromSettings() {
-    closeModal("editProfileModal");
-    await logoutUser();
-  }
-
-  function saveProfile() {
-    userProfile.name = document.getElementById("editNameInput").value.trim() || "Пользователь";
-    let h = document.getElementById("editHandleInput").value.trim() || "@user";
-    if (!h.startsWith("@")) h = "@" + h;
-    userProfile.handle = h;
-    userProfile.bio = document.getElementById("editBioInput").value.trim();
-    persistProfile();
-    closeModal("editProfileModal");
-  }
-
-  function resizeImageToDataUrl(file, maxWidth, maxHeight, quality) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onerror = () => reject(new Error("Не удалось прочитать файл изображения"));
-      reader.onload = () => {
-        const img = new Image();
-        img.onerror = () => reject(new Error("Не удалось декодировать изображение"));
-        img.onload = () => {
-          let w = img.width || maxWidth;
-          let h = img.height || maxHeight;
-          const scale = Math.min(1, maxWidth / w, maxHeight / h);
-          w = Math.max(1, Math.round(w * scale));
-          h = Math.max(1, Math.round(h * scale));
-          const canvas = document.createElement("canvas");
-          canvas.width = w;
-          canvas.height = h;
-          const ctx = canvas.getContext("2d");
-          ctx.drawImage(img, 0, 0, w, h);
-          try {
-            resolve(canvas.toDataURL("image/jpeg", quality));
-          } catch (_e) {
-            resolve(String(reader.result || ""));
-          }
-        };
-        img.src = String(reader.result || "");
-      };
-      reader.readAsDataURL(file);
-    });
-  }
-
-  function extractVideoPosterBlob(file) {
-    return new Promise((resolve) => {
-      try {
-        const url = URL.createObjectURL(file);
-        const vid = document.createElement("video");
-        vid.muted = true;
-        vid.playsInline = true;
-        vid.preload = "auto";
-        let done = false;
-
-        const finish = (blob) => {
-          if (done) return;
-          done = true;
-          clearTimeout(timer);
-          try { vid.pause(); } catch (_e) {}
-          vid.removeAttribute("src");
-          try { vid.load(); } catch (_e) {}
-          try { URL.revokeObjectURL(url); } catch (_e) {}
-          resolve(blob || null);
-        };
-
-        const timer = setTimeout(() => finish(null), 4500);
-
-        const snapFrame = () => {
-          try {
-            const vw = vid.videoWidth || 360;
-            const vh = vid.videoHeight || 640;
-            const scale = Math.min(1, 480 / Math.max(vw, vh));
-            const cw = Math.max(2, Math.round(vw * scale));
-            const ch = Math.max(2, Math.round(vh * scale));
-            const canvas = document.createElement("canvas");
-            canvas.width = cw;
-            canvas.height = ch;
-            const ctx = canvas.getContext("2d");
-            ctx.drawImage(vid, 0, 0, cw, ch);
-            canvas.toBlob((b) => finish(b), "image/jpeg", 0.72);
-          } catch (_e) {
-            finish(null);
-          }
-        };
-
-        vid.onloadeddata = () => {
-          const targetT = Number.isFinite(vid.duration) && vid.duration > 1 ? Math.min(1, vid.duration * 0.1) : 0;
-          if (targetT > 0) {
-            vid.currentTime = targetT;
-            vid.onseeked = snapFrame;
-          } else {
-            snapFrame();
-          }
-        };
-        vid.onerror = () => finish(null);
-        vid.src = url;
-        vid.load();
-      } catch (_e) {
-        resolve(null);
-      }
-    });
-  }
-
-  function buildFallbackPosterDataUri(video, authorHandle) {
-    const cleanAuthor = normalizeAuthorHandle(authorHandle || "@user");
-    const initial = cleanAuthor.replace(/^@/, "").charAt(0).toUpperCase() || "♪";
-    const rawCap = String(video?.caption || "").replace(/[#<>"]/g, " ").trim();
-    const shortCap = rawCap.slice(0, 26) + (rawCap.length > 26 ? "…" : "");
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="640" viewBox="0 0 360 640"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#141824"/><stop offset="50%" stop-color="#221226"/><stop offset="100%" stop-color="#0d0e14"/></linearGradient></defs><rect width="360" height="640" fill="url(#g)"/><circle cx="180" cy="285" r="54" fill="rgba(255,255,255,0.08)" stroke="#25f4ee" stroke-opacity="0.45" stroke-width="2"/><text x="180" y="303" text-anchor="middle" fill="#ffffff" font-size="40" font-weight="800" font-family="Arial,sans-serif">${initial}</text><text x="180" y="370" text-anchor="middle" fill="#25f4ee" font-size="15" font-weight="700" font-family="Arial,sans-serif">${cleanAuthor}</text>${shortCap ? `<text x="180" y="396" text-anchor="middle" fill="#b8bac6" font-size="12" font-family="Arial,sans-serif">${shortCap}</text>` : ""}</svg>`;
-    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-  }
-
-  async function changeAvatar(e) {
-    const f = e.target.files[0];
-    if (!f) return;
-    try {
-      userProfile.avatar = await resizeImageToDataUrl(f, 320, 320, 0.82);
-      persistProfile();
-    } catch (err) {
-      showToastMessage("Не удалось обновить аватар: " + (err?.message || err));
-    }
-  }
-
-  async function changeBanner(e) {
-    const f = e.target.files[0];
-    if (!f) return;
-    try {
-      userProfile.banner = await resizeImageToDataUrl(f, 900, 500, 0.8);
-      persistProfile();
-    } catch (err) {
-      showToastMessage("Не удалось обновить фон профиля: " + (err?.message || err));
-    }
   }
 
   function switchProfileTab(tab) {
@@ -5417,191 +5285,124 @@
     renderProfileGrid();
   }
 
-  function renderProfileScreen() {
-    renderProfileHeader();
-    const mine = allVideosCache.filter(v => isOwnVideo(v));
-    const totalLikes = mine.reduce((s, v) => s + (v.likes || 0), 0);
-    document.getElementById("statLikes").textContent = totalLikes;
-    document.getElementById("statFollowing").textContent = followingAuthors.length;
-    renderProfileGrid();
-  }
-
-  function getProfileGridItems() {
-    return currentProfileTab === "mine"
-      ? allVideosCache.filter(v => isOwnVideo(v))
-      : allVideosCache.filter(v => likedIds.some(x => String(x) === String(v.id)));
-  }
-
   function renderProfileGrid() {
     const grid = document.getElementById("profileGrid");
-    const items = getProfileGridItems();
-    if (!items.length) {
-      grid.innerHTML = `<div class="grid-empty">${currentProfileTab === "mine" ? "У вас пока нет опубликованных видео. Нажмите + чтобы загрузить!" : "Нет понравившихся видео"}</div>`;
+    const list = currentProfileTab === "mine"
+      ? allVideosCache.filter(v => isOwnVideo(v))
+      : allVideosCache.filter(v => likedIds.includes(v.id));
+
+    if (!list.length) {
+      grid.innerHTML = `<div class="grid-empty">${currentProfileTab === "mine" ? "У вас пока нет опубликованных видео.<br>Нажмите + чтобы загрузить!" : "Нет понравившихся видео"}</div>`;
       return;
     }
-    grid.innerHTML = "";
-    items.forEach((v, idx) => {
-      const div = document.createElement("div");
-      div.className = "grid-item";
-      div.dataset.videoId = String(v.id);
+
+    grid.innerHTML = list.map((v, idx) => {
       const canDelete = currentProfileTab === "mine" && isOwnVideo(v);
-      const mediaUrl = String(v.video_url || "");
+      const vidUrl = String(v.video_url || "").trim();
       const isImg = Boolean(
         v.media_type === "image" ||
-        /^data:image\//i.test(mediaUrl) ||
-        /\.(jpe?g|png|gif|webp|avif)(\?|#|$)/i.test(mediaUrl)
+        /^data:image\//i.test(vidUrl) ||
+        /\.(jpe?g|png|gif|webp|avif)(\?|#|$)/i.test(vidUrl)
       );
-      const posterAttr = v.poster_url ? ` poster="${escapeHtml(v.poster_url)}"` : "";
-      const mediaHtml = isImg
-        ? `<img src="${escapeHtml(mediaUrl)}" alt="${escapeHtml(v.caption || "Фото")}" style="width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;">`
-        : `<video src="${escapeHtml(mediaUrl)}"${posterAttr} muted playsinline preload="metadata"></video>`;
-      div.innerHTML = `
-        ${mediaHtml}
-        ${canDelete ? `<button type="button" class="grid-del-btn" data-video-id="${escapeHtml(String(v.id))}" title="Удалить видео" aria-label="Удалить видео">🗑</button>` : ""}
-        <div class="grid-views">▷ ${(v.likes || 0) * 12 + 16}</div>
+      const posterAttr = buildFallbackPosterDataUri(v, v.author);
+      return `
+        <div class="grid-item" data-video-id="${escapeHtml(String(v.id))}" onclick="openProfilePlayer(${idx}, '${currentProfileTab}')">
+          ${isImg
+            ? `<img src="${escapeHtml(vidUrl)}" alt="${escapeHtml(v.caption || "Фото")}" style="width:100%;height:100%;object-fit:cover;display:block;">`
+            : `<video src="${escapeHtml(vidUrl)}" ${posterAttr ? `poster="${escapeHtml(posterAttr)}"` : ""} muted playsinline preload="none"></video>`
+          }
+          <div class="grid-views">▷ ${(v.likes || 0) * 12 + 16}</div>
+          ${canDelete ? `<button class="grid-del-btn" type="button" title="Удалить видео" aria-label="Удалить видео" onclick="deleteVideoFromGrid('${escapeHtml(String(v.id))}', event)">✕</button>` : ""}
+        </div>
       `;
-      if (canDelete) {
-        const delBtn = div.querySelector(".grid-del-btn");
-        if (delBtn) {
-          delBtn.addEventListener("click", (ev) => {
-            ev.stopPropagation();
-            deleteVideoItem(String(v.id), div);
-          });
-        }
-      }
-      div.onclick = () => openProfilePlayer(idx);
-      grid.appendChild(div);
-    });
+    }).join("");
   }
 
-  let toastTimer = null;
-  function showToastMessage(msg) {
-    const el = document.getElementById("ttToastMsg");
-    if (!el) return;
-    el.textContent = msg;
-    el.classList.add("show");
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      el.classList.remove("show");
+  function showToastMessage(text) {
+    const toast = document.getElementById("ttToastMsg");
+    if (!toast) return;
+    toast.textContent = text;
+    toast.classList.add("show");
+    clearTimeout(toast._hideTimer);
+    toast._hideTimer = setTimeout(() => {
+      toast.classList.remove("show");
     }, 2400);
   }
 
-  function extractStoragePathFromUrl(videoUrl) {
-    if (!videoUrl || typeof videoUrl !== "string") return "";
-    const marker = "/storage/v1/object/public/videos/";
-    const idx = videoUrl.indexOf(marker);
-    if (idx === -1) return "";
-    const rawPath = videoUrl.slice(idx + marker.length).split("?")[0];
-    try {
-      return decodeURIComponent(rawPath);
-    } catch (_e) {
-      return rawPath;
-    }
-  }
-
-  function purgeVideoLocally(videoId) {
-    const idStr = String(videoId);
-    allVideosCache = allVideosCache.filter(v => String(v.id) !== idStr);
-    likedIds = likedIds.filter(x => String(x) !== idStr);
-    bookmarkedIds = bookmarkedIds.filter(x => String(x) !== idStr);
-    try { localStorage.setItem("tt_liked_ids", JSON.stringify(likedIds)); } catch (_e) {}
-    try { localStorage.setItem("tt_bookmarked_ids", JSON.stringify(bookmarkedIds)); } catch (_e) {}
-    try {
-      const cached = safeReadJson("tt_videos_cache_v1", []);
-      if (Array.isArray(cached)) {
-        const filtered = cached.filter(x => String(x.id) !== idStr);
-        localStorage.setItem("tt_videos_cache_v1", JSON.stringify(filtered));
-      }
-    } catch (_e) {}
-  }
-
-  async function performVideoDeletion(videoId, gridCardEl = null) {
-    const idStr = String(videoId);
-    const targetObj = allVideosCache.find(v => String(v.id) === idStr);
-    if (!targetObj) return;
-
-    if (gridCardEl) {
-      gridCardEl.classList.add("deleting-anim");
-    }
-
-    const playerOverlay = document.getElementById("profilePlayerOverlay");
-    const playerFeed = document.getElementById("profilePlayerFeed");
-    const activePlayerCard = playerFeed?.querySelector(`.video-card[data-video-id="${CSS.escape(idStr)}"]`);
-    if (activePlayerCard) {
-      activePlayerCard.classList.add("deleting-card-anim");
-    }
-
-    await new Promise(r => setTimeout(r, 450));
-
-    if (sb && !idStr.startsWith("stock-")) {
-      const storagePath = extractStoragePathFromUrl(targetObj.video_url || "");
-      if (storagePath) {
-        try {
-          await sb.storage.from("videos").remove([storagePath]);
-        } catch (_stErr) {}
-      }
-      try {
-        await sb.from("videos").delete().eq("id", targetObj.id);
-      } catch (_dbErr) {}
-    }
-
-    purgeVideoLocally(idStr);
-    addNotification("🗑", `Видео «${targetObj.caption || "без названия"}» удалено`);
-    showToastMessage("Видео успешно удалено");
-
-    if (playerOverlay?.classList.contains("open")) {
-      const remaining = getProfileGridItems();
-      if (!remaining.length) {
-        closeProfilePlayer();
-      } else {
-        const nextIdx = Math.min(currentPlayerIndex, remaining.length - 1);
-        openProfilePlayer(nextIdx);
-      }
-    }
-
-    if (activeScreen === "home") {
-      if (activeFeedQuery || activeFeedAuthorFilter) {
-        applyFeedFilter(activeFeedQuery, activeFeedAuthorFilter);
-      } else {
-        renderFeedList("feed", allVideosCache, "Видео пока нет. Нажмите + чтобы загрузить!");
-      }
-      playVisibleVideoIn("feed");
-    } else if (activeScreen === "friends") {
-      renderFriendsFeed();
-    }
-
-    if (currentUser) {
-      renderProfileScreen();
-    }
-  }
-
-  async function deleteVideoItem(videoId, gridCardEl = null) {
-    if (!currentUser) return openAuthModal("login");
-    const targetObj = allVideosCache.find(v => String(v.id) === String(videoId));
-    if (!targetObj || !isOwnVideo(targetObj)) {
+  async function performVideoDeletion(videoId) {
+    const target = allVideosCache.find(x => String(x.id) === String(videoId));
+    if (!target) return;
+    if (!isOwnVideo(target)) {
       showToastMessage("Удалять можно только свои видео");
       return;
     }
-    if (!confirm("Удалить это видео без возможности восстановления?")) return;
-    await performVideoDeletion(videoId, gridCardEl);
+
+    const gridItem = document.querySelector(`.grid-item[data-video-id="${CSS.escape(String(videoId))}"]`);
+    const feedCard = document.querySelector(`.video-card[data-video-id="${CSS.escape(String(videoId))}"]`);
+    if (gridItem) gridItem.classList.add("deleting-anim");
+    if (feedCard) feedCard.classList.add("deleting-card-anim");
+
+    await new Promise(r => setTimeout(r, 340));
+
+    if (sb && !target.is_stock) {
+      try {
+        await sb.from("videos").delete().eq("id", target.id);
+      } catch (_e) {}
+    }
+
+    allVideosCache = allVideosCache.filter(x => String(x.id) !== String(videoId));
+    likedIds = likedIds.filter(x => String(x.id) !== String(videoId));
+    bookmarkedIds = bookmarkedIds.filter(x => String(x.id) !== String(videoId));
+    try {
+      localStorage.setItem("tt_liked_ids", JSON.stringify(likedIds));
+      localStorage.setItem("tt_bookmarked_ids", JSON.stringify(bookmarkedIds));
+    } catch (_e) {}
+
+    addNotification("🗑️", `Видео «${(target.caption || "без названия").slice(0, 30)}» удалено`);
+    showToastMessage("Видео удалено ✨");
+
+    if (document.getElementById("profilePlayerOverlay")?.classList.contains("open")) {
+      const remaining = currentProfileTab === "mine"
+        ? allVideosCache.filter(v => isOwnVideo(v))
+        : allVideosCache.filter(v => likedIds.includes(v.id));
+      if (!remaining.length) {
+        closeProfilePlayer();
+      } else {
+        renderFeedList("profilePlayerFeed", remaining, "Нет видео", true);
+      }
+    }
+
+    if (activeFeedQuery || activeFeedAuthorFilter) {
+      applyFeedFilter(activeFeedQuery, activeFeedAuthorFilter);
+    } else {
+      renderFeedList("feed", allVideosCache, "Видео пока нет. Нажмите + чтобы загрузить!");
+    }
+    if (activeScreen === "friends") renderFriendsFeed();
+    if (activeScreen === "profile" && currentUser) renderProfileScreen();
   }
 
-  async function deleteCurrentPlayerVideo() {
+  function deleteVideoFromGrid(videoId, ev) {
+    if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
+    const target = allVideosCache.find(x => String(x.id) === String(videoId));
+    if (!target || !isOwnVideo(target)) return;
+    if (!confirm("Удалить это видео без возможности восстановления?")) return;
+    performVideoDeletion(videoId);
+  }
+
+  function deleteCurrentPlayerVideo() {
     const btn = document.getElementById("playerDeleteVideoBtn");
     const vidId = btn?.dataset?.videoId;
     if (!vidId) return;
-    await deleteVideoItem(vidId, null);
+    if (!confirm("Удалить это видео без возможности восстановления?")) return;
+    performVideoDeletion(vidId);
   }
 
-  let currentPlayerIndex = 0;
-  let playerSwipeStartX = 0;
-  let playerSwipeStartY = 0;
+  function openProfilePlayer(startIdx, tabType) {
+    const list = tabType === "mine"
+      ? allVideosCache.filter(v => isOwnVideo(v))
+      : allVideosCache.filter(v => likedIds.includes(v.id));
+    if (!list.length) return;
 
-  function openProfilePlayer(startIndex) {
-    const items = getProfileGridItems();
-    if (!items.length) return;
-
-    currentPlayerIndex = Math.max(0, Math.min(startIndex, items.length - 1));
     pauseAllVideosEverywhere();
 
     const overlay = document.getElementById("profilePlayerOverlay");
@@ -5609,69 +5410,71 @@
     overlay.classList.add("open");
     updateSoundButtonVisibility();
 
-    renderFeedList("profilePlayerFeed", items, "", true);
+    renderFeedList("profilePlayerFeed", list, "Нет видео", true);
 
-    const pFeed = document.getElementById("profilePlayerFeed");
-    requestAnimationFrame(() => {
-      const slotH = pFeed.clientHeight || pFeed.getBoundingClientRect().height || window.innerHeight;
-      pFeed.scrollTop = currentPlayerIndex * slotH;
-      syncWindowAroundIndex(pFeed, currentPlayerIndex, true);
-    });
-
-    const activeVid = items[currentPlayerIndex];
-    const views = (activeVid.likes || 0) * 12 + 16;
-    document.getElementById("playerViewsCount").textContent = `Просмотры: ${views}`;
+    const feedEl = document.getElementById("profilePlayerFeed");
+    const h = feedEl.clientHeight || 700;
+    const targetIdx = Math.max(0, Math.min(list.length - 1, startIdx));
+    feedEl.scrollTop = targetIdx * h;
+    syncWindowAroundIndex(feedEl, targetIdx, true);
+    setupSwipeBackOnPlayer();
   }
 
   function closeProfilePlayer() {
     const overlay = document.getElementById("profilePlayerOverlay");
-    const pFeed = document.getElementById("profilePlayerFeed");
-    pFeed.querySelectorAll("video").forEach(v => {
+    overlay.classList.remove("open");
+    overlay.style.transform = "translateX(0)";
+    document.querySelectorAll("#profilePlayerFeed video").forEach(v => {
       try {
         v.pause();
         v.preload = "none";
         if (v.getAttribute("src")) v.removeAttribute("src");
       } catch (_e) {}
     });
-    pFeed.innerHTML = "";
-    overlay.classList.remove("open");
-    overlay.style.transform = "translateX(0)";
     updateSoundButtonVisibility();
-    if (activeScreen === "home") {
-      playVisibleVideoIn("feed");
-    } else if (activeScreen === "friends") {
-      playVisibleVideoIn("friendsFeed");
-    }
+    if (activeScreen === "home") playVisibleVideoIn("feed");
+    if (activeScreen === "friends") playVisibleVideoIn("friendsFeed");
   }
 
-  (function initPlayerEdgeSwipe() {
+  function setupSwipeBackOnPlayer() {
     const overlay = document.getElementById("profilePlayerOverlay");
-    overlay.addEventListener("touchstart", (e) => {
-      if (!overlay.classList.contains("open")) return;
-      playerSwipeStartX = e.touches[0].clientX;
-      playerSwipeStartY = e.touches[0].clientY;
+    if (overlay._swipeBound) return;
+    overlay._swipeBound = true;
+
+    let startX = 0, startY = 0, tracking = false;
+
+    overlay.addEventListener("touchstart", e => {
+      if (e.touches.length !== 1) return;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      tracking = startX < 45;
     }, { passive: true });
 
-    overlay.addEventListener("touchmove", (e) => {
-      if (!overlay.classList.contains("open")) return;
-      const dx = e.touches[0].clientX - playerSwipeStartX;
-      const dy = e.touches[0].clientY - playerSwipeStartY;
-      if (playerSwipeStartX < 45 && dx > 15 && Math.abs(dx) > Math.abs(dy)) {
+    overlay.addEventListener("touchmove", e => {
+      if (!tracking || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - startX;
+      const dy = e.touches[0].clientY - startY;
+      if (Math.abs(dy) > Math.abs(dx) && dx < 20) {
+        tracking = false;
+        overlay.style.transform = "translateX(0)";
+        return;
+      }
+      if (dx > 0) {
         overlay.style.transform = `translateX(${Math.min(dx, 180)}px)`;
       }
     }, { passive: true });
 
-    overlay.addEventListener("touchend", (e) => {
-      if (!overlay.classList.contains("open")) return;
-      const dx = e.changedTouches[0].clientX - playerSwipeStartX;
-      const dy = e.changedTouches[0].clientY - playerSwipeStartY;
-      if (playerSwipeStartX < 45 && dx > 75 && Math.abs(dx) > Math.abs(dy)) {
+    overlay.addEventListener("touchend", e => {
+      if (!tracking) return;
+      tracking = false;
+      const endX = e.changedTouches[0]?.clientX || startX;
+      const dx = endX - startX;
+      overlay.style.transform = "translateX(0)";
+      if (dx > 75) {
         closeProfilePlayer();
-      } else {
-        overlay.style.transform = "translateX(0)";
       }
-    }, { passive: true });
-  })();
+    });
+  }
 
   function searchFromPlayer() {
     const q = document.getElementById("playerSearchInput").value.trim();
@@ -5680,35 +5483,32 @@
   }
 
   function toggleVideoPrivacy() {
-    const pFeed = document.getElementById("profilePlayerFeed");
-    const activeCard = getMostVisibleCard(pFeed);
-    const vidId = activeCard?.dataset?.videoId;
-    const v = allVideosCache.find(x => String(x.id) === String(vidId));
-    if (!v) return;
-    v.is_private = !v.is_private;
-    addNotification("🔒", `Видео «${v.caption || "без названия"}» теперь ${v.is_private ? "только для вас" : "доступно всем"}`);
-    showToastMessage(v.is_private ? "Настройка: только для вас" : "Настройка: доступно всем");
+    showToastMessage("Настройки доступа: Публичное видео (доступно всем в ленте)");
   }
 
+  let activeSearchTab = "videos";
   let activeFeedQuery = "";
   let activeFeedAuthorFilter = "";
-  let currentSearchTab = "videos";
 
   function openHomeSearch(initialQuery = "", tab = "videos") {
-    pauseAllVideosEverywhere();
     const overlay = document.getElementById("homeSearchOverlay");
-    const input = document.getElementById("homeSearchInput");
+    const inp = document.getElementById("homeSearchInput");
+    if (!overlay || !inp) return;
+    pauseAllVideosEverywhere();
+    activeSearchTab = tab === "people" ? "people" : "videos";
+    document.getElementById("searchTabVideos")?.classList.toggle("active", activeSearchTab === "videos");
+    document.getElementById("searchTabPeople")?.classList.toggle("active", activeSearchTab === "people");
+    inp.value = initialQuery || activeFeedQuery || "";
+    onHomeSearchInput();
     overlay.classList.add("open");
     updateSoundButtonVisibility();
-    switchSearchTab(tab, false);
-    input.value = initialQuery || activeFeedQuery || "";
-    onHomeSearchInput();
     renderSearchResults();
-    setTimeout(() => input.focus(), 60);
+    setTimeout(() => inp.focus(), 60);
   }
 
   function closeHomeSearch() {
     const overlay = document.getElementById("homeSearchOverlay");
+    if (!overlay) return;
     overlay.classList.remove("open");
     updateSoundButtonVisibility();
     if (activeScreen === "home") playVisibleVideoIn("feed");
@@ -5716,29 +5516,28 @@
   }
 
   function onHomeSearchInput() {
-    const val = document.getElementById("homeSearchInput").value;
-    const clearBtn = document.getElementById("homeSearchClearBtn");
-    clearBtn.classList.toggle("visible", val.length > 0);
+    const inp = document.getElementById("homeSearchInput");
+    const clr = document.getElementById("homeSearchClearBtn");
+    if (inp && clr) clr.classList.toggle("visible", inp.value.trim().length > 0);
     renderSearchResults();
   }
 
   function clearHomeSearch() {
-    const input = document.getElementById("homeSearchInput");
-    input.value = "";
+    const inp = document.getElementById("homeSearchInput");
+    if (inp) inp.value = "";
     onHomeSearchInput();
-    input.focus();
   }
 
-  function switchSearchTab(tab, shouldRender = true) {
-    currentSearchTab = tab === "people" ? "people" : "videos";
-    document.getElementById("searchTabVideos").classList.toggle("active", currentSearchTab === "videos");
-    document.getElementById("searchTabPeople").classList.toggle("active", currentSearchTab === "people");
-    if (shouldRender) renderSearchResults();
+  function switchSearchTab(tab) {
+    activeSearchTab = tab === "people" ? "people" : "videos";
+    document.getElementById("searchTabVideos")?.classList.toggle("active", activeSearchTab === "videos");
+    document.getElementById("searchTabPeople")?.classList.toggle("active", activeSearchTab === "people");
+    renderSearchResults();
   }
 
   function runHomeSearch() {
-    const q = document.getElementById("homeSearchInput").value.trim();
-    if (currentSearchTab === "videos") {
+    const q = (document.getElementById("homeSearchInput")?.value || "").trim();
+    if (activeSearchTab === "videos") {
       applyFeedFilter(q, "");
       closeHomeSearch();
     } else {
@@ -5746,168 +5545,165 @@
     }
   }
 
-  function applyQuickSearchChip(q, tab = "videos") {
-    document.getElementById("homeSearchInput").value = q;
-    onHomeSearchInput();
-    switchSearchTab(tab, true);
-  }
-
-  function getKnownPeopleList(query = "") {
-    const q = query.trim().toLowerCase().replace(/^@/, "");
+  function getKnownPeopleList() {
     const map = new Map();
-
-    const ensurePerson = (rawHandle) => {
-      const norm = normalizeAuthorHandle(rawHandle);
-      const key = norm.toLowerCase();
+    const addPerson = (rawHandle, extraVideos = 0, extraLikes = 0) => {
+      const h = normalizeAuthorHandle(rawHandle);
+      if (!h || h === "@user") return;
+      const key = h.toLowerCase();
       if (!map.has(key)) {
-        map.set(key, { handle: norm, videosCount: 0, totalLikes: 0 });
+        map.set(key, { handle: h, videosCount: 0, likesCount: 0 });
       }
-      return map.get(key);
+      const entry = map.get(key);
+      entry.videosCount += extraVideos;
+      entry.likesCount += extraLikes;
     };
 
-    allVideosCache.forEach(v => {
-      const p = ensurePerson(v.author);
-      p.videosCount += 1;
-      p.totalLikes += (v.likes || 0);
-    });
-
-    followingAuthors.forEach(h => ensurePerson(h));
-    if (currentUser && userProfile?.handle) {
-      ensurePerson(userProfile.handle);
-    }
-
-    const list = Array.from(map.values());
-    if (!q) return list;
-    return list.filter(p => p.handle.toLowerCase().includes(q));
+    allVideosCache.forEach(v => addPerson(v.author, 1, v.likes || 0));
+    followingAuthors.forEach(h => addPerson(h, 0, 0));
+    if (currentUser && userProfile?.handle) addPerson(userProfile.handle, 0, 0);
+    return Array.from(map.values());
   }
 
   function renderSearchResults() {
     const body = document.getElementById("homeSearchBody");
-    const qRaw = document.getElementById("homeSearchInput").value.trim();
+    const qRaw = (document.getElementById("homeSearchInput")?.value || "").trim();
     const q = qRaw.toLowerCase();
+    if (!body) return;
 
-    const trendingChips = ["#рек", "#влог", "#тренды", "#музыка", "природа", "смешное"];
-    const chipsHtml = `
+    const tagsHtml = `
       <div class="tt-search-section-title">Популярные запросы</div>
       <div class="tt-search-chips">
-        ${trendingChips.map(ch => `<button type="button" class="tt-search-chip" onclick="applyQuickSearchChip('${escapeHtml(ch)}', '${currentSearchTab}')">${escapeHtml(ch)}</button>`).join("")}
-      </div>
-    `;
+        <button class="tt-search-chip" onclick="applySearchChip('#рек')">#рек</button>
+        <button class="tt-search-chip" onclick="applySearchChip('#тренды')">#тренды</button>
+        <button class="tt-search-chip" onclick="applySearchChip('#влог')">#влог</button>
+        <button class="tt-search-chip" onclick="applySearchChip('#музыка')">#музыка</button>
+      </div>`;
 
-    if (currentSearchTab === "videos") {
-      const matchedVideos = !q
-        ? allVideosCache
+    if (activeSearchTab === "videos") {
+      const matched = !q
+        ? allVideosCache.slice(0, 12)
         : allVideosCache.filter(v =>
-            (v.caption || "").toLowerCase().includes(q) ||
+            String(v.caption || "").toLowerCase().includes(q) ||
             normalizeAuthorHandle(v.author).toLowerCase().includes(q)
           );
 
-      if (!matchedVideos.length) {
-        body.innerHTML = `${chipsHtml}<div class="tt-search-empty">По запросу «${escapeHtml(qRaw)}» видео не найдены.<br>Попробуйте другое слово или хэштег.</div>`;
+      if (!matched.length) {
+        body.innerHTML = `${tagsHtml}<div class="tt-search-empty">По запросу «${escapeHtml(qRaw)}» видео не найдено.</div>`;
         return;
       }
 
-      body.innerHTML = `
-        ${chipsHtml}
-        <div class="tt-search-section-title">Найдено видео: ${matchedVideos.length}</div>
-        <div class="tt-video-results-grid">
-          ${matchedVideos.map(v => {
-            const safeId = escapeHtml(String(v.id));
-            const posterAttr = v.poster_url ? ` poster="${escapeHtml(v.poster_url)}"` : "";
-            return `
-              <div class="tt-video-result-card" onclick="openFilteredVideoInHome('${safeId}')">
-                <div class="tt-video-result-thumb">
-                  <video src="${escapeHtml(v.video_url)}"${posterAttr} muted playsinline preload="metadata"></video>
-                  <div class="tt-video-result-likes">♥ ${v.likes || 0}</div>
-                </div>
-                <div class="tt-video-result-meta">
-                  <div class="tt-video-result-caption">${escapeHtml(v.caption || "Без описания")}</div>
-                  <div class="tt-video-result-author">${escapeHtml(normalizeAuthorHandle(v.author))}</div>
-                </div>
+      const headerLabel = q ? `Найдено видео: ${matched.length}` : "Рекомендуемые видео";
+      body.innerHTML = `${tagsHtml}<div class="tt-search-section-title">${headerLabel}</div><div class="tt-video-results-grid">${
+        matched.map(v => {
+          const author = normalizeAuthorHandle(v.author);
+          const posterAttr = buildFallbackPosterDataUri(v, author);
+          return `
+            <div class="tt-video-result-card" onclick="openFilteredVideoInHome('${escapeHtml(String(v.id))}', '${escapeHtml(qRaw)}')">
+              <div class="tt-video-result-thumb">
+                <video src="${escapeHtml(v.video_url)}" ${posterAttr ? `poster="${escapeHtml(posterAttr)}"` : ""} muted playsinline preload="none"></video>
+                <div class="tt-video-result-likes">♥ ${v.likes || 0}</div>
               </div>
-            `;
-          }).join("")}
-        </div>
-      `;
+              <div class="tt-video-result-meta">
+                <div class="tt-video-result-caption">${escapeHtml(v.caption || "Без описания")}</div>
+                <div class="tt-video-result-author">${escapeHtml(author)}</div>
+              </div>
+            </div>`;
+        }).join("")
+      }</div>`;
     } else {
-      const people = getKnownPeopleList(qRaw);
-      if (!people.length) {
-        body.innerHTML = `${chipsHtml}<div class="tt-search-empty">Люди по запросу «${escapeHtml(qRaw)}» не найдены.</div>`;
+      const people = getKnownPeopleList();
+      const matchedPeople = !q
+        ? people
+        : people.filter(p =>
+            p.handle.toLowerCase().includes(q) ||
+            p.handle.replace(/^@/, "").toLowerCase().includes(q)
+          );
+
+      if (!matchedPeople.length) {
+        body.innerHTML = `${tagsHtml}<div class="tt-search-empty">Пользователи по запросу «${escapeHtml(qRaw)}» не найдены.</div>`;
         return;
       }
 
-      body.innerHTML = `
-        ${chipsHtml}
-        <div class="tt-search-section-title">Авторы и пользователи: ${people.length}</div>
-        <div class="tt-people-list">
-          ${people.map(p => {
-            const isSub = followingAuthors.includes(p.handle);
-            const avInner = renderAvatarInnerHtml(p.handle);
-            return `
-              <div class="tt-person-row">
-                <div class="tt-person-left" onclick="filterVideosByPerson('${escapeHtml(p.handle)}')">
-                  <div class="tt-person-avatar">${avInner}</div>
-                  <div class="tt-person-info">
-                    <div class="tt-person-handle">${escapeHtml(p.handle)}</div>
-                    <div class="tt-person-sub">Видео: ${p.videosCount} · Лайков: ${p.totalLikes}</div>
-                  </div>
+      body.innerHTML = `${tagsHtml}<div class="tt-search-section-title">Люди (${matchedPeople.length})</div><div class="tt-people-list">${
+        matchedPeople.map(p => {
+          const isSub = followingAuthors.includes(p.handle);
+          const avInner = renderAvatarInnerHtml(p.handle);
+          return `
+            <div class="tt-person-row">
+              <div class="tt-person-left" onclick="filterVideosByPerson('${escapeHtml(p.handle)}')">
+                <div class="tt-person-avatar">${avInner}</div>
+                <div class="tt-person-info">
+                  <div class="tt-person-handle">${escapeHtml(p.handle)}</div>
+                  <div class="tt-person-sub">Видео: ${p.videosCount} · Лайков: ${p.likesCount}</div>
                 </div>
-                <button type="button" class="tt-person-follow-btn ${isSub ? 'following' : ''}" onclick="toggleFollowAuthor('${escapeHtml(p.handle)}', event)">
-                  ${isSub ? 'Вы подписаны' : 'Подписаться'}
-                </button>
               </div>
-            `;
-          }).join("")}
-        </div>
-      `;
+              <button class="tt-person-follow-btn ${isSub ? 'following' : ''}" onclick="togglePersonFromSearch('${escapeHtml(p.handle)}', this)">${isSub ? 'Вы подписаны' : 'Подписаться'}</button>
+            </div>`;
+        }).join("")
+      }</div>`;
+    }
+  }
+
+  function applySearchChip(tagText) {
+    const inp = document.getElementById("homeSearchInput");
+    if (inp) inp.value = tagText;
+    onHomeSearchInput();
+  }
+
+  function togglePersonFromSearch(handle, btnEl) {
+    toggleFollowAuthor(handle, { stopPropagation() {} });
+    const isSub = followingAuthors.includes(normalizeAuthorHandle(handle));
+    if (btnEl) {
+      btnEl.classList.toggle("following", isSub);
+      btnEl.textContent = isSub ? "Вы подписаны" : "Подписаться";
     }
   }
 
   function filterVideosByPerson(authorHandle) {
-    const normAuthor = normalizeAuthorHandle(authorHandle);
-    applyFeedFilter("", normAuthor);
+    const h = normalizeAuthorHandle(authorHandle);
+    applyFeedFilter("", h);
     closeHomeSearch();
-    switchScreen("home");
+    if (activeScreen !== "home") switchScreen("home");
   }
 
-  function openFilteredVideoInHome(videoId) {
-    const q = document.getElementById("homeSearchInput").value.trim();
-    applyFeedFilter(q, "");
+  function openFilteredVideoInHome(videoId, queryText = "") {
+    applyFeedFilter(queryText, "");
     closeHomeSearch();
-    switchScreen("home");
-    requestAnimationFrame(() => {
-      const feed = document.getElementById("feed");
-      const list = feed?._itemsList || [];
-      const foundIdx = list.findIndex(v => String(v.id) === String(videoId));
-      if (foundIdx >= 0) {
-        const slotH = feed.clientHeight || feed.getBoundingClientRect().height || window.innerHeight;
-        feed.scrollTop = foundIdx * slotH;
-        syncWindowAroundIndex(feed, foundIdx, false);
-      }
-    });
+    if (activeScreen !== "home") switchScreen("home");
+    const feedEl = document.getElementById("feed");
+    if (!feedEl) return;
+    const cards = Array.from(feedEl.querySelectorAll(".video-card"));
+    const targetCard = cards.find(c => String(c.dataset.videoId) === String(videoId));
+    if (targetCard) {
+      targetCard.scrollIntoView({ behavior: "instant" });
+      activateSingleCardInFeed(feedEl, targetCard, false);
+    }
   }
 
-  function applyFeedFilter(queryText = "", authorFilter = "") {
-    activeFeedQuery = (queryText || "").trim();
-    activeFeedAuthorFilter = (authorFilter || "").trim();
+  function applyFeedFilter(queryText = "", authorHandle = "") {
+    activeFeedQuery = String(queryText || "").trim();
+    activeFeedAuthorFilter = String(authorHandle || "").trim();
     updateHomeFilterPill();
 
     const q = activeFeedQuery.toLowerCase();
-    const a = activeFeedAuthorFilter.toLowerCase();
+    const a = normalizeAuthorHandle(activeFeedAuthorFilter).toLowerCase();
 
     const filtered = allVideosCache.filter(v => {
       const authorNorm = normalizeAuthorHandle(v.author).toLowerCase();
-      const capNorm = (v.caption || "").toLowerCase();
-      const matchesAuthor = !a || authorNorm === a || authorNorm.includes(a);
-      const matchesQuery = !q || capNorm.includes(q) || authorNorm.includes(q);
-      return matchesAuthor && matchesQuery;
+      const capNorm = String(v.caption || "").toLowerCase();
+      const matchAuthor = !activeFeedAuthorFilter || authorNorm === a;
+      const matchQuery = !q || capNorm.includes(q) || authorNorm.includes(q);
+      return matchAuthor && matchQuery;
     });
 
     const emptyMsg = activeFeedAuthorFilter
-      ? `У автора ${escapeHtml(activeFeedAuthorFilter)} пока нет видео.<br><button class="secondary-btn" style="margin-top:10px;" onclick="resetHomeFeedFilter()">Показать все видео</button>`
-      : `По запросу «${escapeHtml(activeFeedQuery)}» ничего не найдено.<br><button class="secondary-btn" style="margin-top:10px;" onclick="resetHomeFeedFilter()">Сбросить фильтр</button>`;
+      ? `У автора ${escapeHtml(activeFeedAuthorFilter)} пока нет видео. Нажмите на фильтр сверху для сброса.`
+      : `По запросу «${escapeHtml(activeFeedQuery)}» видео не найдено. Нажмите на фильтр сверху для сброса.`;
 
-    renderFeedList("feed", filtered, emptyMsg);
+    renderFeedList("feed", filtered, emptyMsg, false);
+    const feedEl = document.getElementById("feed");
+    if (feedEl) feedEl.scrollTop = 0;
     playVisibleVideoIn("feed");
   }
 
@@ -5915,171 +5711,210 @@
     activeFeedQuery = "";
     activeFeedAuthorFilter = "";
     updateHomeFilterPill();
-    renderFeedList("feed", allVideosCache, "Видео пока нет. Нажмите + чтобы загрузить!");
+    renderFeedList("feed", allVideosCache, "Видео пока нет. Нажмите + чтобы загрузить!", false);
+    const feedEl = document.getElementById("feed");
+    if (feedEl) feedEl.scrollTop = 0;
     playVisibleVideoIn("feed");
   }
 
   function updateHomeFilterPill() {
     const pill = document.getElementById("homeFilterPill");
     if (!pill) return;
-    if (activeFeedAuthorFilter) {
-      pill.textContent = `Автор: ${activeFeedAuthorFilter} ✕`;
-      pill.classList.add("visible");
-    } else if (activeFeedQuery) {
-      pill.textContent = `Поиск: ${activeFeedQuery} ✕`;
-      pill.classList.add("visible");
-    } else {
-      pill.textContent = "";
-      pill.classList.remove("visible");
-    }
-  }
-
-  (function initPullToRefresh() {
-    const configs = [
-      { feedId: "feed", indicatorId: "homePtrIndicator", onRefresh: () => loadVideosFromCloud() },
-      { feedId: "friendsFeed", indicatorId: "friendsPtrIndicator", onRefresh: async () => { await loadVideosFromCloud(); renderFriendsFeed(); } }
-    ];
-
-    configs.forEach(cfg => {
-      const feedEl = document.getElementById(cfg.feedId);
-      const indEl = document.getElementById(cfg.indicatorId);
-      if (!feedEl || !indEl) return;
-
-      let startY = 0;
-      let pulling = false;
-      let refreshing = false;
-      const threshold = 75;
-
-      feedEl.addEventListener("touchstart", (e) => {
-        if (refreshing) return;
-        if (feedEl.scrollTop <= 2) {
-          startY = e.touches[0].clientY;
-          pulling = true;
-        } else {
-          pulling = false;
-        }
-      }, { passive: true });
-
-      feedEl.addEventListener("touchmove", (e) => {
-        if (!pulling || refreshing) return;
-        if (feedEl.scrollTop > 2) {
-          pulling = false;
-          indEl.classList.remove("visible", "ready");
-          indEl.style.top = "-48px";
-          return;
-        }
-        const dy = e.touches[0].clientY - startY;
-        if (dy > 12) {
-          const offset = Math.min(dy * 0.45, 68);
-          indEl.style.top = `${Math.round(12 + offset - 24)}px`;
-          indEl.classList.add("visible");
-          if (dy >= threshold) {
-            indEl.classList.add("ready");
-            indEl.textContent = "↑ Отпустите для обновления";
-          } else {
-            indEl.classList.remove("ready");
-            indEl.textContent = "↓ Тяните вниз для обновления";
-          }
-        }
-      }, { passive: true });
-
-      feedEl.addEventListener("touchend", async (e) => {
-        if (!pulling || refreshing) return;
-        pulling = false;
-        const dy = (e.changedTouches[0]?.clientY || startY) - startY;
-        if (dy >= threshold && feedEl.scrollTop <= 2) {
-          refreshing = true;
-          indEl.classList.add("visible", "refreshing");
-          indEl.classList.remove("ready");
-          indEl.style.top = "16px";
-          indEl.textContent = "⟳ Обновление ленты...";
-          try {
-            await cfg.onRefresh();
-          } finally {
-            refreshing = false;
-            indEl.classList.remove("visible", "ready", "refreshing");
-            indEl.style.top = "-48px";
-          }
-        } else {
-          indEl.classList.remove("visible", "ready");
-          indEl.style.top = "-48px";
-        }
-      }, { passive: true });
-    });
-  })();
-
-  function shareVideo() {
-    if (navigator.clipboard) navigator.clipboard.writeText(location.href).catch(() => {});
-    showToastMessage("Ссылка на приложение скопирована");
-  }
-  function openModal(id) { const el = document.getElementById(id); if (el) el.classList.add("open"); }
-  function closeModal(id) { const el = document.getElementById(id); if (el) el.classList.remove("open"); }
-  function escapeHtml(s) {
-    return String(s || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
-  }
-
-  function renderEnvDiagnostics() {
-    const el = document.getElementById("envDiagNote");
-    if (!el) return;
-    const proto = String(location.protocol || "");
-    const host = String(location.hostname || "");
-    const isFile = proto === "file:";
-    const sdkOk = Boolean(sb && sb.auth);
     const parts = [];
-    if (isFile) {
-      parts.push("Открыто как локальный файл (file://) — в некоторых браузерах запросы в облако могут блокироваться; лучше запускать через локальный сервер или HTTPS.");
+    if (activeFeedAuthorFilter) parts.push(`Автор: ${activeFeedAuthorFilter}`);
+    if (activeFeedQuery) parts.push(`Поиск: ${activeFeedQuery}`);
+    if (!parts.length) {
+      pill.classList.remove("visible");
+      pill.textContent = "";
     } else {
-      parts.push(`Адрес: ${proto}//${host}`);
+      pill.textContent = `${parts.join(" · ")} ✕`;
+      pill.classList.add("visible");
     }
-    parts.push(sdkOk ? "SDK авторизации готов." : "Внимание: SDK Supabase не загрузился.");
-    el.textContent = parts.join(" ");
   }
 
-  window.addEventListener("DOMContentLoaded", async () => {
-    renderEnvDiagnostics();
-    updateSoundButtonVisibility();
-    const cachedList = safeReadJson("tt_videos_cache_v1", []);
-    if (Array.isArray(cachedList) && cachedList.length) {
-      allVideosCache = cachedList;
-      renderFeedList("feed", allVideosCache, "Видео пока нет. Нажмите + чтобы загрузить!");
-    } else {
-      allVideosCache = STOCK_VERTICAL_VIDEOS.map(x => ({ ...x }));
-      renderFeedList("feed", allVideosCache, "Видео пока нет. Нажмите + чтобы загрузить!");
-    }
-    await handleAuthCallbackFromUrl();
-    await initAuth();
-    loadVideosFromCloud();
-  });
+  function setupPullToRefresh(screenId, feedId, indicatorId, onRefreshFn) {
+    const screenEl = document.getElementById(screenId);
+    const feedEl = document.getElementById(feedId);
+    const indEl = document.getElementById(indicatorId);
+    if (!screenEl || !feedEl || !indEl) return;
 
-  window.addEventListener("resize", function() {
-    updateSoundButtonVisibility();
-    ["feed", "friendsFeed", "profilePlayerFeed"].forEach(id => {
-      const f = document.getElementById(id);
-      if (f && f._itemsList && f._itemsList.length) {
-        const isProf = id === "profilePlayerFeed";
-        const best = getMostVisibleCard(f);
-        const idx = best ? Number(best.dataset.videoIdx ?? best.dataset.slotIdx ?? 0) : 0;
-        syncWindowAroundIndex(f, idx, isProf);
+    let startY = 0;
+    let pulling = false;
+    let pullDist = 0;
+    let isRefreshing = false;
+
+    const resetIndicator = () => {
+      pulling = false;
+      pullDist = 0;
+      indEl.classList.remove("visible", "ready", "refreshing");
+      indEl.style.top = "-48px";
+    };
+
+    screenEl.addEventListener("touchstart", e => {
+      if (isRefreshing || e.touches.length !== 1) return;
+      if (feedEl.scrollTop <= 2) {
+        startY = e.touches[0].clientY;
+        pulling = true;
+        pullDist = 0;
       }
-    });
-  });
+    }, { passive: true });
 
-  document.addEventListener("keydown", function(e) {
-    if (e.key !== "Escape") return;
-    if (document.getElementById("dmChatOverlay")?.classList.contains("open")) { closeDmChat(); return; }
-    if (document.getElementById("homeSearchOverlay")?.classList.contains("open")) { closeHomeSearch(); return; }
-    if (document.getElementById("profilePlayerOverlay")?.classList.contains("open")) { closeProfilePlayer(); return; }
-    if (document.getElementById("plusStudioScreen")?.classList.contains("open")) { closePlusStudio(); return; }
-    if (document.getElementById("liveRoomOverlay")?.classList.contains("open")) { closeLiveRoom(); return; }
-    for (const mId of ["commentsModal", "followListModal", "editProfileModal", "uploadModal", "authModal", "goLiveModal", "newDmModal"]) {
-      const mEl = document.getElementById(mId);
-      if (mEl && mEl.classList.contains("open")) {
-        if (mId === "uploadModal") cancelUploadAndClose();
-        else closeModal(mId);
+    screenEl.addEventListener("touchmove", e => {
+      if (!pulling || isRefreshing || e.touches.length !== 1) return;
+      const dy = e.touches[0].clientY - startY;
+      if (dy > 0 && feedEl.scrollTop <= 2) {
+        pullDist = Math.min(110, dy * 0.55);
+        indEl.classList.add("visible");
+        indEl.style.top = `${Math.min(54, -48 + pullDist + 24)}px`;
+        if (pullDist >= 42) {
+          indEl.classList.add("ready");
+          indEl.textContent = "↑ Отпустите для обновления";
+        } else {
+          indEl.classList.remove("ready");
+          indEl.textContent = "↓ Тяните вниз для обновления";
+        }
+      } else if (dy < -8) {
+        resetIndicator();
+      }
+    }, { passive: true });
+
+    screenEl.addEventListener("touchend", async () => {
+      if (!pulling || isRefreshing) return;
+      const shouldRefresh = pullDist >= 42 && feedEl.scrollTop <= 2;
+      pulling = false;
+      if (!shouldRefresh) {
+        resetIndicator();
         return;
       }
+
+      isRefreshing = true;
+      indEl.classList.remove("ready");
+      indEl.classList.add("visible", "refreshing");
+      indEl.style.top = "54px";
+      indEl.textContent = "⟳ Обновление...";
+
+      try {
+        await onRefreshFn();
+      } finally {
+        isRefreshing = false;
+        resetIndicator();
+      }
+    });
+  }
+
+  function openEditProfile() {
+    if (!currentUser) return openAuthModal("login");
+    document.getElementById("editNameInput").value = userProfile.name;
+    document.getElementById("editHandleInput").value = userProfile.handle;
+    document.getElementById("editBioInput").value = userProfile.bio;
+    openModal("editProfileModal");
+  }
+
+  function logoutUserFromSettings() {
+    closeModal("editProfileModal");
+    logoutUser();
+  }
+
+  function saveProfile() {
+    if (!currentUser) return;
+    userProfile.name = document.getElementById("editNameInput").value.trim() || userProfile.name;
+    let h = document.getElementById("editHandleInput").value.trim() || userProfile.handle;
+    if (!h.startsWith("@")) h = "@" + h;
+    userProfile.handle = h;
+    userProfile.bio = document.getElementById("editBioInput").value.trim();
+    persistProfile();
+    closeModal("editProfileModal");
+  }
+
+  function readImageFileAsDataUrl(file, maxSide = 720, quality = 0.82) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const rawUrl = String(reader.result || "");
+        const img = new Image();
+        img.onload = () => {
+          const w = img.naturalWidth || img.width || maxSide;
+          const h = img.naturalHeight || img.height || maxSide;
+          const scale = Math.min(1, maxSide / Math.max(w, h));
+          const cw = Math.max(1, Math.round(w * scale));
+          const ch = Math.max(1, Math.round(h * scale));
+          const canvas = document.createElement("canvas");
+          canvas.width = cw;
+          canvas.height = ch;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, cw, ch);
+          try {
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          } catch (_e) {
+            resolve(rawUrl);
+          }
+        };
+        img.onerror = () => resolve(rawUrl);
+        img.src = rawUrl;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function changeAvatar(e) {
+    if (!currentUser) return openAuthModal("login");
+    const f = e.target.files[0];
+    if (!f) return;
+    userProfile.avatar = await readImageFileAsDataUrl(f, 360, 0.8);
+    persistProfile();
+  }
+
+  async function changeBanner(e) {
+    if (!currentUser) return openAuthModal("login");
+    const f = e.target.files[0];
+    if (!f) return;
+    userProfile.banner = await readImageFileAsDataUrl(f, 960, 0.78);
+    persistProfile();
+  }
+
+  function openModal(id) { document.getElementById(id).classList.add("open"); }
+  function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+  function escapeHtml(s) { return String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m])); }
+  function buildFallbackPosterDataUri(video, authorHandle = "") {
+    const label = escapeHtml(normalizeAuthorHandle(authorHandle || video?.author || "@user")).slice(0, 22);
+    const cap = escapeHtml(String(video?.caption || "Видео")).replace(/[<>&"]/g, "").slice(0, 34);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="540" height="960" viewBox="0 0 540 960"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#14141d"/><stop offset="55%" stop-color="#1e1222"/><stop offset="100%" stop-color="#101820"/></linearGradient></defs><rect width="540" height="960" fill="url(#g)"/><circle cx="270" cy="440" r="54" fill="rgba(255,255,255,0.12)" stroke="rgba(37,244,238,0.55)" stroke-width="2"/><polygon points="256,416 256,464 296,440" fill="#ffffff"/><text x="270" y="532" text-anchor="middle" fill="#25f4ee" font-family="sans-serif" font-size="20" font-weight="700">${label}</text><text x="270" y="566" text-anchor="middle" fill="#b8bac8" font-family="sans-serif" font-size="16">${cap}</text></svg>`;
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  }
+
+  (async function bootApp() {
+    try {
+      const diagEl = document.getElementById("envDiagNote");
+      if (diagEl && (window.location.protocol === "file:" || window.__supabaseCdnFailed)) {
+        diagEl.textContent = "Подсказка: при открытии через file:// или при блокировке CDN в некоторых браузерах запросы в сеть могут ограничиваться.";
+      }
+      const cachedVideos = safeReadJson("tt_videos_cache_v1", []);
+      if (Array.isArray(cachedVideos) && cachedVideos.length) {
+        allVideosCache = cachedVideos.map(row => ({
+          ...row,
+          comments: normalizeCommentsArray(row.comments)
+        }));
+      } else {
+        allVideosCache = STOCK_VERTICAL_VIDEOS.map(x => ({ ...x }));
+      }
+      renderFeedList("feed", allVideosCache, "Видео пока нет. Нажмите + чтобы загрузить!", false);
+      renderLiveRoomsGrid();
+      renderInbox();
+      setupPullToRefresh("homeScreen", "feed", "homePtrIndicator", loadVideosFromCloud);
+      setupPullToRefresh("friendsScreen", "friendsFeed", "friendsPtrIndicator", async () => {
+        await loadVideosFromCloud();
+        renderFriendsFeed();
+      });
+      await handleAuthCallbackFromUrl();
+      await initAuth();
+      await loadVideosFromCloud();
+    } catch (e) {
+      console.warn("Boot error caught:", e);
+    } finally {
+      updateSoundButtonVisibility();
     }
-  });
+  })();
 </script>
 </body>
 </html>
