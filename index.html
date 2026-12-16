@@ -647,8 +647,8 @@
   }
 
   /* Нижняя панель TikTok: Главная, Друзья, [+] Загрузка, Входящие, Профиль */
-  .bottom-nav { flex-shrink: 0; width: 100%; height: 74px; padding-bottom: env(safe-area-inset-bottom, 0px); background: #000; border-top: 1px solid #222; display: flex; justify-content: space-around; align-items: center; z-index: 25; }
-  .nav-item { flex: 1; height: 100%; background: none; border: none; color: #888; font-size: 11.5px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; padding: 6px 2px; position: relative; }
+  .bottom-nav { flex-shrink: 0; width: 100%; height: 74px; padding-bottom: env(safe-area-inset-bottom, 0px); background: #000; border-top: 1px solid #222; display: flex; justify-content: space-between; align-items: center; padding-left: 6px; padding-right: 6px; z-index: 25; }
+  .nav-item { flex: 1; min-width: 0; height: 100%; background: none; border: none; color: #888; font-size: 11px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; padding: 6px 2px; position: relative; white-space: nowrap; }
   .nav-item.active { color: #fff; font-weight: 700; }
   .nav-icon { font-size: 24px; line-height: 1.1; }
   .nav-badge { position: absolute; top: 4px; right: 20%; background: #fe2c55; color: #fff; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 9px; display: none; }
@@ -981,12 +981,12 @@
   }
 
 
-  /* Экран создания / среднего плюсика в стиле экрана съёмки TikTok */
+  /* Полноэкранный экран съёмки / создания в стиле TikTok (поверх нижней панели) */
   .plus-studio-screen {
     position: absolute;
     inset: 0;
-    background: #050507;
-    z-index: 63;
+    background: #000;
+    z-index: 80;
     display: none;
     flex-direction: column;
     justify-content: space-between;
@@ -995,15 +995,32 @@
     user-select: none;
   }
   .plus-studio-screen.open { display: flex; }
-  .plus-studio-bg {
+  .plus-camera-video {
     position: absolute;
     inset: 0;
-    background: radial-gradient(circle at 50% 38%, rgba(254, 44, 85, 0.14), rgba(37, 244, 238, 0.08) 45%, #040406 85%);
-    pointer-events: none;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 1;
+    background: #050507;
+  }
+  .plus-camera-video.mirrored { transform: scaleX(-1); }
+  .plus-camera-fallback {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background: radial-gradient(circle at 50% 38%, rgba(254, 44, 85, 0.16), rgba(37, 244, 238, 0.08) 45%, #050507 85%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 58px 180px 24px;
+    text-align: center;
+    gap: 10px;
   }
   .plus-studio-top {
     position: relative;
-    z-index: 5;
+    z-index: 10;
     padding: 14px 16px 8px;
     display: flex;
     align-items: center;
@@ -1014,8 +1031,9 @@
     width: 36px;
     height: 36px;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.08);
-    border: none;
+    background: rgba(15, 15, 20, 0.55);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
     color: #fff;
     font-size: 22px;
     line-height: 1;
@@ -1025,8 +1043,9 @@
     cursor: pointer;
   }
   .plus-sound-pill {
-    background: rgba(34, 34, 38, 0.88);
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(24, 24, 28, 0.78);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.18);
     color: #fff;
     padding: 8px 16px;
     border-radius: 999px;
@@ -1046,76 +1065,114 @@
   .plus-right-rail {
     position: absolute;
     right: 12px;
-    top: 72px;
-    z-index: 6;
+    top: 68px;
+    z-index: 12;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 14px;
+    gap: 13px;
   }
   .plus-rail-btn {
     width: 38px;
     height: 38px;
     border-radius: 50%;
-    background: rgba(20, 20, 24, 0.55);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(18, 18, 22, 0.58);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
     color: #fff;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    font-size: 17px;
+    font-size: 16px;
     position: relative;
   }
   .plus-rail-btn.active {
-    background: rgba(254, 44, 85, 0.25);
+    background: rgba(254, 44, 85, 0.3);
     border-color: #fe2c55;
     color: #25f4ee;
   }
-  .plus-rail-badge {
-    position: absolute;
-    right: -2px;
-    bottom: -2px;
-    width: 15px;
-    height: 15px;
-    border-radius: 50%;
-    background: #fe2c55;
+  .plus-rail-lbl {
+    font-size: 9.5px;
+    font-weight: 700;
     color: #fff;
-    font-size: 9px;
-    font-weight: 800;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+    margin-top: -9px;
+    pointer-events: none;
   }
 
-  .plus-center-hint {
-    position: relative;
-    z-index: 3;
-    margin: auto 28px;
-    padding: 14px 16px;
+  .plus-enhance-drawer {
+    position: absolute;
+    left: 12px;
+    right: 62px;
+    bottom: 178px;
+    z-index: 14;
+    background: rgba(18, 18, 24, 0.92);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
     border-radius: 14px;
-    background: rgba(20, 20, 26, 0.72);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    text-align: center;
-    font-size: 12.5px;
-    color: #c7c7d1;
-    line-height: 1.4;
+    padding: 10px 12px;
+    display: none;
+    flex-direction: column;
+    gap: 8px;
   }
+  .plus-enhance-drawer.open { display: flex; }
+  .plus-enhance-chips {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .plus-enhance-chips::-webkit-scrollbar { display: none; }
+  .plus-enhance-chip {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: #fff;
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .plus-enhance-chip.active {
+    background: #fe2c55;
+    border-color: #fe2c55;
+    color: #fff;
+  }
+
+  .plus-rec-pill {
+    position: absolute;
+    top: 62px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 12;
+    background: rgba(254, 44, 85, 0.9);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 4px 12px;
+    border-radius: 999px;
+    display: none;
+    align-items: center;
+    gap: 6px;
+  }
+  .plus-rec-pill.active { display: inline-flex; }
 
   .plus-bottom-stack {
     position: relative;
-    z-index: 6;
+    z-index: 12;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 12px;
     padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-    background: linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.85) 35%, #000 100%);
+    background: linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.72) 38%, rgba(0,0,0,0.94) 100%);
   }
   .plus-length-row {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 18px;
+    gap: 16px;
     padding: 0 12px;
     overflow-x: auto;
     scrollbar-width: none;
@@ -1124,7 +1181,7 @@
   .plus-length-item {
     background: none;
     border: none;
-    color: rgba(255, 255, 255, 0.68);
+    color: rgba(255, 255, 255, 0.72);
     font-size: 12.5px;
     font-weight: 700;
     padding: 4px 10px;
@@ -1141,25 +1198,28 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 14px;
+    gap: 18px;
     padding: 0 12px;
   }
-  .plus-preset-circle {
-    width: 46px;
-    height: 46px;
-    border-radius: 50%;
-    background: #1d1d24;
-    border: 1.5px solid rgba(255, 255, 255, 0.25);
-    display: flex;
+  .plus-side-action-btn {
+    height: 44px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: rgba(28, 28, 36, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 19px;
+    gap: 5px;
     cursor: pointer;
     flex-shrink: 0;
   }
   .plus-shutter-ring {
-    width: 76px;
-    height: 76px;
+    width: 78px;
+    height: 78px;
     border-radius: 50%;
     border: 4px solid #fff;
     padding: 4px;
@@ -1176,44 +1236,54 @@
     border-radius: 50%;
     background: #fe2c55;
     display: block;
+    transition: border-radius 0.15s ease, transform 0.15s ease;
+  }
+  .plus-shutter-ring.recording .plus-shutter-core {
+    border-radius: 10px;
+    transform: scale(0.58);
+  }
+  .plus-shutter-ring.photo-mode .plus-shutter-core {
+    background: #fff;
   }
 
   .plus-footer-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 4px 16px 6px;
+    padding: 2px 14px 4px;
+    gap: 8px;
   }
-  .plus-gallery-thumb {
-    width: 36px;
-    height: 44px;
-    border-radius: 6px;
-    border: 1.5px solid rgba(255, 255, 255, 0.65);
-    background: #1a1a22;
+  .plus-upload-left-btn {
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 8px;
+    border: 1.5px solid rgba(255, 255, 255, 0.72);
+    background: rgba(22, 22, 28, 0.85);
     color: #fff;
-    font-size: 10px;
-    font-weight: 700;
-    display: flex;
+    font-size: 11.5px;
+    font-weight: 800;
+    display: inline-flex;
     align-items: center;
-    justify-content: center;
+    gap: 5px;
     cursor: pointer;
-    overflow: hidden;
+    white-space: nowrap;
   }
   .plus-mode-tabs {
     display: flex;
     align-items: center;
-    gap: 20px;
+    gap: 18px;
   }
   .plus-mode-tab {
     background: none;
     border: none;
-    color: rgba(255, 255, 255, 0.62);
-    font-size: 13px;
+    color: rgba(255, 255, 255, 0.65);
+    font-size: 12.5px;
     font-weight: 800;
     letter-spacing: 0.3px;
     cursor: pointer;
     padding: 4px 0;
     position: relative;
+    white-space: nowrap;
   }
   .plus-mode-tab.active {
     color: #fff;
@@ -1446,7 +1516,6 @@
   <div class="bottom-nav">
     <button class="nav-item active" id="navHome" onclick="switchScreen('home')"><span class="nav-icon">🏠</span><span>Главная</span></button>
     <button class="nav-item" id="navFriends" onclick="switchScreen('friends')"><span class="nav-icon">👥</span><span>Друзья</span></button>
-    <button class="nav-item" id="navLive" onclick="switchScreen('live')"><span class="nav-icon">📡</span><span>Эфиры</span></button>
     <div class="upload-nav-slot">
       <button class="upload-btn" type="button" onclick="handleUploadClick()" title="Загрузить видео"><span>+</span></button>
       <span class="upload-nav-label">Загрузка</span>
@@ -1456,9 +1525,18 @@
   </div>
 
   
-  <!-- ЭКРАН СРЕДНЕГО ПЛЮСИКА (РАСПОРЯДОК КНОПОК КАК НА СКРИНШОТЕ, БЕЗ РЕЖИМА ФОТО) -->
+  <!-- ЭКРАН СРЕДНЕГО ПЛЮСИКА В СТИЛЕ TIKTOK: КАМЕРА, ВИДЕО/ФОТО, ФИЛЬТРЫ И УЛУЧШЕНИЯ, ЗАГРУЗКА СЛЕВА -->
   <div class="plus-studio-screen" id="plusStudioScreen">
-    <div class="plus-studio-bg"></div>
+    <video class="plus-camera-video mirrored" id="plusCameraVideo" autoplay playsinline muted></video>
+    <div class="plus-camera-fallback" id="plusCameraFallback">
+      <div style="font-size:34px;">📷</div>
+      <div style="font-size:15px;font-weight:800;" id="plusCameraStatusTitle">Запуск камеры...</div>
+      <div style="font-size:12px;color:#c7c7d1;line-height:1.4;" id="plusCameraStatusSub">Разрешите доступ к камере или загрузите готовое видео слева.</div>
+      <button type="button" class="secondary-btn" style="margin-top:4px;" onclick="startPlusCamera()">Включить камеру</button>
+    </div>
+
+    <div class="plus-rec-pill" id="plusRecPill">● ЗАПИСЬ <span id="plusRecTimer">00:00</span></div>
+
     <div class="plus-studio-top">
       <button class="plus-close-btn" type="button" onclick="closePlusStudio()" aria-label="Закрыть">&times;</button>
       <button class="plus-sound-pill" type="button" id="plusSoundPillBtn" onclick="openUploadPublishModal('url')">♪ Добавить звук</button>
@@ -1466,17 +1544,38 @@
     </div>
 
     <div class="plus-right-rail">
-      <button class="plus-rail-btn" type="button" title="Перевернуть" onclick="togglePlusRailState(this, 'Поворот кадра переключён')">↻</button>
-      <button class="plus-rail-btn" type="button" title="Скорость" onclick="togglePlusRailState(this, 'Скорость воспроизведения: 1x')">✦</button>
-      <button class="plus-rail-btn" type="button" title="Таймер" onclick="togglePlusRailState(this, 'Таймер готов')">⏱</button>
-      <button class="plus-rail-btn" type="button" title="Сетка" onclick="togglePlusRailState(this, 'Сетка кадра переключена')">⊞</button>
-      <button class="plus-rail-btn" type="button" title="Эффекты" onclick="openUploadPublishModal('file')">✨<span class="plus-rail-badge">✓</span></button>
-      <button class="plus-rail-btn" type="button" title="Текст / ссылка" onclick="openUploadPublishModal('url')">📝</button>
-      <button class="plus-rail-btn" type="button" title="Ещё" onclick="togglePlusRailState(this, 'Дополнительные опции')">⌄</button>
+      <button class="plus-rail-btn" type="button" title="Перевернуть камеру" onclick="flipPlusCamera()">↻</button>
+      <span class="plus-rail-lbl">Камера</span>
+
+      <button class="plus-rail-btn" id="plusEnhanceBtn" type="button" title="Улучшения и фильтры" onclick="toggleEnhanceDrawer()">✨</button>
+      <span class="plus-rail-lbl">Улучшения</span>
+
+      <button class="plus-rail-btn" id="plusFilterCycleBtn" type="button" title="Фильтры" onclick="cyclePlusFilter()">🎨</button>
+      <span class="plus-rail-lbl" id="plusFilterLabel">Обычный</span>
+
+      <button class="plus-rail-btn" type="button" title="Скорость" onclick="cyclePlusSpeed(this)">⚡</button>
+      <span class="plus-rail-lbl" id="plusSpeedLabel">1x</span>
+
+      <button class="plus-rail-btn" type="button" title="Таймер" onclick="togglePlusRailState(this, 'Таймер съёмки готов')">⏱</button>
+      <span class="plus-rail-lbl">Таймер</span>
+
+      <button class="plus-rail-btn" type="button" title="Сетка" onclick="togglePlusRailState(this, 'Сетка кадра включена')">⊞</button>
+      <span class="plus-rail-lbl">Сетка</span>
     </div>
 
-    <div class="plus-center-hint" id="plusStudioStatusText">
-      Выберите видеофайл, ссылку или стоковый ролик для публикации
+    <div class="plus-enhance-drawer" id="plusEnhanceDrawer">
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;">
+        <span>Улучшения и фильтры</span>
+        <span id="plusActiveEffectName" style="color:#25f4ee;">Улучшение: Авто + Свет</span>
+      </div>
+      <div class="plus-enhance-chips" id="plusEnhanceChips">
+        <button type="button" class="plus-enhance-chip active" onclick="applyPlusVisualPreset(this, 'beauty', 'Улучшение: Свечение кожи')">✨ Улучшение</button>
+        <button type="button" class="plus-enhance-chip" onclick="applyPlusVisualPreset(this, 'vivid', 'Фильтр: Яркий')">🌈 Яркий</button>
+        <button type="button" class="plus-enhance-chip" onclick="applyPlusVisualPreset(this, 'cool', 'Фильтр: Холодный')">❄️ Холодный</button>
+        <button type="button" class="plus-enhance-chip" onclick="applyPlusVisualPreset(this, 'warm', 'Фильтр: Тёплый')">☀️ Тёплый</button>
+        <button type="button" class="plus-enhance-chip" onclick="applyPlusVisualPreset(this, 'bw', 'Фильтр: Ч/Б')">🎬 Ч/Б</button>
+        <button type="button" class="plus-enhance-chip" onclick="applyPlusVisualPreset(this, 'none', 'Без фильтра')">○ Обычный</button>
+      </div>
     </div>
 
     <div class="plus-bottom-stack">
@@ -1484,27 +1583,23 @@
         <button class="plus-length-item" type="button" onclick="selectPlusDuration(this, '10 м')">10 м</button>
         <button class="plus-length-item active" type="button" onclick="selectPlusDuration(this, '60 с')">60 с</button>
         <button class="plus-length-item" type="button" onclick="selectPlusDuration(this, '15 с')">15 с</button>
-        <button class="plus-length-item" type="button" onclick="openUploadPublishModal('url')">ТЕКСТ</button>
       </div>
 
       <div class="plus-capture-row">
-        <button class="plus-preset-circle" type="button" title="Сток 1" onclick="openUploadPublishModal('file')">🎬</button>
-        <button class="plus-preset-circle" type="button" title="Сток 2" onclick="openUploadPublishModal('file')">✨</button>
-        <button class="plus-shutter-ring" type="button" title="Выбрать видео / опубликовать" onclick="openUploadPublishModal('file')">
+        <button class="plus-side-action-btn" type="button" onclick="openUploadPublishModal('file')">⬆️ Загрузить</button>
+        <button class="plus-shutter-ring" id="plusShutterBtn" type="button" title="Снять видео или сделать фото" onclick="handlePlusShutterClick()">
           <span class="plus-shutter-core"></span>
         </button>
-        <button class="plus-preset-circle" type="button" title="По ссылке" onclick="openUploadPublishModal('url')">🔗</button>
-        <button class="plus-preset-circle" type="button" title="Из файла" onclick="openUploadPublishModal('file')">📁</button>
+        <button class="plus-side-action-btn" type="button" onclick="openUploadPublishModal('url')">🔗 Ссылка</button>
       </div>
 
       <div class="plus-footer-bar">
-        <button class="plus-gallery-thumb" type="button" title="Загрузить из галереи" onclick="openUploadPublishModal('file')">▶</button>
-        <div class="plus-mode-tabs">
-          <button class="plus-mode-tab active" type="button" onclick="openUploadPublishModal('file')">ВИДЕО</button>
-          <button class="plus-mode-tab" type="button" onclick="openUploadPublishModal('url')">ССЫЛКА</button>
-          <button class="plus-mode-tab" type="button" onclick="closePlusStudio(); switchScreen('live');">LIVE-эфир</button>
+        <button class="plus-upload-left-btn" type="button" onclick="openUploadPublishModal('file')">📁 Загрузить видео</button>
+        <div class="plus-mode-tabs" id="plusCaptureModeTabs">
+          <button class="plus-mode-tab active" id="plusTabVideo" type="button" onclick="setPlusCaptureMode('video')">ВИДЕО</button>
+          <button class="plus-mode-tab" id="plusTabPhoto" type="button" onclick="setPlusCaptureMode('photo')">ФОТО</button>
         </div>
-        <div style="width:36px;"></div>
+        <div style="width:74px;"></div>
       </div>
     </div>
   </div>
@@ -2383,15 +2478,114 @@
   }
   function handleUploadClick() { openPlusStudio(); }
 
+  let plusCameraStream = null;
+  let plusFacingMode = "user";
+  let plusCaptureMode = "video"; // "video" | "photo"
+  let plusVisualPreset = "beauty"; // "beauty" | "vivid" | "cool" | "warm" | "bw" | "none"
+  let plusSpeedVal = 1;
+  let plusMediaRecorder = null;
+  let plusRecordedChunks = [];
+  let plusRecInterval = null;
+  let plusRecSeconds = 0;
+
+  const PLUS_FILTERS = {
+    beauty: { label: "Улучшение", css: "brightness(1.06) contrast(1.05) saturate(1.14)" },
+    vivid:  { label: "Яркий",     css: "brightness(1.05) contrast(1.18) saturate(1.42)" },
+    cool:   { label: "Холодный",  css: "brightness(1.02) contrast(1.06) saturate(0.95) hue-rotate(15deg)" },
+    warm:   { label: "Тёплый",    css: "brightness(1.04) contrast(1.06) saturate(1.22) sepia(0.18)" },
+    bw:     { label: "Ч/Б",       css: "grayscale(1) contrast(1.16)" },
+    none:   { label: "Обычный",   css: "none" }
+  };
+
+  function applyPlusFilterCssToVideo() {
+    const vid = document.getElementById("plusCameraVideo");
+    if (!vid) return;
+    const preset = PLUS_FILTERS[plusVisualPreset] || PLUS_FILTERS.none;
+    vid.style.filter = preset.css;
+    vid.classList.toggle("mirrored", plusFacingMode === "user");
+    const lbl = document.getElementById("plusFilterLabel");
+    if (lbl) lbl.textContent = preset.label;
+    const eff = document.getElementById("plusActiveEffectName");
+    if (eff) eff.textContent = `Эффект: ${preset.label}`;
+  }
+
+  async function startPlusCamera() {
+    const vid = document.getElementById("plusCameraVideo");
+    const fb = document.getElementById("plusCameraFallback");
+    const stTitle = document.getElementById("plusCameraStatusTitle");
+    const stSub = document.getElementById("plusCameraStatusSub");
+
+    stopPlusCamera();
+    applyPlusFilterCssToVideo();
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      if (fb) fb.style.display = "flex";
+      if (stTitle) stTitle.textContent = "Камера недоступна в этом браузере";
+      if (stSub) stSub.textContent = "Нажмите «Загрузить видео» слева, чтобы выбрать файл с устройства.";
+      return;
+    }
+
+    try {
+      if (fb) fb.style.display = "flex";
+      if (stTitle) stTitle.textContent = "Включаем камеру...";
+      if (stSub) stSub.textContent = "Подтвердите доступ к камере в окне браузера.";
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: plusFacingMode },
+        audio: plusCaptureMode === "video"
+      });
+      plusCameraStream = stream;
+      if (vid) {
+        vid.srcObject = stream;
+        vid.muted = true;
+        await vid.play().catch(() => {});
+      }
+      if (fb) fb.style.display = "none";
+    } catch (err) {
+      if (fb) fb.style.display = "flex";
+      if (stTitle) stTitle.textContent = "Не удалось открыть камеру";
+      if (stSub) stSub.textContent = getFriendlyMediaErrorMessage(err);
+    }
+  }
+
+  function stopPlusCamera() {
+    if (plusMediaRecorder && plusMediaRecorder.state !== "inactive") {
+      try { plusMediaRecorder.stop(); } catch (_e) {}
+    }
+    plusMediaRecorder = null;
+    if (plusRecInterval) {
+      clearInterval(plusRecInterval);
+      plusRecInterval = null;
+    }
+    plusRecSeconds = 0;
+    const pill = document.getElementById("plusRecPill");
+    if (pill) pill.classList.remove("active");
+    const shutter = document.getElementById("plusShutterBtn");
+    if (shutter) shutter.classList.remove("recording");
+
+    if (plusCameraStream) {
+      try { plusCameraStream.getTracks().forEach(t => t.stop()); } catch (_e) {}
+      plusCameraStream = null;
+    }
+    const vid = document.getElementById("plusCameraVideo");
+    if (vid) {
+      try { vid.pause(); } catch (_e) {}
+      vid.srcObject = null;
+    }
+  }
+
   function openPlusStudio() {
     if (!currentUser) return openAuthModal("login");
     pauseAllVideosEverywhere();
     const el = document.getElementById("plusStudioScreen");
     if (el) el.classList.add("open");
     updateSoundButtonVisibility();
+    startPlusCamera();
   }
 
   function closePlusStudio() {
+    stopPlusCamera();
+    const drawer = document.getElementById("plusEnhanceDrawer");
+    if (drawer) drawer.classList.remove("open");
     const el = document.getElementById("plusStudioScreen");
     if (el) el.classList.remove("open");
     updateSoundButtonVisibility();
@@ -2399,28 +2593,185 @@
     if (activeScreen === "friends") playVisibleVideoIn("friendsFeed");
   }
 
+  function flipPlusCamera() {
+    plusFacingMode = plusFacingMode === "user" ? "environment" : "user";
+    startPlusCamera();
+  }
+
+  function toggleEnhanceDrawer() {
+    const drawer = document.getElementById("plusEnhanceDrawer");
+    const btn = document.getElementById("plusEnhanceBtn");
+    if (drawer) drawer.classList.toggle("open");
+    if (btn) btn.classList.toggle("active", Boolean(drawer?.classList.contains("open")));
+  }
+
+  function applyPlusVisualPreset(chipEl, presetKey, labelText) {
+    plusVisualPreset = PLUS_FILTERS[presetKey] ? presetKey : "none";
+    document.querySelectorAll("#plusEnhanceChips .plus-enhance-chip").forEach(c => c.classList.remove("active"));
+    if (chipEl) chipEl.classList.add("active");
+    applyPlusFilterCssToVideo();
+    const eff = document.getElementById("plusActiveEffectName");
+    if (eff && labelText) eff.textContent = labelText;
+  }
+
+  function cyclePlusFilter() {
+    const keys = Object.keys(PLUS_FILTERS);
+    const idx = keys.indexOf(plusVisualPreset);
+    plusVisualPreset = keys[(idx + 1) % keys.length];
+    applyPlusFilterCssToVideo();
+  }
+
+  function cyclePlusSpeed(btn) {
+    const speeds = [0.5, 1, 1.5, 2];
+    const nextIdx = (speeds.indexOf(plusSpeedVal) + 1) % speeds.length;
+    plusSpeedVal = speeds[nextIdx];
+    const lbl = document.getElementById("plusSpeedLabel");
+    if (lbl) lbl.textContent = `${plusSpeedVal}x`;
+    if (btn) btn.classList.toggle("active", plusSpeedVal !== 1);
+  }
+
   function selectPlusDuration(btn, label) {
     document.querySelectorAll("#plusLengthRow .plus-length-item").forEach(b => b.classList.remove("active"));
     if (btn) btn.classList.add("active");
-    const st = document.getElementById("plusStudioStatusText");
-    if (st) st.textContent = `Выбрана длительность: ${label}. Нажмите красную кнопку для выбора видео или публикации.`;
   }
 
-  function togglePlusRailState(btn, msg) {
+  function togglePlusRailState(btn) {
     if (btn) btn.classList.toggle("active");
-    const st = document.getElementById("plusStudioStatusText");
-    if (st && msg) st.textContent = msg;
+  }
+
+  function setPlusCaptureMode(mode) {
+    plusCaptureMode = mode === "photo" ? "photo" : "video";
+    document.getElementById("plusTabVideo")?.classList.toggle("active", plusCaptureMode === "video");
+    document.getElementById("plusTabPhoto")?.classList.toggle("active", plusCaptureMode === "photo");
+    const shutter = document.getElementById("plusShutterBtn");
+    if (shutter) shutter.classList.toggle("photo-mode", plusCaptureMode === "photo");
+  }
+
+  function attachCapturedFileToUploadModal(file, captionPrefix = "") {
+    const fileInput = document.getElementById("videoFile");
+    if (!fileInput || typeof DataTransfer === "undefined") {
+      openUploadPublishModal("file");
+      return;
+    }
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    fileInput.files = dt.files;
+    if (captionPrefix) {
+      const cap = document.getElementById("captionInput");
+      if (cap && !cap.value.trim()) cap.value = captionPrefix;
+    }
+    openUploadPublishModal("file");
+    inspectSelectedVideoFile({ target: { files: [file] } });
+  }
+
+  function capturePhotoFromPlusCamera() {
+    const vid = document.getElementById("plusCameraVideo");
+    if (!plusCameraStream || !vid || !vid.videoWidth || !vid.videoHeight) {
+      openUploadPublishModal("file");
+      return;
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = vid.videoWidth;
+    canvas.height = vid.videoHeight;
+    const ctx = canvas.getContext("2d");
+    const preset = PLUS_FILTERS[plusVisualPreset] || PLUS_FILTERS.none;
+    ctx.save();
+    if (plusFacingMode === "user") {
+      ctx.translate(canvas.width, 0);
+      ctx.scale(-1, 1);
+    }
+    if (preset.css && preset.css !== "none") {
+      ctx.filter = preset.css;
+    }
+    ctx.drawImage(vid, 0, 0, canvas.width, canvas.height);
+    ctx.restore();
+
+    canvas.toBlob((blob) => {
+      if (!blob) return openUploadPublishModal("file");
+      const file = new File([blob], `photo_${Date.now()}.jpg`, { type: "image/jpeg" });
+      attachCapturedFileToUploadModal(file, "Фото с камеры #рек");
+    }, "image/jpeg", 0.9);
+  }
+
+  function togglePlusVideoRecording() {
+    if (!plusCameraStream || typeof MediaRecorder === "undefined") {
+      openUploadPublishModal("file");
+      return;
+    }
+    const shutter = document.getElementById("plusShutterBtn");
+    const recPill = document.getElementById("plusRecPill");
+    const recTimerEl = document.getElementById("plusRecTimer");
+
+    if (plusMediaRecorder && plusMediaRecorder.state === "recording") {
+      plusMediaRecorder.stop();
+      return;
+    }
+
+    const mime = getSupportedMp4RecorderMime() || "";
+    plusRecordedChunks = [];
+    try {
+      plusMediaRecorder = mime
+        ? new MediaRecorder(plusCameraStream, { mimeType: mime })
+        : new MediaRecorder(plusCameraStream);
+    } catch (_e) {
+      openUploadPublishModal("file");
+      return;
+    }
+
+    plusMediaRecorder.ondataavailable = (ev) => {
+      if (ev.data && ev.data.size > 0) plusRecordedChunks.push(ev.data);
+    };
+
+    plusMediaRecorder.onstop = () => {
+      if (plusRecInterval) {
+        clearInterval(plusRecInterval);
+        plusRecInterval = null;
+      }
+      if (recPill) recPill.classList.remove("active");
+      if (shutter) shutter.classList.remove("recording");
+
+      const outType = plusMediaRecorder?.mimeType || "video/webm";
+      const ext = outType.includes("mp4") ? "mp4" : "webm";
+      const blob = new Blob(plusRecordedChunks, { type: outType });
+      plusMediaRecorder = null;
+      if (blob.size > 0) {
+        const file = new File([blob], `camera_${Date.now()}.${ext}`, { type: outType });
+        attachCapturedFileToUploadModal(file, "Снято на камеру #рек");
+      }
+    };
+
+    plusMediaRecorder.start(250);
+    plusRecSeconds = 0;
+    if (recTimerEl) recTimerEl.textContent = "00:00";
+    if (recPill) recPill.classList.add("active");
+    if (shutter) shutter.classList.add("recording");
+
+    plusRecInterval = setInterval(() => {
+      plusRecSeconds += 1;
+      const m = String(Math.floor(plusRecSeconds / 60)).padStart(2, "0");
+      const s = String(plusRecSeconds % 60).padStart(2, "0");
+      if (recTimerEl) recTimerEl.textContent = `${m}:${s}`;
+    }, 1000);
+  }
+
+  function handlePlusShutterClick() {
+    if (plusCaptureMode === "photo") {
+      capturePhotoFromPlusCamera();
+    } else {
+      togglePlusVideoRecording();
+    }
   }
 
   function openUploadPublishModal(mode = "file") {
     closePlusStudio();
     resetUploadModalState();
-    const fileInp = document.getElementById("videoFile");
-    if (fileInp) fileInp.value = "";
+    if (mode === "file") {
+      const fileInp = document.getElementById("videoFile");
+      if (fileInp) fileInp.value = "";
+    }
     openModal("uploadModal");
     setUploadSourceMode(mode === "url" ? "url" : "file");
   }
-
 
   function enterAppWithSound() {
     const s = document.getElementById("splashScreen");
@@ -2482,11 +2833,11 @@
       playerOverlay.classList.remove("open");
       playerOverlay.style.transform = "translateX(0)";
     }
-    ["homeScreen", "friendsScreen", "liveScreen", "inboxScreen", "profileScreen"].forEach(id => {
+    ["homeScreen", "friendsScreen", "inboxScreen", "profileScreen"].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.classList.remove("active");
     });
-    ["navHome", "navFriends", "navLive", "navInbox", "navProfile"].forEach(id => {
+    ["navHome", "navFriends", "navInbox", "navProfile"].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.classList.remove("active");
     });
