@@ -2205,6 +2205,11 @@
     const captionText = document.getElementById("captionInput").value.trim();
 
     if (uploadSourceMode === "url") {
+      if (!currentUser) {
+        closeModal("uploadModal");
+        openAuthModal("login");
+        return;
+      }
       const directUrl = (document.getElementById("videoUrlInput")?.value || "").trim();
       if (!/^https?:\/\//i.test(directUrl)) {
         setUploadErrorBanner("Введите корректную прямую ссылку на видео (https://...)"); return;
@@ -2219,7 +2224,7 @@
         closeModal("uploadModal");
         await loadVideosFromCloud();
       } catch (e) {
-        alert("Ошибка: " + e.message);
+        setUploadErrorBanner("Ошибка: " + e.message);
       } finally {
         btn.disabled = false;
         btn.textContent = "Опубликовать по ссылке";
@@ -2402,17 +2407,28 @@
     list.forEach((video, idx) => {
       const item = document.createElement("div");
       item.className = "grid-item";
-      item.innerHTML = `<div class="grid-thumb-box" data-video-src="${escapeHtml(video.video_url || "")}" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#151519;color:#9e9ea8;font-size:20px;">▶</div><div class="grid-views">▷ ${(video.likes || 0) * 12 + 16}</div>`;
+      item.innerHTML = `<video src="${escapeHtml(video.video_url || "")}#t=0.1" preload="metadata" muted playsinline style="width:100%;height:100%;object-fit:cover;pointer-events:none;background:#151519;"></video><div class="grid-views">▷ ${(video.likes || 0) * 12 + 16}</div>`;
       if (isOwnVideo(video)) {
         const del = document.createElement("button");
         del.className = "grid-del-btn"; del.textContent = "✕";
         del.onclick = async ev => {
           ev.stopPropagation();
           if (!sb) return;
-          const storagePath = video.video_url.split("/videos/")[1];
-          if (storagePath) await sb.storage.from("videos").remove([decodeURIComponent(storagePath)]);
-          await sb.from("videos").delete().eq("id", video.id);
-          loadVideosFromCloud();
+          if (!confirm("Удалить это видео из профиля и облака?")) return;
+          try {
+            const storagePath = (video.video_url || "").split("/videos/")[1];
+            if (storagePath) await sb.storage.from("videos").remove([decodeURIComponent(storagePath)]);
+            const { error } = await sb.from("videos").delete().eq("id", video.id);
+            if (error) {
+              alert("Не удалось удалить видео: " + error.message);
+              return;
+            }
+            allVideosCache = allVideosCache.filter(x => String(x.id) !== String(video.id));
+            try { localStorage.setItem("tt_videos_cache_v1", JSON.stringify(allVideosCache.slice(0, 25))); } catch (_e) {}
+            await loadVideosFromCloud();
+          } catch (err) {
+            alert("Ошибка при удалении: " + (err?.message || err));
+          }
         };
         item.appendChild(del);
       }
@@ -2878,10 +2894,13 @@
     switchScreen("home");
     renderFeedList("feed", allVideosCache, "В облаке пока нет видео. Нажмите + чтобы загрузить!");
     const feed = document.getElementById("feed");
-    const targetCard = Array.from(feed.children).find(el => String(el.dataset.videoId) === String(videoId));
-    if (targetCard) {
-      targetCard.scrollIntoView({ behavior: "instant" });
-      requestAnimationFrame(() => playVisibleVideoIn("feed"));
+    const targetIdx = (feed._itemsList || []).findIndex(v => String(v.id) === String(videoId));
+    if (targetIdx >= 0) {
+      const slot = feed.querySelector(`.feed-slot[data-slot-idx="${targetIdx}"]`);
+      if (slot) {
+        slot.scrollIntoView({ behavior: "instant" });
+      }
+      syncWindowAroundIndex(feed, targetIdx, false);
     }
   }
 
