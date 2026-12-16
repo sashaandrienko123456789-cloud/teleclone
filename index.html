@@ -119,40 +119,52 @@
     position: absolute;
     top: 50%;
     left: 50%;
-    transform: translate(-50%, -50%) scale(0.94);
-    width: 68px;
-    height: 68px;
+    transform: translate(-50%, -50%) scale(0.92);
+    width: 74px;
+    height: 74px;
     border-radius: 50%;
-    background: rgba(18, 18, 22, 0.72);
+    background: rgba(12, 12, 16, 0.76);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
-    border: 1.5px solid rgba(255, 255, 255, 0.28);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    border: 2px solid #25f4ee;
+    box-shadow: 0 0 22px rgba(37, 244, 238, 0.65), 0 0 28px rgba(254, 44, 85, 0.65), inset 0 0 14px rgba(37, 244, 238, 0.22);
     display: flex !important;
     align-items: center;
     justify-content: center;
     z-index: 12;
     opacity: 0 !important;
     pointer-events: none !important;
-    transition: opacity 0.16s ease, transform 0.16s ease;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+  .play-icon::before {
+    content: "";
+    position: absolute;
+    inset: -5px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    border-top-color: #25f4ee;
+    border-bottom-color: #fe2c55;
+    box-shadow: 0 0 14px rgba(37, 244, 238, 0.45), 0 0 14px rgba(254, 44, 85, 0.45);
+    pointer-events: none;
   }
   .play-icon .tt-play-glyph {
     margin-left: 4px;
     font-size: 28px;
     line-height: 1;
     color: #ffffff;
-    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+    text-shadow: -2px 0 #25f4ee, 2px 0 #fe2c55, 0 0 12px rgba(37, 244, 238, 0.75);
   }
   .video-card.scrolling .play-icon,
   .video-card:not(.user-paused) .play-icon {
     opacity: 0 !important;
-    transform: translate(-50%, -50%) scale(0.92);
+    transform: translate(-50%, -50%) scale(0.9);
     animation: none;
   }
-    .video-card.user-paused:not(.scrolling) .play-icon {
+  .video-card.user-paused:not(.scrolling) .play-icon {
     opacity: 1 !important;
     transform: translate(-50%, -50%) scale(1);
     display: flex !important;
+    animation: neonCenterPulse 1.8s ease-in-out infinite;
   }
   @keyframes neonCenterPulse {
     0%, 100% {
@@ -938,7 +950,7 @@
   .comments-list { overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 130px; }
   .comment-item { background: #262626; padding: 10px; border-radius: 8px; font-size: 14px; }
   .comment-form { display: flex; gap: 8px; }
-  .empty-state { text-align: center; color: #888; margin-top: 42%; padding: 20px; line-height: 1.5; }
+  .empty-state { text-align: center; color: #c4c7d4; margin: auto; padding: 22px 24px; line-height: 1.5; border-radius: 16px; background: rgba(16, 16, 22, 0.86); border: 1.5px solid rgba(37, 244, 238, 0.55); box-shadow: 0 0 20px rgba(37, 244, 238, 0.28), 0 0 24px rgba(254, 44, 85, 0.24); max-width: 82%; }
 
   /* ПРЯМЫЕ ЭФИРЫ (LIVE) */
   .live-badge-pill {
@@ -1580,7 +1592,7 @@
   .comments-list { overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 130px; }
   .comment-item { background: #262626; padding: 10px; border-radius: 8px; font-size: 14px; }
   .comment-form { display: flex; gap: 8px; }
-  .empty-state { text-align: center; color: #888; margin-top: 42%; padding: 20px; line-height: 1.5; }
+  .empty-state { text-align: center; color: #c4c7d4; margin: auto; padding: 22px 24px; line-height: 1.5; border-radius: 16px; background: rgba(16, 16, 22, 0.86); border: 1.5px solid rgba(37, 244, 238, 0.55); box-shadow: 0 0 20px rgba(37, 244, 238, 0.28), 0 0 24px rgba(254, 44, 85, 0.24); max-width: 82%; }
 </style>
 </head>
 <body>
