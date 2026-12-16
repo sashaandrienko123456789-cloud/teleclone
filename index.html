@@ -213,12 +213,37 @@
   .liked .icon-circle { color: #fe2c55; }
   .bookmarked .icon-circle { color: #face15; }
 
-  /* Входящие */
-  .inbox-screen { background: #121212; overflow-y: auto; }
-  .screen-header { height: 48px; border-bottom: 1px solid #222; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; position: sticky; top: 0; background: #121212; z-index: 10; }
-  .inbox-list { padding: 12px 16px; display: flex; flex-direction: column; gap: 12px; }
-  .inbox-item { display: flex; align-items: center; gap: 12px; background: #1c1c1c; padding: 12px; border-radius: 10px; }
-  .inbox-icon { width: 42px; height: 42px; border-radius: 50%; background: #2a2a2a; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+  /* Входящие и Личные СМС */
+  .inbox-screen { background: #121212; overflow: hidden; }
+  .screen-header { height: 50px; border-bottom: 1px solid #222; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-weight: 700; font-size: 16px; flex-shrink: 0; background: #121212; z-index: 10; }
+  .inbox-subtabs { display: flex; border-bottom: 1px solid #222; background: #15151a; flex-shrink: 0; }
+  .inbox-subtab { flex: 1; height: 40px; background: none; border: none; color: #8f919e; font-size: 13px; font-weight: 700; cursor: pointer; position: relative; }
+  .inbox-subtab.active { color: #fff; }
+  .inbox-subtab.active::after { content: ""; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 44px; height: 2.5px; background: #25f4ee; border-radius: 2px; }
+  .inbox-scroll-body { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 14px 20px; display: flex; flex-direction: column; gap: 10px; }
+  .inbox-list { display: flex; flex-direction: column; gap: 10px; }
+  .inbox-item { display: flex; align-items: center; gap: 12px; background: #1c1c22; padding: 11px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.05); }
+  .inbox-icon { width: 42px; height: 42px; border-radius: 50%; background: #2a2a34; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; overflow: hidden; font-weight: 800; color: #fff; }
+  .inbox-icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .dm-thread-card { display: flex; align-items: center; gap: 12px; background: #1a1a22; border: 1px solid rgba(255,255,255,0.06); border-radius: 14px; padding: 11px 12px; cursor: pointer; transition: background 0.15s ease, transform 0.12s ease; }
+  .dm-thread-card:hover { background: #22222d; }
+  .dm-thread-card:active { transform: scale(0.99); }
+  .dm-new-btn { background: linear-gradient(135deg, #25f4ee 0%, #00b8d4 100%); color: #07090c; border: none; border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 800; cursor: pointer; }
+
+  /* Экран личного чата (СМС) */
+  .dm-chat-overlay { position: absolute; inset: 0; background: #0e0e13; z-index: 66; display: none; flex-direction: column; }
+  .dm-chat-overlay.open { display: flex; }
+  .dm-chat-header { height: 54px; padding: 0 12px; border-bottom: 1px solid #22222b; background: #14141c; display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .dm-back-btn { background: none; border: none; color: #fff; font-size: 20px; width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .dm-chat-messages { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 12px; display: flex; flex-direction: column; gap: 8px; }
+  .dm-bubble { max-width: 78%; padding: 9px 13px; border-radius: 16px; font-size: 13.5px; line-height: 1.38; word-break: break-word; position: relative; }
+  .dm-bubble.mine { align-self: flex-end; background: linear-gradient(135deg, #fe2c55 0%, #d91c43 100%); color: #fff; border-bottom-right-radius: 4px; box-shadow: 0 3px 12px rgba(254,44,85,0.25); }
+  .dm-bubble.theirs { align-self: flex-start; background: #21212b; color: #f2f2f7; border: 1px solid rgba(255,255,255,0.07); border-bottom-left-radius: 4px; }
+  .dm-bubble-time { font-size: 10px; opacity: 0.72; margin-top: 3px; text-align: right; }
+  .dm-chat-composer { flex-shrink: 0; padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px)); background: #14141c; border-top: 1px solid #22222b; display: flex; align-items: center; gap: 8px; }
+  .dm-chat-composer input { flex: 1; height: 40px; border-radius: 999px; background: #22222c; border: 1px solid #353545; color: #fff; padding: 0 14px; font-size: 14px; outline: none; }
+  .dm-chat-composer input:focus { border-color: #25f4ee; }
+  .dm-send-btn { height: 40px; padding: 0 16px; border-radius: 999px; border: none; background: linear-gradient(135deg, #25f4ee 0%, #00b8d4 100%); color: #06080a; font-weight: 800; font-size: 13px; cursor: pointer; }
 
   /* Профиль в стиле TikTok со светлой шапкой, баннером и пузырём мыслей */
   .profile-screen { background: #ffffff; color: #161823; overflow-y: auto; scrollbar-width: none; }
@@ -262,56 +287,98 @@
   .tt-tab-btn.active::after { content: ""; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 34px; height: 2.5px; background: #161823; border-radius: 2px; }
 
   .profile-screen .video-grid { background: #ffffff; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5px; padding-bottom: 24px; }
-  .profile-screen .grid-item { position: relative; aspect-ratio: 3 / 4; background: #1c1c1c; overflow: hidden; cursor: pointer; }
+  .profile-screen .grid-item { position: relative; aspect-ratio: 3 / 4; background: #1c1c1c; overflow: hidden; cursor: pointer; transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.36s ease, filter 0.36s ease; }
   .profile-screen .grid-item video { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
   .profile-screen .grid-views { position: absolute; bottom: 5px; left: 6px; font-size: 12px; font-weight: 600; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.95); }
+
+  /* Компактная кнопка удаления в сетке профиля + красивая анимация при удалении */
   .profile-screen .grid-del-btn {
     position: absolute;
-    top: 6px;
-    right: 6px;
-    width: 28px;
-    height: 28px;
-    border-radius: 999px;
-    background: rgba(18, 18, 22, 0.78);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
+    top: 5px;
+    right: 5px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: rgba(15, 15, 20, 0.72);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
     border: 1px solid rgba(255, 255, 255, 0.22);
     color: #ff6b86;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 13px;
+    font-size: 11px;
+    line-height: 1;
+    padding: 0;
     cursor: pointer;
     z-index: 6;
-    transition: transform 0.14s ease, background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    transition: transform 0.14s ease, background 0.14s ease, color 0.14s ease;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
   }
   .profile-screen .grid-del-btn:hover {
     background: #fe2c55;
     border-color: #fe2c55;
     color: #fff;
-    transform: scale(1.06);
+    transform: scale(1.08);
   }
   .profile-screen .grid-del-btn:active {
-    transform: scale(0.92);
+    transform: scale(0.88);
   }
+
+  .grid-item.deleting-anim {
+    pointer-events: none;
+    animation: videoPoofOut 0.48s cubic-bezier(0.36, 0.07, 0.19, 0.97) forwards;
+  }
+  .grid-item.deleting-anim::after {
+    content: "✦";
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    color: #25f4ee;
+    background: radial-gradient(circle, rgba(254,44,85,0.45) 0%, rgba(37,244,238,0.18) 55%, transparent 100%);
+    animation: sparkBurst 0.48s ease-out forwards;
+  }
+  @keyframes videoPoofOut {
+    0% { transform: scale(1) rotate(0deg); opacity: 1; filter: blur(0px) brightness(1); }
+    45% { transform: scale(1.06) rotate(-2deg); opacity: 0.75; filter: blur(1.5px) brightness(1.4); }
+    100% { transform: scale(0.25) rotate(6deg); opacity: 0; filter: blur(8px) brightness(2); }
+  }
+  @keyframes sparkBurst {
+    0% { transform: scale(0.3); opacity: 1; }
+    100% { transform: scale(1.85); opacity: 0; }
+  }
+
+  .video-card.deleting-card-anim {
+    animation: cardDissolveOut 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  @keyframes cardDissolveOut {
+    0% { transform: scale(1); opacity: 1; filter: blur(0px); }
+    100% { transform: scale(0.84) translateY(-18px); opacity: 0; filter: blur(10px); }
+  }
+
   .player-delete-btn {
     background: rgba(254, 44, 85, 0.16);
     color: #ff758f;
-    border: 1px solid rgba(254, 44, 85, 0.45);
-    padding: 7px 12px;
-    border-radius: 8px;
-    font-size: 12.5px;
+    border: 1px solid rgba(254, 44, 85, 0.42);
+    padding: 5px 10px;
+    border-radius: 7px;
+    font-size: 11.5px;
     font-weight: 700;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    transition: background 0.15s ease, color 0.15s ease;
+    gap: 4px;
+    transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
   }
   .player-delete-btn:hover {
     background: #fe2c55;
     color: #fff;
+  }
+  .player-delete-btn:active {
+    transform: scale(0.94);
   }
   .tt-toast-msg {
     position: absolute;
@@ -1188,8 +1255,7 @@
     cursor: pointer;
   }
 
-
-  /* Полноэкранный экран съёмки / создания в стиле TikTok (поверх нижней панели) */
+  /* Полноэкранный экран съёмки / создания в стиле TikTok */
   .plus-studio-screen {
     position: absolute;
     inset: 0;
@@ -1507,7 +1573,6 @@
     background: #fff;
     border-radius: 2px;
   }
-
 </style>
 </head>
 <body>
@@ -1581,11 +1646,47 @@
     <div class="live-grid" id="liveRoomsGrid"></div>
   </div>
 
-
-  <!-- 3. ВХОДЯЩИЕ -->
+  <!-- 3. ВХОДЯЩИЕ И ЛИЧНЫЕ СМС -->
   <div class="screen inbox-screen" id="inboxScreen">
-    <div class="screen-header">Входящие</div>
-    <div class="inbox-list" id="inboxList"></div>
+    <div class="screen-header">
+      <span>Входящие</span>
+      <button type="button" class="dm-new-btn" onclick="openNewDmModal()">✉️ Новое СМС</button>
+    </div>
+    <div class="inbox-subtabs">
+      <button type="button" class="inbox-subtab active" id="inboxTabMessages" onclick="switchInboxTab('messages')">Личные СМС</button>
+      <button type="button" class="inbox-subtab" id="inboxTabActivity" onclick="switchInboxTab('activity')">Уведомления</button>
+    </div>
+    <div class="inbox-scroll-body" id="inboxScrollBody"></div>
+  </div>
+
+  <!-- ЭКРАН ЛИЧНОГО ЧАТА (СМС) -->
+  <div class="dm-chat-overlay" id="dmChatOverlay">
+    <div class="dm-chat-header">
+      <button type="button" class="dm-back-btn" onclick="closeDmChat()" aria-label="Назад">←</button>
+      <div class="inbox-icon" id="dmChatAvatar" style="width:36px;height:36px;font-size:15px;">@</div>
+      <div style="min-width:0;flex:1;">
+        <div style="font-size:14.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="dmChatPeerName">@user</div>
+        <div style="font-size:11px;color:#25f4ee;" id="dmChatPeerSub">Личные сообщения</div>
+      </div>
+    </div>
+    <div class="dm-chat-messages" id="dmChatMessages"></div>
+    <div class="dm-chat-composer">
+      <input type="text" id="dmChatInput" placeholder="Написать личное СМС..." onkeydown="if(event.key==='Enter') sendDirectMessage()">
+      <button type="button" class="dm-send-btn" onclick="sendDirectMessage()">➤</button>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО СОЗДАНИЯ НОВОГО ЛИЧНОГО СМС -->
+  <div class="modal" id="newDmModal">
+    <div class="modal-content">
+      <div class="modal-header"><span>Новое личное СМС</span><button class="close-btn" onclick="closeModal('newDmModal')">&times;</button></div>
+      <div class="field-label">Кому (выберите из списка или введите @ник)</div>
+      <input type="text" id="dmRecipientInput" placeholder="Например: @anna_v или @pexels_stock">
+      <div id="dmQuickRecipients" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+      <div class="field-label">Текст сообщения</div>
+      <input type="text" id="dmFirstMessageInput" placeholder="Привет! Как дела?" onkeydown="if(event.key==='Enter') startDirectMessageFromModal()">
+      <button type="button" class="primary-btn" onclick="startDirectMessageFromModal()">Начать переписку и отправить</button>
+    </div>
   </div>
 
   <!-- 4. ПРОФИЛЬ -->
@@ -1736,8 +1837,7 @@
     <button class="nav-item" id="navProfile" onclick="switchScreen('profile')"><span class="nav-icon">👤</span><span>Профиль</span></button>
   </div>
 
-  
-  <!-- ЭКРАН СРЕДНЕГО ПЛЮСИКА В СТИЛЕ TIKTOK: КАМЕРА, ВИДЕО/ФОТО, ФИЛЬТРЫ И УЛУЧШЕНИЯ, ЗАГРУЗКА СЛЕВА -->
+  <!-- ЭКРАН СРЕДНЕГО ПЛЮСИКА В СТИЛЕ TIKTOK -->
   <div class="plus-studio-screen" id="plusStudioScreen">
     <video class="plus-camera-video mirrored" id="plusCameraVideo" autoplay playsinline muted></video>
     <div class="plus-camera-fallback" id="plusCameraFallback">
@@ -1816,7 +1916,7 @@
     </div>
   </div>
 
-  <!-- Авторизация -->
+  <!-- Авторизация (с обязательным/надёжным кодом подтверждения на email при регистрации) -->
   <div class="modal" id="authModal">
     <div class="modal-content">
       <div class="modal-header"><span>Аккаунт TikTok</span><button class="close-btn" onclick="closeModal('authModal')">&times;</button></div>
@@ -1835,13 +1935,13 @@
         <div class="field-label">3. Пароль (от 6 символов)</div>
         <input type="password" id="authPasswordInput" placeholder="••••••">
         <button class="primary-btn" id="authSubmitBtn" onclick="submitAuth()">Войти</button>
-        <button class="secondary-btn" onclick="showOtpStep()">Ввести 6-значный код из письма</button>
+        <button class="secondary-btn" type="button" onclick="showOtpStep()">Ввести код подтверждения из письма</button>
       </div>
       <div id="authStepOtp" style="display:none; flex-direction:column; gap:8px;">
-        <div class="field-label">Код подтверждения из письма</div>
-        <input type="text" id="authOtpInput" placeholder="123456" maxlength="10" style="text-align:center; font-size:20px; letter-spacing:4px;">
-        <button class="primary-btn" onclick="verifyEmailCode()">Подтвердить код</button>
-        <button class="secondary-btn" type="button" onclick="resendSignupCode()">Отправить код повторно</button>
+        <div class="field-label" id="otpTargetEmailHint">Код подтверждения отправлен на ваш Email</div>
+        <input type="text" id="authOtpInput" placeholder="123456" maxlength="10" inputmode="numeric" autocomplete="one-time-code" style="text-align:center; font-size:20px; letter-spacing:4px;">
+        <button class="primary-btn" id="verifyOtpBtn" type="button" onclick="verifyEmailCode()">Подтвердить код</button>
+        <button class="secondary-btn" id="resendOtpBtn" type="button" onclick="resendSignupCode()">Отправить код повторно</button>
         <button class="secondary-btn" type="button" onclick="backToCredentials()">← Назад</button>
       </div>
     </div>
@@ -1953,7 +2053,6 @@
     }
   }
 
-
   const STOCK_VERTICAL_VIDEOS = [
     {
       id: "stock-pexels-1",
@@ -1996,7 +2095,6 @@
       is_stock: true
     }
   ];
-
 
   async function publishStockVideoToCloud(stockId, btnEl) {
     const item = STOCK_VERTICAL_VIDEOS.find(x => String(x.id) === String(stockId));
@@ -2090,13 +2188,307 @@
     }
   }
 
-  let currentUser = null, authMode = "login", pendingEmail = "", allVideosCache = [], currentVideoId = null;
+  let currentUser = null, authMode = "login", pendingEmail = "", pendingPassword = "", pendingHandle = "", allVideosCache = [], currentVideoId = null;
   let isGlobalMuted = false, appEntered = false, activeScreen = "home", currentProfileTab = "mine";
   let likedIds = safeReadJson("tt_liked_ids", []);
   let bookmarkedIds = safeReadJson("tt_bookmarked_ids", []);
   let followingAuthors = safeReadJson("tt_following_authors", []);
   let notifications = safeReadJson("tt_notifications", [{"icon":"🎉","text":"Добро пожаловать в TikTok! Подписывайтесь на авторов и загружайте видео."}]);
   let userProfile = { name: "Kharkiv.ua", handle: "@kharkiv_ua__", bio: "Целуй экран пока онлайн ✓", avatar: null, banner: null, thought: "Что у вас на уме..." };
+
+  /* ЛИЧНЫЕ СМС (DIRECT MESSAGES) */
+  let inboxActiveTab = "messages";
+  let activeDmPeer = "";
+  let dmPollTimer = null;
+  let dmRealtimeChannel = null;
+  let directThreads = safeReadJson("tt_direct_messages_v1", {
+    "@anna_v": [
+      { id: "seed-1", from: "@anna_v", to: "@me", text: "Привет! Посмотрела твой новый ролик 🔥", time: "18:40" }
+    ]
+  });
+
+  function getMyDmIdentity() {
+    if (currentUser?.email) return currentUser.email.trim().toLowerCase();
+    return normalizeAuthorHandle(userProfile?.handle || "@guest").toLowerCase();
+  }
+
+  function getPeerKey(handleOrEmail) {
+    const raw = String(handleOrEmail || "").trim();
+    if (!raw) return "";
+    if (raw.includes("@") && !raw.startsWith("@") && raw.includes(".")) {
+      return raw.toLowerCase();
+    }
+    return normalizeAuthorHandle(raw).toLowerCase();
+  }
+
+  function formatPeerLabel(peerKey) {
+    if (!peerKey) return "@user";
+    if (peerKey.includes(".") && !peerKey.startsWith("@")) {
+      return "@" + peerKey.split("@")[0];
+    }
+    return normalizeAuthorHandle(peerKey);
+  }
+
+  function saveDirectThreadsLocal() {
+    try {
+      localStorage.setItem("tt_direct_messages_v1", JSON.stringify(directThreads));
+    } catch (_e) {}
+  }
+
+  function getSuggestedDmRecipients() {
+    const set = new Set(["@anna_v", "@pexels_stock", "@night_dj_live", "@travel_reels"]);
+    followingAuthors.forEach(h => set.add(normalizeAuthorHandle(h)));
+    allVideosCache.forEach(v => {
+      if (v.author) set.add(normalizeAuthorHandle(v.author));
+    });
+    return Array.from(set).slice(0, 10);
+  }
+
+  function switchInboxTab(tab) {
+    inboxActiveTab = tab === "activity" ? "activity" : "messages";
+    document.getElementById("inboxTabMessages")?.classList.toggle("active", inboxActiveTab === "messages");
+    document.getElementById("inboxTabActivity")?.classList.toggle("active", inboxActiveTab === "activity");
+    renderInbox();
+  }
+
+  function renderInbox() {
+    const body = document.getElementById("inboxScrollBody");
+    if (!body) return;
+
+    if (inboxActiveTab === "activity") {
+      body.innerHTML = `<div class="inbox-list">${
+        notifications.map(n => `<div class="inbox-item"><div class="inbox-icon">${n.icon}</div><div style="font-size:13.5px; line-height:1.4;">${escapeHtml(n.text)}</div></div>`).join("")
+      }</div>`;
+      return;
+    }
+
+    const peers = Object.keys(directThreads || {}).filter(k => Array.isArray(directThreads[k]) && directThreads[k].length > 0);
+    const suggested = getSuggestedDmRecipients();
+
+    const quickHtml = `
+      <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:4px;">
+        <div style="font-size:11.5px;color:#8f919e;font-weight:700;">Быстрый выбор получателя:</div>
+        <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;">
+          ${suggested.map(h => `
+            <button type="button" onclick="openDmChat('${escapeHtml(h)}')" style="background:#1e1e28;border:1px solid #323242;color:#fff;border-radius:999px;padding:6px 11px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;">
+              ✉️ ${escapeHtml(h)}
+            </button>
+          `).join("")}
+        </div>
+      </div>`;
+
+    if (!peers.length) {
+      body.innerHTML = `${quickHtml}<div style="text-align:center;color:#888;padding:34px 16px;font-size:13.5px;line-height:1.45;">Личных СМС пока нет.<br>Нажмите «Новое СМС» сверху или выберите собеседника выше.</div>`;
+      return;
+    }
+
+    const cardsHtml = peers.map(peer => {
+      const msgs = directThreads[peer] || [];
+      const last = msgs[msgs.length - 1] || {};
+      const label = formatPeerLabel(peer);
+      const avHtml = renderAvatarInnerHtml(label);
+      const previewText = (last.mine ? "Вы: " : "") + (last.text || "");
+      return `
+        <div class="dm-thread-card" onclick="openDmChat('${escapeHtml(label)}')">
+          <div class="inbox-icon">${avHtml}</div>
+          <div style="min-width:0;flex:1;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <div style="font-size:14px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(label)}</div>
+              <div style="font-size:11px;color:#888;flex-shrink:0;">${escapeHtml(last.time || "")}</div>
+            </div>
+            <div style="font-size:12.5px;color:#b4b6c4;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(previewText)}</div>
+          </div>
+        </div>`;
+    }).join("");
+
+    body.innerHTML = `${quickHtml}<div style="display:flex;flex-direction:column;gap:8px;">${cardsHtml}</div>`;
+  }
+
+  function openNewDmModal(prefillRecipient = "") {
+    const inp = document.getElementById("dmRecipientInput");
+    const msgInp = document.getElementById("dmFirstMessageInput");
+    const quick = document.getElementById("dmQuickRecipients");
+    if (inp) inp.value = prefillRecipient || "";
+    if (msgInp) msgInp.value = "";
+    if (quick) {
+      const list = getSuggestedDmRecipients();
+      quick.innerHTML = list.map(h => `
+        <button type="button" onclick="document.getElementById('dmRecipientInput').value='${escapeHtml(h)}'" style="background:#262630;border:1px solid #3c3c4a;color:#e5e5ea;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer;">${escapeHtml(h)}</button>
+      `).join("");
+    }
+    openModal("newDmModal");
+    setTimeout(() => (prefillRecipient ? msgInp : inp)?.focus(), 60);
+  }
+
+  function startDirectMessageFromModal() {
+    const recRaw = (document.getElementById("dmRecipientInput")?.value || "").trim();
+    const firstMsg = (document.getElementById("dmFirstMessageInput")?.value || "").trim();
+    if (!recRaw) {
+      showToastMessage("Укажите получателя (@ник или email)");
+      return;
+    }
+    const peerKey = getPeerKey(recRaw);
+    closeModal("newDmModal");
+    openDmChat(formatPeerLabel(peerKey));
+    if (firstMsg) {
+      const chatInp = document.getElementById("dmChatInput");
+      if (chatInp) chatInp.value = firstMsg;
+      sendDirectMessage();
+    }
+  }
+
+  function openDmChat(peerHandle) {
+    const peerKey = getPeerKey(peerHandle);
+    if (!peerKey) return;
+    activeDmPeer = peerKey;
+    const label = formatPeerLabel(peerKey);
+
+    const overlay = document.getElementById("dmChatOverlay");
+    const nameEl = document.getElementById("dmChatPeerName");
+    const avEl = document.getElementById("dmChatAvatar");
+    if (nameEl) nameEl.textContent = label;
+    if (avEl) avEl.innerHTML = renderAvatarInnerHtml(label);
+
+    if (!directThreads[peerKey]) directThreads[peerKey] = [];
+    renderDmMessages();
+    overlay.classList.add("open");
+    loadDmMessagesFromCloud(peerKey);
+    subscribeDmCloud(peerKey);
+    setTimeout(() => document.getElementById("dmChatInput")?.focus(), 80);
+  }
+
+  function closeDmChat() {
+    activeDmPeer = "";
+    if (dmPollTimer) { clearInterval(dmPollTimer); dmPollTimer = null; }
+    if (dmRealtimeChannel && sb && typeof sb.removeChannel === "function") {
+      try { sb.removeChannel(dmRealtimeChannel); } catch (_e) {}
+      dmRealtimeChannel = null;
+    }
+    const overlay = document.getElementById("dmChatOverlay");
+    if (overlay) overlay.classList.remove("open");
+    if (activeScreen === "inbox") renderInbox();
+  }
+
+  function renderDmMessages() {
+    const box = document.getElementById("dmChatMessages");
+    if (!box || !activeDmPeer) return;
+    const msgs = directThreads[activeDmPeer] || [];
+    if (!msgs.length) {
+      box.innerHTML = `<div style="text-align:center;color:#777;margin:auto;font-size:13px;">Напишите первое личное СМС пользователю ${escapeHtml(formatPeerLabel(activeDmPeer))}</div>`;
+      return;
+    }
+    box.innerHTML = msgs.map(m => `
+      <div class="dm-bubble ${m.mine ? 'mine' : 'theirs'}">
+        <div>${escapeHtml(m.text)}</div>
+        <div class="dm-bubble-time">${escapeHtml(m.time || "")}</div>
+      </div>
+    `).join("");
+    box.scrollTop = box.scrollHeight;
+  }
+
+  async function loadDmMessagesFromCloud(peerKey) {
+    if (!sb || !peerKey) return;
+    const me = getMyDmIdentity();
+    try {
+      const { data, error } = await sb
+        .from("direct_messages")
+        .select("*")
+        .order("created_at", { ascending: true })
+        .limit(120);
+      if (error || !Array.isArray(data)) return;
+
+      const relevant = data.filter(row => {
+        const s = String(row.sender || "").toLowerCase();
+        const r = String(row.recipient || "").toLowerCase();
+        return (s === me && r === peerKey) || (s === peerKey && r === me);
+      });
+
+      if (relevant.length) {
+        const existing = directThreads[peerKey] || [];
+        const existingKeys = new Set(existing.map(x => x.cloudId ? String(x.cloudId) : `${x.text}|${x.time}`));
+        relevant.forEach(row => {
+          const cid = row.id ? String(row.id) : "";
+          const tStr = row.created_at
+            ? new Date(row.created_at).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })
+            : "";
+          const k = cid || `${row.body || ""}|${tStr}`;
+          if (!existingKeys.has(k)) {
+            existing.push({
+              id: cid ? "cloud-" + cid : "m-" + Date.now() + Math.random().toString(36).slice(2, 6),
+              cloudId: cid || undefined,
+              from: row.sender,
+              to: row.recipient,
+              text: row.body || "",
+              time: tStr,
+              mine: String(row.sender || "").toLowerCase() === me
+            });
+            existingKeys.add(k);
+          }
+        });
+        directThreads[peerKey] = existing;
+        saveDirectThreadsLocal();
+        if (activeDmPeer === peerKey) renderDmMessages();
+      }
+    } catch (_e) {}
+  }
+
+  function subscribeDmCloud(peerKey) {
+    if (dmPollTimer) clearInterval(dmPollTimer);
+    if (dmRealtimeChannel && sb && typeof sb.removeChannel === "function") {
+      try { sb.removeChannel(dmRealtimeChannel); } catch (_e) {}
+      dmRealtimeChannel = null;
+    }
+    if (sb && typeof sb.channel === "function") {
+      try {
+        dmRealtimeChannel = sb
+          .channel("dm-thread-" + peerKey.replace(/[^a-z0-9]/gi, "_"))
+          .on("postgres_changes", { event: "INSERT", schema: "public", table: "direct_messages" }, () => {
+            if (activeDmPeer === peerKey) loadDmMessagesFromCloud(peerKey);
+          })
+          .subscribe();
+      } catch (_e) {}
+    }
+    if (sb) {
+      dmPollTimer = setInterval(() => {
+        if (activeDmPeer === peerKey) loadDmMessagesFromCloud(peerKey);
+      }, 3000);
+    }
+  }
+
+  async function sendDirectMessage() {
+    if (!activeDmPeer) return;
+    const inp = document.getElementById("dmChatInput");
+    const text = (inp?.value || "").trim();
+    if (!text) return;
+
+    const nowTime = new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+    const me = getMyDmIdentity();
+    const msgObj = {
+      id: "dm-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+      from: me,
+      to: activeDmPeer,
+      text,
+      time: nowTime,
+      mine: true
+    };
+
+    if (!directThreads[activeDmPeer]) directThreads[activeDmPeer] = [];
+    directThreads[activeDmPeer].push(msgObj);
+    saveDirectThreadsLocal();
+    inp.value = "";
+    renderDmMessages();
+    addNotification("✉️", `Личное СМС для ${formatPeerLabel(activeDmPeer)}: «${text.slice(0, 40)}»`);
+
+    if (sb) {
+      try {
+        await sb.from("direct_messages").insert([{
+          sender: me,
+          recipient: activeDmPeer,
+          body: text
+        }]);
+      } catch (_e) {}
+    }
+  }
 
   function loadLocalProfile() {
     if (!currentUser) return;
@@ -2112,6 +2504,7 @@
     };
     userProfile = saved ? { ...defaults, ...saved } : defaults;
   }
+
   function getAuthorAvatar(authorHandle, videoObj = null) {
     if (videoObj) {
       const direct = videoObj.avatar_url || videoObj.author_avatar || videoObj.avatar;
@@ -2174,6 +2567,7 @@
     renderProfileHeader();
     syncFeedAvatars();
   }
+
   let unreadNotificationsCount = 0;
   function addNotification(icon, text) {
     notifications.unshift({ icon, text });
@@ -2197,7 +2591,6 @@
       }
     }
   }
-
 
   const DEMO_LIVE_STREAMS = [
     {
@@ -2606,34 +2999,99 @@
       });
     } catch (_e) {}
   }
+
   function updateAuthUI() {
     document.getElementById("guestProfileBox").style.display = currentUser ? "none" : "flex";
     document.getElementById("loggedInProfileBox").style.display = currentUser ? "block" : "none";
     if (currentUser) renderProfileHeader();
   }
-  function openAuthModal(mode) { setAuthMode(mode); backToCredentials(); document.getElementById("authStatusBox").style.display = "none"; openModal("authModal"); }
+
+  function openAuthModal(mode) {
+    setAuthMode(mode);
+    backToCredentials();
+    document.getElementById("authStatusBox").style.display = "none";
+    openModal("authModal");
+  }
+
   function setAuthMode(mode) {
     authMode = mode;
     document.getElementById("authTabLogin").classList.toggle("active", mode === "login");
     document.getElementById("authTabRegister").classList.toggle("active", mode === "register");
     document.getElementById("registerFields").style.display = mode === "register" ? "flex" : "none";
-    document.getElementById("authSubmitBtn").textContent = mode === "login" ? "Войти" : "Зарегистрироваться";
+    document.getElementById("authSubmitBtn").textContent = mode === "login" ? "Войти" : "Зарегистрироваться и получить код";
   }
+
   function showAuthStatus(msg, isErr) {
     const b = document.getElementById("authStatusBox");
     b.textContent = msg;
     b.className = "auth-status " + (isErr ? "error" : "success");
     b.style.display = "block";
   }
-  function showOtpStep() {
-    pendingEmail = document.getElementById("authEmailInput").value.trim();
+
+  function showOtpStep(emailOverride = "") {
+    const targetEmail = (emailOverride || pendingEmail || document.getElementById("authEmailInput")?.value || "").trim();
+    if (targetEmail) pendingEmail = targetEmail;
+    const hint = document.getElementById("otpTargetEmailHint");
+    if (hint) {
+      hint.textContent = targetEmail
+        ? `Код подтверждения отправлен на ${targetEmail}`
+        : "Введите код подтверждения из письма";
+    }
+    const otpInp = document.getElementById("authOtpInput");
+    if (otpInp) otpInp.value = "";
     document.getElementById("authStepCredentials").style.display = "none";
     document.getElementById("authStepOtp").style.display = "flex";
+    setTimeout(() => otpInp?.focus(), 60);
   }
+
   function backToCredentials() {
     document.getElementById("authStepOtp").style.display = "none";
     document.getElementById("authStepCredentials").style.display = "flex";
   }
+
+  async function sendVerificationCodeViaOtp(email, handle, password, isSignup = true) {
+    const cleanRedirectUrl = (window.location.origin && window.location.origin !== "null")
+      ? (window.location.origin + window.location.pathname)
+      : undefined;
+
+    if (isSignup) {
+      const signUpRes = await sb.auth.signUp({
+        email,
+        password,
+        options: {
+          data: { handle, name: handle.replace(/^@/, "") },
+          ...(cleanRedirectUrl ? { emailRedirectTo: cleanRedirectUrl } : {})
+        }
+      });
+      if (signUpRes.error) {
+        return { ok: false, error: signUpRes.error.message, session: null, user: null };
+      }
+      if (signUpRes.data?.session && signUpRes.data?.user) {
+        return { ok: true, session: signUpRes.data.session, user: signUpRes.data.user, alreadyConfirmed: true };
+      }
+      // На случай если проект в Supabase настроен без отправки кода при signUp, запрашиваем OTP-код на email явно
+      if (typeof sb.auth.resend === "function") {
+        await sb.auth.resend({
+          type: "signup",
+          email,
+          ...(cleanRedirectUrl ? { options: { emailRedirectTo: cleanRedirectUrl } } : {})
+        }).catch(() => {});
+      }
+      return { ok: true, session: null, user: signUpRes.data?.user || null, alreadyConfirmed: false };
+    }
+
+    const otpRes = await sb.auth.signInWithOtp({
+      email,
+      options: {
+        shouldCreateUser: true,
+        data: { handle, name: handle.replace(/^@/, "") },
+        ...(cleanRedirectUrl ? { emailRedirectTo: cleanRedirectUrl } : {})
+      }
+    });
+    if (otpRes.error) return { ok: false, error: otpRes.error.message };
+    return { ok: true, session: null, user: null, alreadyConfirmed: false };
+  }
+
   async function submitAuth() {
     if (!sb || !sb.auth) return showAuthStatus("Сервис авторизации недоступен.", true);
     const email = document.getElementById("authEmailInput").value.trim();
@@ -2651,35 +3109,39 @@
       if (authMode === "register") {
         let h = document.getElementById("authHandleInput").value.trim() || ("@" + email.split("@")[0]);
         if (!h.startsWith("@")) h = "@" + h;
-        const cleanRedirectUrl = (window.location.origin && window.location.origin !== "null")
-          ? (window.location.origin + window.location.pathname)
-          : undefined;
-        const { data, error } = await sb.auth.signUp({
-          email,
-          password,
-          options: {
-            data: { handle: h, name: h.replace("@", "") },
-            ...(cleanRedirectUrl ? { emailRedirectTo: cleanRedirectUrl } : {})
-          }
-        });
-        if (error) {
-          showAuthStatus("Ошибка: " + error.message, true);
+        pendingEmail = email;
+        pendingPassword = password;
+        pendingHandle = h;
+
+        const res = await sendVerificationCodeViaOtp(email, h, password, true);
+        if (!res.ok) {
+          showAuthStatus("Ошибка регистрации: " + res.error, true);
           return;
         }
-        if (data.user && !data.session) {
-          pendingEmail = email;
-          showOtpStep();
-          showAuthStatus("Код отправлен на " + email, false);
-        } else {
-          currentUser = data?.user || null;
-          if (currentUser) loadLocalProfile();
+        if (res.alreadyConfirmed && res.session && res.user) {
+          currentUser = res.user;
+          loadLocalProfile();
           updateAuthUI();
           closeModal("authModal");
           switchScreen("profile");
+          return;
         }
+        showOtpStep(email);
+        showAuthStatus("Код подтверждения отправлен на " + email + ". Введите его ниже (проверьте «Входящие» и «Спам»).", false);
       } else {
         const { data, error } = await sb.auth.signInWithPassword({ email, password });
         if (error) {
+          const lowerErr = String(error.message || "").toLowerCase();
+          if (lowerErr.includes("email not confirmed")) {
+            pendingEmail = email;
+            pendingPassword = password;
+            if (typeof sb.auth.resend === "function") {
+              await sb.auth.resend({ type: "signup", email }).catch(() => {});
+            }
+            showOtpStep(email);
+            showAuthStatus("Email ещё не подтверждён. Мы отправили код на " + email + " — введите его здесь.", false);
+            return;
+          }
           showAuthStatus("Ошибка входа: " + error.message, true);
           return;
         }
@@ -2695,28 +3157,42 @@
     } finally {
       if (submitBtn) {
         submitBtn.disabled = false;
-        submitBtn.textContent = authMode === "login" ? "Войти" : "Зарегистрироваться";
+        submitBtn.textContent = authMode === "login" ? "Войти" : "Зарегистрироваться и получить код";
       }
     }
   }
+
   async function resendSignupCode() {
     if (!sb || !sb.auth) return showAuthStatus("Сервис авторизации недоступен.", true);
     const email = (pendingEmail || document.getElementById("authEmailInput").value || "").trim();
     if (!email || !email.includes("@")) return showAuthStatus("Введите корректный Email.", true);
     pendingEmail = email;
+    const resendBtn = document.getElementById("resendOtpBtn");
+    if (resendBtn) { resendBtn.disabled = true; resendBtn.textContent = "Отправка..."; }
     try {
       const cleanRedirectUrl = (window.location.origin && window.location.origin !== "null")
         ? (window.location.origin + window.location.pathname)
         : undefined;
-      const { error } = await sb.auth.resend({
+      let res = await sb.auth.resend({
         type: "signup",
         email,
         ...(cleanRedirectUrl ? { options: { emailRedirectTo: cleanRedirectUrl } } : {})
       });
-      if (error) return showAuthStatus("Не удалось отправить код повторно: " + error.message, true);
-      showAuthStatus("Код/ссылка отправлены повторно на " + email + ". Проверьте «Входящие» и «Спам».", false);
+      if (res.error && typeof sb.auth.signInWithOtp === "function") {
+        res = await sb.auth.signInWithOtp({
+          email,
+          options: {
+            shouldCreateUser: true,
+            ...(cleanRedirectUrl ? { emailRedirectTo: cleanRedirectUrl } : {})
+          }
+        });
+      }
+      if (res.error) return showAuthStatus("Не удалось отправить код повторно: " + res.error.message, true);
+      showAuthStatus("Код подтверждения отправлен на " + email + ". Проверьте «Входящие» и «Спам».", false);
     } catch (err) {
       showAuthStatus("Ошибка при повторной отправке: " + (err?.message || err), true);
+    } finally {
+      if (resendBtn) { resendBtn.disabled = false; resendBtn.textContent = "Отправить код повторно"; }
     }
   }
 
@@ -2727,6 +3203,10 @@
     if (!email) return showAuthStatus("Введите Email для проверки кода.", true);
     if (!token) return showAuthStatus("Введите код из письма.", true);
     pendingEmail = email;
+
+    const verifyBtn = document.getElementById("verifyOtpBtn");
+    if (verifyBtn) { verifyBtn.disabled = true; verifyBtn.textContent = "Проверка..."; }
+
     try {
       let res = await sb.auth.verifyOtp({ email, token, type: "signup" });
       if (res.error) {
@@ -2735,13 +3215,38 @@
       if (res.error) {
         return showAuthStatus("Неверный или просроченный код: " + res.error.message, true);
       }
+
       currentUser = res.data?.user || null;
-      if (currentUser) loadLocalProfile();
+
+      // Если пользователь подтвердил email через OTP и задавал пароль/никнейм при регистрации — сохраняем пароль/метаданные
+      if (pendingPassword && typeof sb.auth.updateUser === "function") {
+        const updPayload = { password: pendingPassword };
+        if (pendingHandle) {
+          updPayload.data = { handle: pendingHandle, name: pendingHandle.replace(/^@/, "") };
+        }
+        const updRes = await sb.auth.updateUser(updPayload).catch(() => null);
+        if (updRes?.data?.user) currentUser = updRes.data.user;
+      }
+
+      if (currentUser) {
+        loadLocalProfile();
+        if (pendingHandle) {
+          userProfile.handle = pendingHandle.startsWith("@") ? pendingHandle : "@" + pendingHandle;
+          userProfile.name = userProfile.handle.replace(/^@/, "");
+          persistProfile();
+        }
+      }
+
+      pendingPassword = "";
+      pendingHandle = "";
       updateAuthUI();
       closeModal("authModal");
       switchScreen("profile");
+      showToastMessage("Email подтверждён! Добро пожаловать ✓");
     } catch (err) {
       showAuthStatus("Ошибка проверки кода: " + (err?.message || err), true);
+    } finally {
+      if (verifyBtn) { verifyBtn.disabled = false; verifyBtn.textContent = "Подтвердить код"; }
     }
   }
 
@@ -2793,20 +3298,23 @@
       }
     } catch (_e) {}
   }
+
   async function logoutUser() {
     try { if (sb && sb.auth) await sb.auth.signOut(); } catch (_e) {}
     currentUser = null;
     try { stopPlusCamera(); } catch (_e) {}
     try { closeLiveRoom(); } catch (_e) {}
+    try { closeDmChat(); } catch (_e) {}
     updateAuthUI();
     switchScreen("home");
   }
+
   function handleUploadClick() { openPlusStudio(); }
 
   let plusCameraStream = null;
   let plusFacingMode = "user";
-  let plusCaptureMode = "video"; // "video" | "photo"
-  let plusVisualPreset = "beauty"; // "beauty" | "vivid" | "cool" | "warm" | "bw" | "none"
+  let plusCaptureMode = "video";
+  let plusVisualPreset = "beauty";
   let plusSpeedVal = 1;
   let plusMediaRecorder = null;
   let plusRecordedChunks = [];
@@ -2974,13 +3482,6 @@
 
   let pendingCapturedMediaFile = null;
 
-  function getActiveUploadFile() {
-    const fileInput = document.getElementById("videoFile");
-    const fromInput = fileInput?.files?.[0];
-    if (fromInput) return fromInput;
-    return pendingCapturedMediaFile || null;
-  }
-
   function attachCapturedFileToUploadModal(file, captionPrefix = "") {
     if (!file) {
       openUploadPublishModal("file");
@@ -3139,9 +3640,10 @@
     const isSearchOpen = document.getElementById("homeSearchOverlay")?.classList.contains("open");
     const isPlayerOpen = document.getElementById("profilePlayerOverlay")?.classList.contains("open");
     const isLiveOpen = document.getElementById("liveRoomOverlay")?.classList.contains("open");
-
+    const isDmOpen = document.getElementById("dmChatOverlay")?.classList.contains("open");
     const isPlusOpen = document.getElementById("plusStudioScreen")?.classList.contains("open");
-    if (isSearchOpen || isLiveOpen || isPlusOpen) {
+
+    if (isSearchOpen || isLiveOpen || isDmOpen || isPlusOpen) {
       btn.style.display = "none";
       return;
     }
@@ -3174,7 +3676,7 @@
       playerOverlay.classList.remove("open");
       playerOverlay.style.transform = "translateX(0)";
     }
-    ["homeScreen", "friendsScreen", "inboxScreen", "profileScreen"].forEach(id => {
+    ["homeScreen", "friendsScreen", "liveScreen", "inboxScreen", "profileScreen"].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.classList.remove("active");
     });
@@ -3196,7 +3698,7 @@
     }
     if (name === "live") {
       document.getElementById("liveScreen").classList.add("active");
-      document.getElementById("navLive").classList.add("active");
+      document.getElementById("navLive")?.classList.add("active");
       renderLiveRoomsGrid();
     }
     if (name === "inbox") {
@@ -3275,8 +3777,6 @@
         ...row,
         comments: normalizeCommentsArray(row.comments)
       }));
-      // A successful response is authoritative, including an empty result.
-      // Never keep stale cached videos after the last cloud video was deleted.
       allVideosCache = cloudList.length
         ? cloudList
         : STOCK_VERTICAL_VIDEOS.map(x => ({ ...x }));
@@ -3550,6 +4050,9 @@
       </button>
       <button class="action-btn ${isBookmarked ? 'bookmarked' : ''}" onclick="toggleBookmark('${safeId}', this)">
         <div class="icon-circle">🔖</div><span>${isBookmarked ? '1' : '0'}</span>
+      </button>
+      <button class="action-btn" onclick="openDmChat('${escapeHtml(author)}')" title="Написать личное СМС">
+        <div class="icon-circle">✉️</div><span>СМС</span>
       </button>
       <button class="action-btn" onclick="shareVideo()">
         <div class="icon-circle">•••</div>
@@ -3832,11 +4335,6 @@
     syncFollowingUI();
     if (activeScreen === "friends") renderFriendsFeed();
     if (document.getElementById("homeSearchOverlay")?.classList.contains("open")) renderSearchResults();
-  }
-
-  function renderInbox() {
-    const box = document.getElementById("inboxList");
-    box.innerHTML = notifications.map(n => `<div class="inbox-item"><div class="inbox-icon">${n.icon}</div><div style="font-size:13.5px; line-height:1.4;">${escapeHtml(n.text)}</div></div>`).join("");
   }
 
   function retryVideoCard(btnEl) {
@@ -4477,89 +4975,180 @@
 
     const fileInput = document.getElementById("videoFile");
     const file = fileInput?.files?.[0] || pendingCapturedMediaFile;
-    if (!file) { setUploadErrorBanner("Выберите видеофайл перед публикацией."); return; }
-    if (!currentUser) {
-      closeModal("uploadModal");
-      openAuthModal("login");
-      return;
-    }
+    if (!file) { setUploadErrorBanner("Выберите видеофайл на устройстве."); return; }
 
-    const shouldTranscode = Boolean(document.getElementById("forceTranscodeCheck")?.checked);
+    setUploadErrorBanner("");
+    btn.disabled = true;
+    btn.textContent = "Публикация...";
+
+    const forceTranscode = Boolean(document.getElementById("forceTranscodeCheck")?.checked);
     const progWrap = document.getElementById("transcodeProgressWrap");
     const progLabel = document.getElementById("transcodeProgressLabel");
     const progPct = document.getElementById("transcodeProgressPct");
     const progBar = document.getElementById("transcodeProgressBar");
 
-    btn.disabled = true;
-    btn.textContent = "Проверка...";
+    let payloadToUpload = file;
+    let fileExt = (file.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "") || "mp4";
+    let contentType = file.type || (fileExt === "mov" ? "video/quicktime" : "video/mp4");
 
     try {
-      let uploadPayloadBlob = file;
-      let ext = (file.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "") || "mp4";
-      const mimeByExt = { mp4: "video/mp4", mov: "video/quicktime", webm: "video/webm", mkv: "video/x-matroska", avi: "video/x-msvideo", m4v: "video/x-m4v", "3gp": "video/3gpp", ogv: "video/ogg" };
-      let contentType = file.type || mimeByExt[ext] || "video/mp4";
+      const shouldTranscode = forceTranscode || (selectedVideoAnalysis?.needsTranscode && selectedVideoAnalysis?.probe?.canDecode && selectedVideoAnalysis?.recorderMime);
 
       if (shouldTranscode) {
-        try {
-          progWrap.style.display = "flex";
-          progLabel.textContent = "Перекодирование в MP4...";
-          progPct.textContent = "0%";
-          progBar.style.width = "0%";
-          btn.textContent = "Перекодирование 0%...";
+        progWrap.style.display = "flex";
+        progLabel.textContent = "Перекодирование в совместимый формат (до 720p)...";
+        progPct.textContent = "0%";
+        progBar.style.width = "0%";
+        btn.textContent = "Сжатие и конвертация...";
 
-          const transcoded = await transcodeVideoToCompatibleMp4(file, (pct) => {
-            progPct.textContent = `${pct}%`;
-            progBar.style.width = `${pct}%`;
-            btn.textContent = `Перекодирование ${pct}%...`;
-          });
-
-          progLabel.textContent = "Проверка готового MP4...";
-          const verifyResult = await probeVideoElementDecode(transcoded.blob);
-          if (!verifyResult.canDecode) {
-            throw new Error("Перекодированный файл не прошёл проверку воспроизведения.");
-          }
-
-          uploadPayloadBlob = transcoded.blob;
-          ext = transcoded.ext;
-          contentType = transcoded.contentType;
-          progLabel.textContent = `Готово (${formatBytesMb(uploadPayloadBlob.size)})`;
-        } catch (transcodeErr) {
-          console.warn("Авто-перекодирование пропущено, грузим исходный файл:", transcodeErr);
-          progLabel.textContent = "Загружаем исходный файл без перекодирования...";
-        }
+        const transcoded = await transcodeVideoToCompatibleMp4(file, (pct) => {
+          progPct.textContent = pct + "%";
+          progBar.style.width = pct + "%";
+        });
+        payloadToUpload = transcoded.blob;
+        fileExt = transcoded.ext;
+        contentType = transcoded.contentType;
+        progPct.textContent = "100%";
+        progBar.style.width = "100%";
+        progLabel.textContent = `Готово (${formatBytesMb(payloadToUpload.size)}). Отправка в облако...`;
       }
 
-      const fileName = `${currentUser.id}_${Date.now()}.${ext}`;
       btn.textContent = "Загрузка в облако...";
-      const { error: upErr } = await sb.storage.from("videos").upload(fileName, uploadPayloadBlob, {
-        contentType,
-        cacheControl: "3600",
-        upsert: false
-      });
+      const filePath = `public/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${fileExt}`;
+      const { error: upErr } = await sb.storage.from("videos").upload(filePath, payloadToUpload, { contentType, upsert: false });
       if (upErr) throw upErr;
-      const { data: urlData } = sb.storage.from("videos").getPublicUrl(fileName);
-      await insertVideoRecordToDb(urlData.publicUrl, captionText);
+      const { data: pubData } = sb.storage.from("videos").getPublicUrl(filePath);
+
+      if (!currentUser) {
+        pendingCapturedMediaFile = null;
+        if (fileInput) fileInput.value = "";
+        document.getElementById("captionInput").value = "";
+        resetUploadModalState(true);
+        closeModal("uploadModal");
+        openAuthModal("login");
+        showToastMessage("Файл загружен в хранилище. Войдите в аккаунт, чтобы завершить публикацию.");
+        return;
+      }
+
+      await insertVideoRecordToDb(pubData.publicUrl, captionText);
       addNotification("🎬", `Ваше видео опубликовано от имени ${userProfile.handle}`);
-      if (fileInput) fileInput.value = "";
+      pendingCapturedMediaFile = null;
+      fileInput.value = "";
       document.getElementById("captionInput").value = "";
       resetUploadModalState(true);
       closeModal("uploadModal");
       await loadVideosFromCloud();
     } catch (e) {
-      setUploadErrorBanner("Ошибка загрузки: " + e.message);
+      setUploadErrorBanner("Ошибка: " + e.message);
+    } finally {
+      if (progWrap) progWrap.style.display = "none";
       btn.disabled = false;
       btn.textContent = "Опубликовать в облако";
     }
   }
 
-  function renderProfileHeader() {
+  async function toggleLike(videoId, btnEl) {
+    const vid = allVideosCache.find(v => String(v.id) === String(videoId));
+    if (!vid) return;
+    const isLiked = likedIds.includes(vid.id);
+    if (isLiked) {
+      likedIds = likedIds.filter(id => id !== vid.id);
+      vid.likes = Math.max(0, (vid.likes || 0) - 1);
+      btnEl.classList.remove("liked");
+    } else {
+      likedIds.push(vid.id);
+      vid.likes = (vid.likes || 0) + 1;
+      btnEl.classList.add("liked");
+    }
+    localStorage.setItem("tt_liked_ids", JSON.stringify(likedIds));
+    btnEl.querySelector("span").textContent = vid.likes;
+    if (sb && !String(vid.id).startsWith("stock-")) {
+      await sb.from("videos").update({ likes: vid.likes }).eq("id", vid.id);
+    }
+  }
+
+  function toggleBookmark(videoId, btnEl) {
+    const vid = allVideosCache.find(v => String(v.id) === String(videoId));
+    if (!vid) return;
+    const idx = bookmarkedIds.indexOf(vid.id);
+    if (idx >= 0) {
+      bookmarkedIds.splice(idx, 1);
+      btnEl.classList.remove("bookmarked");
+      btnEl.querySelector("span").textContent = "0";
+    } else {
+      bookmarkedIds.push(vid.id);
+      btnEl.classList.add("bookmarked");
+      btnEl.querySelector("span").textContent = "1";
+    }
+    localStorage.setItem("tt_bookmarked_ids", JSON.stringify(bookmarkedIds));
+  }
+
+  function openComments(videoId) {
+    currentVideoId = videoId;
+    const vid = allVideosCache.find(v => String(v.id) === String(videoId));
+    const list = normalizeCommentsArray(vid?.comments);
+    document.getElementById("commentsTitle").textContent = `Комментарии (${list.length})`;
+    document.getElementById("commentsList").innerHTML = list.length
+      ? list.map(c => `<div class="comment-item"><b>${escapeHtml(c.author || "@user")}:</b> ${escapeHtml(c.text)}</div>`).join("")
+      : `<div style="color:#888;text-align:center;margin:auto;">Пока нет комментариев</div>`;
+    openModal("commentsModal");
+  }
+
+  async function addComment() {
+    const inp = document.getElementById("commentInput");
+    const text = inp.value.trim();
+    if (!text || !currentVideoId) return;
+    const vid = allVideosCache.find(v => String(v.id) === String(currentVideoId));
+    if (!vid) return;
+    const commentsArr = normalizeCommentsArray(vid.comments);
+    commentsArr.push({ author: currentUser ? userProfile.handle : "@guest", text });
+    vid.comments = commentsArr;
+    inp.value = "";
+    openComments(currentVideoId);
+    document.querySelectorAll(`[data-video-id="${currentVideoId}"] .action-btn:nth-child(3) span`).forEach(s => s.textContent = commentsArr.length);
+    if (sb && !String(vid.id).startsWith("stock-")) {
+      await sb.from("videos").update({ comments: commentsArr }).eq("id", vid.id);
+    }
+  }
+
+  let toastTimer = null;
+  function showToastMessage(msg) {
+    const el = document.getElementById("ttToastMsg");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add("show");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      el.classList.remove("show");
+    }, 2200);
+  }
+
+  function shareVideo() {
+    const shareUrl = window.location.href || "";
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function" && shareUrl) {
+      navigator.clipboard.writeText(shareUrl).then(() => {
+        showToastMessage("Ссылка на видео скопирована в буфер обмена");
+      }).catch(() => {
+        showToastMessage("Ссылка готова к отправке");
+      });
+    } else {
+      showToastMessage("Ссылка на видео готова к отправке");
+    }
+  }
+
+  function renderProfileScreen() {
     if (!currentUser) return;
-    document.getElementById("profTopName").textContent = userProfile.name;
+    renderProfileHeader();
+    renderProfileGrid();
+  }
+
+  function renderProfileHeader() {
+    const topNameEl = document.getElementById("profTopName");
+    if (topNameEl) topNameEl.textContent = userProfile.name || "Пользователь";
     document.getElementById("profHandle").textContent = userProfile.handle;
-    document.getElementById("profBio").textContent = userProfile.bio || "";
-    document.getElementById("statFollowing").textContent = followingAuthors.length;
-    const bubble = document.getElementById("thoughtBubble");
-    if (bubble) bubble.textContent = userProfile.thought || "Что у вас на уме...";
+    document.getElementById("profBio").textContent = userProfile.bio;
+    const thoughtEl = document.getElementById("thoughtBubble");
+    if (thoughtEl) thoughtEl.textContent = userProfile.thought || "Что у вас на уме...";
     const bannerImg = document.getElementById("bannerImgDisplay");
     if (bannerImg) {
       if (userProfile.banner) {
@@ -4571,429 +5160,215 @@
       }
     }
     const av = document.getElementById("avatarDisplay");
-    av.innerHTML = userProfile.avatar ? `<img src="${userProfile.avatar}">` : (userProfile.name[0] || "U").toUpperCase();
-  }
-  function changeAvatar(e) {
-    const f = e.target.files?.[0]; if (!f) return;
-    const r = new FileReader();
-    r.onload = ev => {
-      const img = new Image();
-      img.onload = () => {
-        try {
-          const maxSide = 256;
-          const scale = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
-          const canvas = document.createElement("canvas");
-          canvas.width = Math.max(1, Math.round(img.width * scale));
-          canvas.height = Math.max(1, Math.round(img.height * scale));
-          const ctx = canvas.getContext("2d");
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          userProfile.avatar = canvas.toDataURL("image/jpeg", 0.85);
-        } catch (_err) {
-          userProfile.avatar = ev.target.result;
-        }
-        persistProfile();
-      };
-      img.onerror = () => {
-        userProfile.avatar = ev.target.result;
-        persistProfile();
-      };
-      img.src = ev.target.result;
-    };
-    r.readAsDataURL(f);
-  }
-  function changeBanner(e) {
-    const f = e.target.files?.[0]; if (!f) return;
-    const r = new FileReader();
-    r.onload = ev => { userProfile.banner = ev.target.result; persistProfile(); };
-    r.readAsDataURL(f);
-  }
-  function editThoughtBubble() {
-    const nextThought = prompt("Введите заметку над аватаркой:", userProfile.thought || "Что у вас на уме...");
-    if (nextThought !== null) {
-      userProfile.thought = nextThought.trim() || "Что у вас на уме...";
-      persistProfile();
-    }
-  }
-  function openEditProfile() {
-    document.getElementById("editNameInput").value = userProfile.name;
-    document.getElementById("editHandleInput").value = userProfile.handle;
-    document.getElementById("editBioInput").value = userProfile.bio || "";
-    openModal("editProfileModal");
-  }
-  async function saveProfile() {
-    const oldHandle = userProfile.handle;
-    userProfile.name = document.getElementById("editNameInput").value.trim() || "Пользователь";
-    let h = document.getElementById("editHandleInput").value.trim() || "@user";
-    userProfile.handle = h.startsWith("@") ? h : "@" + h;
-    userProfile.bio = document.getElementById("editBioInput").value.trim();
-    persistProfile();
-    closeModal("editProfileModal");
-    if (sb && oldHandle !== userProfile.handle) {
-      try { await sb.from("videos").update({ author: userProfile.handle }).eq("author", oldHandle); } catch (_e) {}
-      await loadVideosFromCloud();
-    } else {
-      renderProfileScreen();
-    }
-  }
-  function shareProfile() { navigator.clipboard?.writeText(window.location.href); alert("Ссылка на профиль скопирована!"); }
-  function switchProfileTab(t) {
-    currentProfileTab = t;
-    document.getElementById("tabMine").classList.toggle("active", t === "mine");
-    document.getElementById("tabLiked").classList.toggle("active", t === "liked");
-    renderProfileScreen();
-  }
-  function renderProfileScreen() {
-    renderProfileHeader();
+    av.innerHTML = userProfile.avatar ? `<img src="${userProfile.avatar}" alt="avatar">` : (userProfile.name || "U").charAt(0).toUpperCase();
+    document.getElementById("statFollowing").textContent = followingAuthors.length;
     const mine = allVideosCache.filter(v => isOwnVideo(v));
-    document.getElementById("statLikes").textContent = mine.reduce((s, v) => s + (v.likes || 0), 0);
-    const list = currentProfileTab === "mine" ? mine : allVideosCache.filter(v => likedIds.some(id => String(id) === String(v.id)));
+    const totalLikes = mine.reduce((acc, v) => acc + (v.likes || 0), 0);
+    document.getElementById("statLikes").textContent = totalLikes;
+  }
+
+  function editThoughtBubble() {
+    if (!currentUser) return;
+    const currentText = userProfile.thought || "Что у вас на уме...";
+    const nextText = prompt("Ваша заметка в пузыре над аватаркой:", currentText);
+    if (nextText === null) return;
+    userProfile.thought = nextText.trim() || "Что у вас на уме...";
+    persistProfile();
+  }
+
+  function switchProfileTab(tab) {
+    currentProfileTab = tab;
+    document.getElementById("tabMine").classList.toggle("active", tab === "mine");
+    document.getElementById("tabLiked").classList.toggle("active", tab === "liked");
+    renderProfileGrid();
+  }
+
+  function renderProfileGrid() {
     const grid = document.getElementById("profileGrid");
-    grid.innerHTML = "";
-    if (list.length === 0) { grid.innerHTML = `<div class="grid-empty">Видео пока нет</div>`; return; }
-    list.forEach((video, idx) => {
-      const item = document.createElement("div");
-      item.className = "grid-item";
-      const thumbSrc = video.poster_url || video.poster || buildFallbackPosterDataUri(video, video.author);
-      item.innerHTML = `<img src="${escapeHtml(thumbSrc)}" alt="${escapeHtml(video.caption || "Видео")}" loading="lazy" style="width:100%;height:100%;object-fit:cover;pointer-events:none;background:#151519;display:block;"><div class="grid-views">▷ ${(video.likes || 0) * 12 + 16}</div>`;
-      if (isOwnVideo(video)) {
-        const del = document.createElement("button");
-        del.type = "button";
-        del.className = "grid-del-btn";
-        del.title = "Удалить видео";
-        del.setAttribute("aria-label", "Удалить видео");
-        del.textContent = "🗑";
-        del.onclick = async ev => {
-          ev.stopPropagation();
-          await deleteVideoById(video, del);
-        };
-        item.appendChild(del);
-      }
-      item.onclick = () => openProfilePlayer(list, idx);
-      grid.appendChild(item);
-    });
+    const list = currentProfileTab === "mine"
+      ? allVideosCache.filter(v => isOwnVideo(v))
+      : allVideosCache.filter(v => likedIds.includes(v.id));
+
+    if (!list.length) {
+      grid.innerHTML = `<div class="grid-empty">${currentProfileTab === "mine" ? "У вас пока нет опубликованных видео.<br>Нажмите + чтобы загрузить." : "Вы ещё не лайкнули ни одного видео."}</div>`;
+      return;
+    }
+
+    grid.innerHTML = list.map((v, idx) => {
+      const canDelete = currentProfileTab === "mine" && isOwnVideo(v);
+      const rawUrl = String(v.video_url || "").trim();
+      const isImg = Boolean(
+        v.media_type === "image" ||
+        /^data:image\//i.test(rawUrl) ||
+        /\.(jpe?g|png|gif|webp|avif)(\?|#|$)/i.test(rawUrl)
+      );
+      const mediaThumbHtml = isImg && rawUrl
+        ? `<img src="${escapeHtml(rawUrl)}" alt="thumb" style="width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;">`
+        : `<video src="${escapeHtml(v.video_url)}" muted playsinline preload="metadata"></video>`;
+      return `
+        <div class="grid-item" data-grid-video-id="${escapeHtml(String(v.id))}" onclick="openProfilePlayer(${idx})">
+          ${mediaThumbHtml}
+          ${canDelete ? `<button class="grid-del-btn" title="Удалить видео" aria-label="Удалить видео" onclick="deleteVideoById('${escapeHtml(String(v.id))}', event)">✕</button>` : ""}
+          <div class="grid-views">▷ ${(v.likes || 0) * 12 + 16}</div>
+        </div>
+      `;
+    }).join("");
   }
 
+  async function deleteVideoById(videoId, ev) {
+    if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
+    const vid = allVideosCache.find(x => String(x.id) === String(videoId));
+    if (!vid || !isOwnVideo(vid)) return;
+    if (!confirm("Удалить это видео?")) return;
 
-  let __toastTimer = null;
-  function showToastMessage(msg) {
-    const el = document.getElementById("ttToastMsg");
-    if (!el) return;
-    el.textContent = msg;
-    el.classList.add("show");
-    if (__toastTimer) clearTimeout(__toastTimer);
-    __toastTimer = setTimeout(() => {
-      el.classList.remove("show");
-    }, 2600);
-  }
+    // Красивая анимация исчезновения в сетке профиля и в ленте
+    const gridCard = document.querySelector(`.profile-screen .grid-item[data-grid-video-id="${CSS.escape(String(videoId))}"]`);
+    const feedCards = Array.from(document.querySelectorAll(`.video-card[data-video-id="${CSS.escape(String(videoId))}"]`));
+    if (gridCard) gridCard.classList.add("deleting-anim");
+    feedCards.forEach(fc => fc.classList.add("deleting-card-anim"));
 
-  async function deleteVideoById(videoObj, btnEl = null) {
-    if (!videoObj) return false;
-    if (!sb) {
-      showToastMessage("Нет подключения к облаку");
-      return false;
-    }
-    if (!confirm("Удалить это видео из профиля и ленты?")) return false;
-    const prevText = btnEl ? btnEl.textContent : "";
-    if (btnEl) {
-      btnEl.disabled = true;
-      btnEl.textContent = "⏳";
-    }
-    try {
-      const storagePath = (videoObj.video_url || "").split("/videos/")[1];
-      if (storagePath) {
-        try { await sb.storage.from("videos").remove([decodeURIComponent(storagePath)]); } catch (_stErr) {}
-      }
-      const { error } = await sb.from("videos").delete().eq("id", videoObj.id);
-      if (error) {
-        showToastMessage("Ошибка удаления: " + (error.message || "попробуйте снова"));
-        if (btnEl) {
-          btnEl.disabled = false;
-          btnEl.textContent = prevText || "🗑";
-        }
-        return false;
-      }
-      allVideosCache = allVideosCache.filter(x => String(x.id) !== String(videoObj.id));
+    await new Promise(resolve => setTimeout(resolve, 440));
+
+    if (sb && !String(vid.id).startsWith("stock-")) {
       try {
-        localStorage.setItem("tt_videos_cache_v1", JSON.stringify(allVideosCache.slice(0, 18)));
+        await sb.from("videos").delete().eq("id", vid.id);
       } catch (_e) {}
-      showToastMessage("Видео удалено ✓");
-      addNotification("🗑", `Видео «${(videoObj.caption || "без названия").slice(0, 36)}» удалено`);
-      await loadVideosFromCloud();
-      return true;
-    } catch (err) {
-      showToastMessage("Ошибка при удалении: " + (err?.message || err));
-      if (btnEl) {
-        btnEl.disabled = false;
-        btnEl.textContent = prevText || "🗑";
-      }
-      return false;
     }
+    allVideosCache = allVideosCache.filter(x => String(x.id) !== String(videoId));
+    renderProfileScreen();
+    renderFeedList("feed", allVideosCache, "Видео пока нет. Нажмите + чтобы загрузить!");
+    if (activeScreen === "friends") renderFriendsFeed();
+    showToastMessage("✦ Видео красиво удалено");
   }
 
-  async function deleteCurrentPlayerVideo() {
-    const feed = document.getElementById("profilePlayerFeed");
-    const activeCard = feed ? getMostVisibleCard(feed) : null;
-    const vidId = activeCard?.dataset?.videoId || document.getElementById("playerDeleteVideoBtn")?.dataset?.videoId;
-    const videoObj = allVideosCache.find(x => String(x.id) === String(vidId));
-    if (!videoObj) return;
-    const btn = document.getElementById("playerDeleteVideoBtn");
-    const ok = await deleteVideoById(videoObj, btn);
-    if (ok) {
-      const remainingMine = allVideosCache.filter(v => currentProfileTab === "mine" ? isOwnVideo(v) : likedIds.some(id => String(id) === String(v.id)));
-      if (!remainingMine.length) {
-        closeProfilePlayer();
-      } else {
-        openProfilePlayer(remainingMine, 0);
-      }
-    }
-  }
+  let profilePlayerStartX = 0;
+  let profilePlayerCurrentX = 0;
+  let isProfilePlayerSwiping = false;
 
-  function openProfilePlayer(list, startIdx) {
+  function openProfilePlayer(startIndex) {
+    const list = currentProfileTab === "mine"
+      ? allVideosCache.filter(v => isOwnVideo(v))
+      : allVideosCache.filter(v => likedIds.includes(v.id));
+    if (!list.length) return;
+
+    pauseAllVideosEverywhere();
     const overlay = document.getElementById("profilePlayerOverlay");
+    overlay.style.transition = "none";
     overlay.style.transform = "translateX(0)";
     overlay.classList.add("open");
     updateSoundButtonVisibility();
-    renderFeedList("profilePlayerFeed", list, "", true);
+
+    renderFeedList("profilePlayerFeed", list, "Нет видео", true);
     const feed = document.getElementById("profilePlayerFeed");
-    const target = feed.children[startIdx];
-    if (target) target.scrollIntoView({ behavior: "instant" });
-    requestAnimationFrame(() => playVisibleVideoIn("profilePlayerFeed"));
+    const targetIdx = Math.max(0, Math.min(startIndex, list.length - 1));
+    const slotH = feed.clientHeight || window.innerHeight || 700;
+    feed.scrollTop = targetIdx * slotH;
+    syncWindowAroundIndex(feed, targetIdx, true);
+
+    const views = (list[targetIdx].likes || 0) * 12 + 16;
+    document.getElementById("playerViewsCount").textContent = `Просмотры: ${views}`;
+    const delPlayerBtn = document.getElementById("playerDeleteVideoBtn");
+    if (delPlayerBtn) {
+      const canDel = isOwnVideo(list[targetIdx]);
+      delPlayerBtn.style.display = canDel ? "inline-flex" : "none";
+      delPlayerBtn.dataset.videoId = String(list[targetIdx].id);
+    }
+
+    setupProfilePlayerRightSwipe();
+  }
+
+  function deleteCurrentPlayerVideo() {
+    const delPlayerBtn = document.getElementById("playerDeleteVideoBtn");
+    const vidId = delPlayerBtn?.dataset?.videoId;
+    if (!vidId) return;
+    deleteVideoById(vidId).then(() => {
+      const remaining = currentProfileTab === "mine"
+        ? allVideosCache.filter(v => isOwnVideo(v))
+        : allVideosCache.filter(v => likedIds.includes(v.id));
+      if (!remaining.length) {
+        closeProfilePlayer();
+      } else {
+        openProfilePlayer(0);
+      }
+    });
   }
 
   function closeProfilePlayer() {
     const overlay = document.getElementById("profilePlayerOverlay");
-    overlay.classList.remove("open");
-    overlay.style.transform = "translateX(0)";
-    document.querySelectorAll("#profilePlayerFeed video").forEach(v => v.pause());
-    updateSoundButtonVisibility();
+    overlay.style.transition = "transform 0.22s ease";
+    overlay.style.transform = "translateX(100%)";
+    setTimeout(() => {
+      overlay.classList.remove("open");
+      overlay.style.transform = "translateX(0)";
+      const pFeed = document.getElementById("profilePlayerFeed");
+      if (pFeed) {
+        pFeed.querySelectorAll("video").forEach(v => {
+          try {
+            v.pause();
+            v.preload = "none";
+            if (v.getAttribute("src")) v.removeAttribute("src");
+          } catch (_e) {}
+        });
+        pFeed.innerHTML = "";
+      }
+      updateSoundButtonVisibility();
+      if (activeScreen === "home") playVisibleVideoIn("feed");
+      if (activeScreen === "friends") playVisibleVideoIn("friendsFeed");
+    }, 220);
   }
 
-  function searchFromPlayer() {
-    const q = document.getElementById("playerSearchInput").value.trim();
-    closeProfilePlayer();
-    applyFeedFilter(q, "");
-  }
-
-  function toggleVideoPrivacy() {
-    alert("Настройки конфиденциальности: видео доступно всем пользователям.");
-  }
-
-  (function initSwipeBack() {
+  function setupProfilePlayerRightSwipe() {
     const overlay = document.getElementById("profilePlayerOverlay");
-    let startX = 0, startY = 0, deltaX = 0, tracking = false;
+    if (overlay._swipeBound) return;
+    overlay._swipeBound = true;
 
     overlay.addEventListener("touchstart", (e) => {
       if (e.touches.length !== 1) return;
-      startX = e.touches[0].clientX;
-      startY = e.touches[0].clientY;
-      deltaX = 0;
-      tracking = true;
+      profilePlayerStartX = e.touches[0].clientX;
+      profilePlayerCurrentX = profilePlayerStartX;
+      isProfilePlayerSwiping = true;
       overlay.style.transition = "none";
     }, { passive: true });
 
     overlay.addEventListener("touchmove", (e) => {
-      if (!tracking) return;
-      const dx = e.touches[0].clientX - startX;
-      const dy = Math.abs(e.touches[0].clientY - startY);
-      if (dx > 12 && dx > dy * 1.3) {
-        deltaX = dx;
+      if (!isProfilePlayerSwiping || e.touches.length !== 1) return;
+      profilePlayerCurrentX = e.touches[0].clientX;
+      const dx = profilePlayerCurrentX - profilePlayerStartX;
+      if (dx > 0) {
         overlay.style.transform = `translateX(${dx}px)`;
       }
     }, { passive: true });
 
     overlay.addEventListener("touchend", () => {
-      if (!tracking) return;
-      tracking = false;
-      overlay.style.transition = "transform 0.25s ease";
-      if (deltaX > 90) {
-        overlay.style.transform = "translateX(100%)";
-        setTimeout(() => closeProfilePlayer(), 230);
+      if (!isProfilePlayerSwiping) return;
+      isProfilePlayerSwiping = false;
+      const dx = profilePlayerCurrentX - profilePlayerStartX;
+      if (dx > 85) {
+        closeProfilePlayer();
       } else {
+        overlay.style.transition = "transform 0.2s ease";
         overlay.style.transform = "translateX(0)";
       }
     });
-  })();
-
-  function syncLikeButtonsForVideo(videoId, likesCount, isLiked) {
-    document.querySelectorAll(`.video-card[data-video-id="${String(videoId).replace(/"/g, '')}"] .action-btn`).forEach(b => {
-      const lbl = b.querySelector("span");
-      if (lbl && b.getAttribute("onclick")?.includes("toggleLike")) {
-        b.classList.toggle("liked", isLiked);
-        lbl.textContent = String(likesCount);
-      }
-    });
   }
 
-  async function toggleLike(id, btn) {
-    const v = allVideosCache.find(x => String(x.id) === String(id));
-    if (!v) return;
-    const targetId = v.id;
-    const has = likedIds.some(x => String(x) === String(targetId));
-    const nowLiked = !has;
-    if (has) {
-      likedIds = likedIds.filter(x => String(x) !== String(targetId));
-      v.likes = Math.max(0, Number(v.likes || 0) - 1);
-    } else {
-      likedIds.push(targetId);
-      v.likes = Number(v.likes || 0) + 1;
-    }
-    try { localStorage.setItem("tt_liked_ids", JSON.stringify(likedIds)); } catch (_e) {}
-    syncLikeButtonsForVideo(targetId, v.likes, nowLiked);
-    if (btn) {
-      btn.classList.toggle("liked", nowLiked);
-      const sp = btn.querySelector("span");
-      if (sp) sp.textContent = String(v.likes);
-    }
-    if (activeScreen === "profile" && currentUser) renderProfileScreen();
-    if (sb) {
-      try {
-        const { error } = await sb.from("videos").update({ likes: v.likes }).eq("id", targetId);
-        if (error) console.warn("Supabase like sync warning:", error.message);
-      } catch (err) {
-        console.warn("Supabase like network warning:", err);
-      }
-    }
-  }
-  function toggleBookmark(id, btn) {
-    const has = bookmarkedIds.some(x => String(x) === String(id));
-    if (has) bookmarkedIds = bookmarkedIds.filter(x => String(x) !== String(id));
-    else bookmarkedIds.push(id);
-    try { localStorage.setItem("tt_bookmarked_ids", JSON.stringify(bookmarkedIds)); } catch (_e) {}
-    btn.classList.toggle("bookmarked", !has);
-    btn.querySelector("span").textContent = !has ? "1" : "0";
-  }
-
-  function syncCommentCounters(videoId, count) {
-    document.querySelectorAll(`.video-card[data-video-id="${String(videoId).replace(/"/g, '')}"] .action-btn`).forEach(b => {
-      if (b.getAttribute("onclick")?.includes("openComments")) {
-        const sp = b.querySelector("span");
-        if (sp) sp.textContent = String(count);
-      }
-    });
-  }
-
-  function renderCommentsModalContent(videoObj) {
-    const arr = normalizeCommentsArray(videoObj?.comments);
-    document.getElementById("commentsTitle").textContent = `Комментарии (${arr.length})`;
-    document.getElementById("commentsList").innerHTML = arr.length
-      ? arr.map(c => `<div class="comment-item"><b>${escapeHtml(c.author || "@user")}</b><div>${escapeHtml(c.text || "")}</div></div>`).join("")
-      : `<div style="color:#777;text-align:center;margin-top:20px;">Нет комментариев</div>`;
-  }
-
-  async function openComments(id) {
-    currentVideoId = id;
-    const v = allVideosCache.find(x => String(x.id) === String(id));
-    if (!v) return;
-    v.comments = normalizeCommentsArray(v.comments);
-    renderCommentsModalContent(v);
-    openModal("commentsModal");
-
-    if (sb) {
-      try {
-        const { data, error } = await sb.from("videos").select("id, comments").eq("id", v.id).single();
-        if (!error && data && String(currentVideoId) === String(id)) {
-          const cloudComments = normalizeCommentsArray(data.comments);
-          if (cloudComments.length >= v.comments.length) {
-            v.comments = cloudComments;
-            renderCommentsModalContent(v);
-            syncCommentCounters(v.id, v.comments.length);
-          }
-        }
-      } catch (_e) {}
-    }
-  }
-
-  async function addComment() {
-    if (!currentUser) { closeModal("commentsModal"); return openAuthModal("login"); }
-    const inp = document.getElementById("commentInput");
-    const text = inp.value.trim();
-    if (!text || !currentVideoId) return;
-    const v = allVideosCache.find(x => String(x.id) === String(currentVideoId));
-    if (!v) return;
-
-    const existing = normalizeCommentsArray(v.comments);
-    const upd = [...existing, { author: userProfile.handle, text }];
-    v.comments = upd;
-    inp.value = "";
-    renderCommentsModalContent(v);
-    syncCommentCounters(v.id, upd.length);
-
-    if (sb) {
-      try {
-        const { data, error } = await sb
-          .from("videos")
-          .update({ comments: upd })
-          .eq("id", v.id)
-          .select("comments")
-          .single();
-        if (!error && data) {
-          v.comments = normalizeCommentsArray(data.comments);
-          renderCommentsModalContent(v);
-          syncCommentCounters(v.id, v.comments.length);
-        }
-      } catch (err) {
-        console.warn("Ошибка сохранения комментария:", err);
-      }
-    }
-  }
-
-  async function shareVideo() {
-    const shareUrl = window.location.href;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: "TeleClone", url: shareUrl });
-        return;
-      }
-      if (!navigator.clipboard?.writeText) throw new Error("Clipboard API недоступен");
-      await navigator.clipboard.writeText(shareUrl);
-      alert("Ссылка скопирована!");
-    } catch (err) {
-      if (err?.name === "AbortError") return;
-      window.prompt("Скопируйте ссылку:", shareUrl);
-    }
-  }
-  function openModal(id) { document.getElementById(id).classList.add("open"); }
-  function closeModal(id) { document.getElementById(id).classList.remove("open"); }
-  function buildFallbackPosterDataUri(videoObj, authorHandle) {
-    const label = normalizeAuthorHandle(authorHandle || "@video");
-    const cap = String(videoObj?.caption || "TeleClone").trim().slice(0, 44);
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="640" viewBox="0 0 360 640">
-      <defs>
-        <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#14141c"/>
-          <stop offset="55%" stop-color="#221320"/>
-          <stop offset="100%" stop-color="#0d1b24"/>
-        </linearGradient>
-      </defs>
-      <rect width="360" height="640" fill="url(#bg)"/>
-      <circle cx="180" cy="290" r="38" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.28)" stroke-width="2"/>
-      <polygon points="170,273 170,307 199,290" fill="rgba(255,255,255,0.78)"/>
-      <text x="20" y="555" fill="#ffffff" font-family="sans-serif" font-size="16" font-weight="700">${escapeHtml(label)}</text>
-      <text x="20" y="582" fill="rgba(255,255,255,0.72)" font-family="sans-serif" font-size="13">${escapeHtml(cap)}</text>
-    </svg>`;
-    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-  }
-
-  function escapeHtml(s) { return String(s).replace(/[&<>'"]/g, t => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[t])); }
-
-  /* ПОИСК ВИДЕО И ЛЮДЕЙ НА ГЛАВНОЙ */
-  let searchActiveTab = "videos";
   let activeFeedQuery = "";
   let activeFeedAuthorFilter = "";
+  let searchActiveTab = "videos";
 
   function openHomeSearch(initialQuery = "", tab = "videos") {
-    searchActiveTab = tab;
-    document.querySelectorAll("video").forEach(v => v.pause());
     const overlay = document.getElementById("homeSearchOverlay");
+    const input = document.getElementById("homeSearchInput");
     overlay.classList.add("open");
-    document.getElementById("soundToggle").style.display = "none";
-
-    const inp = document.getElementById("homeSearchInput");
-    inp.value = initialQuery;
-    syncSearchTabButtons();
-    syncSearchClearButton();
+    pauseAllVideosEverywhere();
+    updateSoundButtonVisibility();
+    switchSearchTab(tab);
+    if (typeof initialQuery === "string") {
+      input.value = initialQuery;
+    }
+    onHomeSearchInput();
     renderSearchResults();
-    setTimeout(() => inp.focus(), 60);
+    setTimeout(() => input.focus(), 60);
   }
 
   function closeHomeSearch() {
@@ -5004,87 +5379,230 @@
     if (activeScreen === "friends") playVisibleVideoIn("friendsFeed");
   }
 
-  function syncSearchTabButtons() {
-    document.getElementById("searchTabVideos").classList.toggle("active", searchActiveTab === "videos");
-    document.getElementById("searchTabPeople").classList.toggle("active", searchActiveTab === "people");
-  }
-
-  function syncSearchClearButton() {
-    const q = document.getElementById("homeSearchInput").value.trim();
-    document.getElementById("homeSearchClearBtn").classList.toggle("visible", q.length > 0);
-  }
-
-  function switchSearchTab(tab) {
-    searchActiveTab = tab;
-    syncSearchTabButtons();
-    renderSearchResults();
-  }
-
   function onHomeSearchInput() {
-    syncSearchClearButton();
+    const val = document.getElementById("homeSearchInput").value;
+    const clearBtn = document.getElementById("homeSearchClearBtn");
+    clearBtn.classList.toggle("visible", val.length > 0);
     renderSearchResults();
   }
 
   function clearHomeSearch() {
-    const inp = document.getElementById("homeSearchInput");
-    inp.value = "";
-    activeFeedQuery = "";
-    activeFeedAuthorFilter = "";
-    syncSearchClearButton();
-    updateHomeFilterPill();
-    renderFeedList("feed", allVideosCache, "В облаке пока нет видео. Нажмите + чтобы загрузить!");
+    const input = document.getElementById("homeSearchInput");
+    input.value = "";
+    onHomeSearchInput();
+    input.focus();
+  }
+
+  function switchSearchTab(tab) {
+    searchActiveTab = tab === "people" ? "people" : "videos";
+    document.getElementById("searchTabVideos").classList.toggle("active", searchActiveTab === "videos");
+    document.getElementById("searchTabPeople").classList.toggle("active", searchActiveTab === "people");
     renderSearchResults();
-    inp.focus();
+  }
+
+  function getKnownPeopleList() {
+    const map = new Map();
+    const registerPerson = (rawHandle, extraVideos = 0, extraLikes = 0) => {
+      const h = normalizeAuthorHandle(rawHandle);
+      const key = h.toLowerCase();
+      if (!map.has(key)) {
+        map.set(key, { handle: h, videosCount: 0, likesSum: 0 });
+      }
+      const item = map.get(key);
+      item.videosCount += extraVideos;
+      item.likesSum += extraLikes;
+    };
+
+    allVideosCache.forEach(v => registerPerson(v.author, 1, v.likes || 0));
+    followingAuthors.forEach(h => registerPerson(h, 0, 0));
+    if (currentUser && userProfile?.handle) {
+      registerPerson(userProfile.handle, 0, 0);
+    }
+
+    return Array.from(map.values()).sort((a, b) => (b.videosCount - a.videosCount) || a.handle.localeCompare(b.handle));
+  }
+
+  function renderSearchResults() {
+    const body = document.getElementById("homeSearchBody");
+    const qRaw = (document.getElementById("homeSearchInput")?.value || "").trim();
+    const q = qRaw.toLowerCase();
+
+    if (!q) {
+      const popularTags = ["#рек", "#тренды", "#влог", "#музыка", "#юмор", "#жиза"];
+      const people = getKnownPeopleList().slice(0, 6);
+      body.innerHTML = `
+        <div class="tt-search-section-title">Популярные запросы и хэштеги</div>
+        <div class="tt-search-chips">
+          ${popularTags.map(tag => `<button class="tt-search-chip" onclick="applySearchChip('${escapeHtml(tag)}', 'videos')">${escapeHtml(tag)}</button>`).join("")}
+        </div>
+        <div class="tt-search-section-title">Авторы в ленте</div>
+        <div class="tt-people-list">
+          ${people.length ? people.map(p => renderPersonRowHtml(p)).join("") : `<div class="tt-search-empty">Пока нет авторов</div>`}
+        </div>
+      `;
+      return;
+    }
+
+    if (searchActiveTab === "people") {
+      const cleanQ = q.replace(/^@+/, "");
+      const people = getKnownPeopleList().filter(p =>
+        p.handle.toLowerCase().includes(q) || p.handle.toLowerCase().replace(/^@/, "").includes(cleanQ)
+      );
+      if (!people.length) {
+        body.innerHTML = `<div class="tt-search-empty">Пользователи по запросу «${escapeHtml(qRaw)}» не найдены.</div>`;
+        return;
+      }
+      body.innerHTML = `<div class="tt-people-list">${people.map(p => renderPersonRowHtml(p)).join("")}</div>`;
+      return;
+    }
+
+    const matchedVideos = allVideosCache.filter(v => {
+      const cap = String(v.caption || "").toLowerCase();
+      const auth = normalizeAuthorHandle(v.author).toLowerCase();
+      return cap.includes(q) || auth.includes(q);
+    });
+
+    if (!matchedVideos.length) {
+      body.innerHTML = `<div class="tt-search-empty">Видео по запросу «${escapeHtml(qRaw)}» не найдены.<br>Попробуйте другой запрос или переключитесь на вкладку «Люди».</div>`;
+      return;
+    }
+
+    body.innerHTML = `
+      <div class="tt-video-results-grid">
+        ${matchedVideos.map(v => {
+          const auth = normalizeAuthorHandle(v.author);
+          const safeId = escapeHtml(String(v.id));
+          return `
+            <div class="tt-video-result-card" onclick="openVideoInHomeFeed('${safeId}')">
+              <div class="tt-video-result-thumb">
+                <video src="${escapeHtml(v.video_url)}" muted playsinline preload="metadata"></video>
+                <div class="tt-video-result-likes">♥ ${v.likes || 0}</div>
+              </div>
+              <div class="tt-video-result-meta">
+                <div class="tt-video-result-caption">${escapeHtml(v.caption || "Без описания")}</div>
+                <div class="tt-video-result-author">${escapeHtml(auth)}</div>
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+  }
+
+  function renderPersonRowHtml(person) {
+    const isSub = followingAuthors.includes(person.handle);
+    const avHtml = renderAvatarInnerHtml(person.handle);
+    return `
+      <div class="tt-person-row">
+        <div class="tt-person-left" onclick="filterVideosByPerson('${escapeHtml(person.handle)}')">
+          <div class="tt-person-avatar">${avHtml}</div>
+          <div class="tt-person-info">
+            <div class="tt-person-handle">${escapeHtml(person.handle)}</div>
+            <div class="tt-person-sub">Видео: ${person.videosCount} · Лайков: ${person.likesSum}</div>
+          </div>
+        </div>
+        <button class="tt-person-follow-btn ${isSub ? 'following' : ''}" onclick="toggleFollowAuthor('${escapeHtml(person.handle)}', event)">
+          ${isSub ? 'Вы подписаны' : 'Подписаться'}
+        </button>
+      </div>
+    `;
+  }
+
+  function applySearchChip(text, tab = "videos") {
+    const input = document.getElementById("homeSearchInput");
+    input.value = text;
+    switchSearchTab(tab);
+    onHomeSearchInput();
   }
 
   function runHomeSearch() {
-    const q = document.getElementById("homeSearchInput").value.trim();
-    if (searchActiveTab === "videos") {
-      applyFeedFilter(q, "");
-    } else {
+    const q = (document.getElementById("homeSearchInput")?.value || "").trim();
+    if (!q) {
+      resetHomeFeedFilter();
+      closeHomeSearch();
+      return;
+    }
+    if (searchActiveTab === "people") {
       renderSearchResults();
+      return;
+    }
+    applyFeedFilter(q, "");
+    closeHomeSearch();
+  }
+
+  function filterVideosByPerson(handle) {
+    const cleanHandle = normalizeAuthorHandle(handle);
+    applyFeedFilter("", cleanHandle);
+    closeHomeSearch();
+  }
+
+  function openVideoInHomeFeed(videoId) {
+    activeFeedQuery = "";
+    activeFeedAuthorFilter = "";
+    updateHomeFilterPill();
+    closeHomeSearch();
+    if (activeScreen !== "home") {
+      switchScreen("home");
+    }
+    renderFeedList("feed", allVideosCache, "Видео пока нет. Нажмите + чтобы загрузить!");
+    const feed = document.getElementById("feed");
+    const idx = allVideosCache.findIndex(v => String(v.id) === String(videoId));
+    if (idx >= 0) {
+      const slotH = feed.clientHeight || window.innerHeight || 700;
+      feed.scrollTop = idx * slotH;
+      syncWindowAroundIndex(feed, idx, false);
     }
   }
 
-  function applyFeedFilter(queryText = "", authorHandle = "") {
-    activeFeedQuery = queryText.trim();
-    activeFeedAuthorFilter = authorHandle.trim();
-    closeHomeSearch();
-    switchScreen("home");
-
-    const qLower = activeFeedQuery.toLowerCase();
-    const filtered = allVideosCache.filter(v => {
-      const matchAuthor = !activeFeedAuthorFilter || (v.author || "") === activeFeedAuthorFilter;
-      const matchText = !qLower ||
-        (v.caption || "").toLowerCase().includes(qLower) ||
-        (v.author || "").toLowerCase().includes(qLower);
-      return matchAuthor && matchText;
-    });
-
+  function applyFeedFilter(queryText, authorHandle) {
+    activeFeedQuery = (queryText || "").trim();
+    activeFeedAuthorFilter = authorHandle ? normalizeAuthorHandle(authorHandle) : "";
     updateHomeFilterPill();
-    const label = activeFeedAuthorFilter || `«${escapeHtml(activeFeedQuery)}»`;
-    renderFeedList("feed", filtered, `По запросу ${label} видео не найдено`);
+
+    let filtered = [...allVideosCache];
+    if (activeFeedAuthorFilter) {
+      const targetAuth = activeFeedAuthorFilter.toLowerCase();
+      filtered = filtered.filter(v => normalizeAuthorHandle(v.author).toLowerCase() === targetAuth);
+    }
+    if (activeFeedQuery) {
+      const q = activeFeedQuery.toLowerCase();
+      filtered = filtered.filter(v =>
+        String(v.caption || "").toLowerCase().includes(q) ||
+        normalizeAuthorHandle(v.author).toLowerCase().includes(q)
+      );
+    }
+
+    if (activeScreen !== "home") {
+      switchScreen("home");
+    }
+    const emptyMsg = activeFeedAuthorFilter
+      ? `У автора ${escapeHtml(activeFeedAuthorFilter)} пока нет видео.<br><button class="secondary-btn" style="margin-top:10px;" onclick="resetHomeFeedFilter()">Показать все видео</button>`
+      : `По запросу «${escapeHtml(activeFeedQuery)}» видео не найдены.<br><button class="secondary-btn" style="margin-top:10px;" onclick="resetHomeFeedFilter()">Сбросить фильтр</button>`;
+    renderFeedList("feed", filtered, emptyMsg);
+    document.getElementById("feed").scrollTop = 0;
     playVisibleVideoIn("feed");
   }
 
   function resetHomeFeedFilter() {
     activeFeedQuery = "";
     activeFeedAuthorFilter = "";
-    document.getElementById("homeSearchInput").value = "";
-    syncSearchClearButton();
     updateHomeFilterPill();
-    renderFeedList("feed", allVideosCache, "В облаке пока нет видео. Нажмите + чтобы загрузить!");
+    renderFeedList("feed", allVideosCache, "Видео пока нет. Нажмите + чтобы загрузить!");
+    document.getElementById("feed").scrollTop = 0;
     playVisibleVideoIn("feed");
   }
 
   function updateHomeFilterPill() {
     const pill = document.getElementById("homeFilterPill");
     if (!pill) return;
-    if (activeFeedAuthorFilter) {
+    if (activeFeedAuthorFilter && activeFeedQuery) {
+      pill.textContent = `${activeFeedAuthorFilter} · «${activeFeedQuery}» ✕`;
+      pill.classList.add("visible");
+    } else if (activeFeedAuthorFilter) {
       pill.textContent = `Автор: ${activeFeedAuthorFilter} ✕`;
       pill.classList.add("visible");
     } else if (activeFeedQuery) {
-      pill.textContent = `Поиск: ${activeFeedQuery} ✕`;
+      pill.textContent = `Поиск: «${activeFeedQuery}» ✕`;
       pill.classList.add("visible");
     } else {
       pill.textContent = "";
@@ -5092,362 +5610,326 @@
     }
   }
 
-  function getKnownPeople(queryLower = "") {
-    const map = new Map();
-    if (currentUser && userProfile.handle) {
-      map.set(userProfile.handle, {
-        handle: userProfile.handle,
-        name: userProfile.name || userProfile.handle.replace(/^@/, ""),
-        videoCount: 0,
-        likesSum: 0,
-        isMe: true
-      });
-    }
-    allVideosCache.forEach(v => {
-      const h = normalizeAuthorHandle(v.author);
-      if (!map.has(h)) {
-        map.set(h, {
-          handle: h,
-          name: h.replace(/^@/, ""),
-          videoCount: 0,
-          likesSum: 0,
-          isMe: currentUser ? isOwnVideo(v) : false
-        });
-      }
-      const entry = map.get(h);
-      entry.videoCount += 1;
-      entry.likesSum += (v.likes || 0);
-    });
-    followingAuthors.forEach(h => {
-      if (!map.has(h)) {
-        map.set(h, {
-          handle: h,
-          name: h.replace(/^@/, ""),
-          videoCount: 0,
-          likesSum: 0,
-          isMe: false
-        });
-      }
-    });
-
-    let list = Array.from(map.values());
-    if (queryLower) {
-      list = list.filter(p =>
-        p.handle.toLowerCase().includes(queryLower) ||
-        p.name.toLowerCase().includes(queryLower)
-      );
-    }
-    return list.sort((a, b) => b.videoCount - a.videoCount || a.handle.localeCompare(b.handle));
+  function searchFromPlayer() {
+    const q = document.getElementById("playerSearchInput").value.trim();
+    closeProfilePlayer();
+    openHomeSearch(q, "videos");
   }
 
-  function renderSearchResults() {
-    const body = document.getElementById("homeSearchBody");
-    const q = document.getElementById("homeSearchInput").value.trim();
-    const qLower = q.toLowerCase();
+  function toggleVideoPrivacy() {
+    showToastMessage("Видимость ролика: Публичное");
+  }
 
-    const suggestions = Array.from(new Set([
-      ...allVideosCache.map(v => v.author).filter(Boolean),
-      "#рек", "#тренды", "#влог", "#музыка"
-    ])).slice(0, 6);
+  function openEditProfile() {
+    document.getElementById("editNameInput").value = userProfile.name;
+    document.getElementById("editHandleInput").value = userProfile.handle;
+    document.getElementById("editBioInput").value = userProfile.bio;
+    openModal("editProfileModal");
+  }
 
-    const chipsHtml = suggestions.length
-      ? `<div class="tt-search-section-title">Популярное</div>
-         <div class="tt-search-chips">
-           ${suggestions.map(s => `<button class="tt-search-chip" onclick="applySuggestionChip('${escapeHtml(s)}')">${escapeHtml(s)}</button>`).join("")}
-         </div>`
-      : "";
+  function logoutUserFromSettings() {
+    closeModal("editProfileModal");
+    logoutUser();
+  }
 
-    if (searchActiveTab === "videos") {
-      const matches = qLower
-        ? allVideosCache.filter(v =>
-            (v.caption || "").toLowerCase().includes(qLower) ||
-            (v.author || "").toLowerCase().includes(qLower)
-          )
-        : allVideosCache;
+  function saveProfile() {
+    userProfile.name = document.getElementById("editNameInput").value.trim() || "Пользователь";
+    let h = document.getElementById("editHandleInput").value.trim() || "@user";
+    if (!h.startsWith("@")) h = "@" + h;
+    userProfile.handle = h;
+    userProfile.bio = document.getElementById("editBioInput").value.trim();
+    persistProfile();
+    closeModal("editProfileModal");
+  }
 
-      if (!matches.length) {
-        body.innerHTML = `${chipsHtml}<div class="tt-search-empty">Видео по запросу «${escapeHtml(q)}» не найдено.<br>Попробуйте переключиться на вкладку <b>Люди</b>.</div>`;
-        return;
+  function readImageFileAsDataUrl(file, maxSide = 900, quality = 0.82) {
+    return new Promise((resolve, reject) => {
+      if (!file) return reject(new Error("Файл не выбран"));
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Ошибка чтения файла"));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => resolve(String(reader.result || ""));
+        img.onload = () => {
+          const w = img.naturalWidth || img.width || 0;
+          const h = img.naturalHeight || img.height || 0;
+          if (!w || !h) return resolve(String(reader.result || ""));
+          const scale = Math.min(1, maxSide / Math.max(w, h));
+          const cw = Math.max(1, Math.round(w * scale));
+          const ch = Math.max(1, Math.round(h * scale));
+          const canvas = document.createElement("canvas");
+          canvas.width = cw;
+          canvas.height = ch;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, cw, ch);
+          try {
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          } catch (_e) {
+            resolve(String(reader.result || ""));
+          }
+        };
+        img.src = String(reader.result || "");
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function changeAvatar(e) {
+    const f = e.target.files[0];
+    if (!f || !currentUser) return;
+    try {
+      userProfile.avatar = await readImageFileAsDataUrl(f, 360, 0.82);
+      persistProfile();
+    } catch (err) {
+      showToastMessage("Не удалось загрузить аватар: " + (err?.message || err));
+    } finally {
+      e.target.value = "";
+    }
+  }
+
+  async function changeBanner(e) {
+    const f = e.target.files[0];
+    if (!f || !currentUser) return;
+    try {
+      userProfile.banner = await readImageFileAsDataUrl(f, 1080, 0.8);
+      persistProfile();
+    } catch (err) {
+      showToastMessage("Не удалось загрузить фон профиля: " + (err?.message || err));
+    } finally {
+      e.target.value = "";
+    }
+  }
+
+  function openFollowListModal(type) {
+    const titleEl = document.getElementById("followListTitle");
+    const bodyEl = document.getElementById("followListBody");
+    if (type === "following") {
+      titleEl.textContent = `Подписки (${followingAuthors.length})`;
+      if (!followingAuthors.length) {
+        bodyEl.innerHTML = `<div style="color:#888; text-align:center; padding:20px;">Вы пока ни на кого не подписаны.</div>`;
+      } else {
+        bodyEl.innerHTML = followingAuthors.map(author => `
+          <div style="display:flex; align-items:center; justify-content:space-between; background:#262626; padding:10px 12px; border-radius:10px; gap:8px;">
+            <span style="font-weight:700; font-size:14px; flex:1; cursor:pointer;" onclick="closeModal('followListModal'); filterVideosByPerson('${escapeHtml(author)}');">${escapeHtml(author)}</span>
+            <button class="secondary-btn" style="padding:6px 10px;" onclick="closeModal('followListModal'); openDmChat('${escapeHtml(author)}');">✉️</button>
+            <button class="secondary-btn" style="padding:6px 10px;" onclick="toggleFollowAuthor('${escapeHtml(author)}', event); openFollowListModal('following');">Отписаться</button>
+          </div>
+        `).join("");
       }
-
-      body.innerHTML = `${chipsHtml}
-        <div class="tt-search-section-title">${q ? `Найдено видео: ${matches.length}` : `Все видео (${matches.length})`}</div>
-        <div class="tt-video-results-grid">
-          ${matches.map(v => `
-            <div class="tt-video-result-card" onclick="openSearchedVideoInFeed('${escapeHtml(String(v.id))}')">
-              <div class="tt-video-result-thumb">
-                <img src="${escapeHtml(v.poster_url || v.poster || buildFallbackPosterDataUri(v, v.author))}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;">
-                <div class="tt-video-result-likes">♥ ${v.likes || 0}</div>
-              </div>
-              <div class="tt-video-result-meta">
-                <div class="tt-video-result-caption">${escapeHtml(v.caption || "Без описания")}</div>
-                <div class="tt-video-result-author">${escapeHtml(v.author || "@user")}</div>
-              </div>
+    } else {
+      const followers = Array.from(new Set(
+        allVideosCache
+          .map(v => normalizeAuthorHandle(v.author))
+          .filter(a => a && a !== userProfile.handle)
+      ));
+      titleEl.textContent = `Подписчики (${followers.length})`;
+      if (!followers.length) {
+        bodyEl.innerHTML = `<div style="color:#888; text-align:center; padding:20px;">Список подписчиков пока пуст.</div>`;
+      } else {
+        bodyEl.innerHTML = followers.map(author => {
+          const isSub = followingAuthors.includes(author);
+          return `
+            <div style="display:flex; align-items:center; justify-content:space-between; background:#262626; padding:10px 12px; border-radius:10px; gap:8px;">
+              <span style="font-weight:700; font-size:14px; flex:1; cursor:pointer;" onclick="closeModal('followListModal'); filterVideosByPerson('${escapeHtml(author)}');">${escapeHtml(author)}</span>
+              <button class="secondary-btn" style="padding:6px 10px;" onclick="closeModal('followListModal'); openDmChat('${escapeHtml(author)}');">✉️</button>
+              <button class="${isSub ? 'secondary-btn' : 'primary-btn'}" style="padding:6px 12px; font-size:12.5px;" onclick="toggleFollowAuthor('${escapeHtml(author)}', event); openFollowListModal('followers');">${isSub ? 'В друзьях ✓' : 'Подписаться'}</button>
             </div>
-          `).join("")}
-        </div>`;
-    } else {
-      const people = getKnownPeople(qLower);
-      if (!people.length) {
-        body.innerHTML = `${chipsHtml}<div class="tt-search-empty">Пользователи с ником «${escapeHtml(q)}» не найдены.</div>`;
-        return;
+          `;
+        }).join("");
       }
+    }
+    openModal("followListModal");
+  }
 
-      body.innerHTML = `${chipsHtml}
-        <div class="tt-search-section-title">Найдено людей: ${people.length}</div>
-        <div class="tt-people-list">
-          ${people.map(p => {
-            const isSub = followingAuthors.includes(p.handle);
-            const personAvatarHtml = renderAvatarInnerHtml(p.handle);
-            return `
-              <div class="tt-person-row">
-                <div class="tt-person-left" onclick="filterVideosByPerson('${escapeHtml(p.handle)}')">
-                  <div class="tt-person-avatar">${personAvatarHtml}</div>
-                  <div class="tt-person-info">
-                    <div class="tt-person-handle">${escapeHtml(p.handle)}</div>
-                    <div class="tt-person-sub">${p.videoCount} видео · ${p.likesSum} лайков</div>
-                  </div>
-                </div>
-                <button class="tt-person-follow-btn ${isSub ? 'following' : ''}" onclick="toggleFollowFromSearch('${escapeHtml(p.handle)}', this)">
-                  ${isSub ? 'Друзья ✓' : '+ Добавить'}
-                </button>
-              </div>`;
-          }).join("")}
-        </div>`;
+  function openModal(id) { document.getElementById(id).classList.add("open"); }
+  function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+  function escapeHtml(s) { return String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m])); }
+
+  const POSTER_CACHE = new Map();
+  function buildFallbackPosterDataUri(video, authorHandle) {
+    const key = String(video?.id || authorHandle || "default");
+    if (POSTER_CACHE.has(key)) return POSTER_CACHE.get(key);
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = 360;
+      canvas.height = 640;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return "";
+      const grad = ctx.createLinearGradient(0, 0, 360, 640);
+      grad.addColorStop(0, "#141824");
+      grad.addColorStop(0.5, "#1b1326");
+      grad.addColorStop(1, "#0b0b0f");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 360, 640);
+
+      ctx.strokeStyle = "rgba(37, 244, 238, 0.22)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(18, 18, 324, 604);
+
+      ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
+      ctx.font = "700 18px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.textAlign = "center";
+      const safeAuthor = String(authorHandle || "@creator").slice(0, 24);
+      ctx.fillText(safeAuthor, 180, 295);
+
+      ctx.fillStyle = "rgba(255, 255, 255, 0.52)";
+      ctx.font = "500 13px -apple-system, BlinkMacSystemFont, sans-serif";
+      const cap = String(video?.caption || "Короткое видео").trim().slice(0, 34);
+      ctx.fillText(cap || "Короткое видео", 180, 325);
+
+      const uri = canvas.toDataURL("image/jpeg", 0.72);
+      POSTER_CACHE.set(key, uri);
+      return uri;
+    } catch (_e) {
+      return "";
     }
   }
 
-  function applySuggestionChip(text) {
-    const inp = document.getElementById("homeSearchInput");
-    inp.value = text;
-    syncSearchClearButton();
-    if (text.startsWith("@")) {
-      searchActiveTab = "people";
-      syncSearchTabButtons();
-    } else {
-      searchActiveTab = "videos";
-      syncSearchTabButtons();
-    }
-    renderSearchResults();
-  }
-
-  function openSearchedVideoInFeed(videoId) {
-    activeFeedQuery = "";
-    activeFeedAuthorFilter = "";
-    updateHomeFilterPill();
-    closeHomeSearch();
-    switchScreen("home");
-    renderFeedList("feed", allVideosCache, "В облаке пока нет видео. Нажмите + чтобы загрузить!");
-    const feed = document.getElementById("feed");
-    const targetIdx = (feed._itemsList || []).findIndex(v => String(v.id) === String(videoId));
-    if (targetIdx >= 0) {
-      const slot = feed.querySelector(`.feed-slot[data-slot-idx="${targetIdx}"]`);
-      if (slot) {
-        slot.scrollIntoView({ behavior: "instant" });
-      }
-      syncWindowAroundIndex(feed, targetIdx, false);
-    }
-  }
-
-  function filterVideosByPerson(handle) {
-    applyFeedFilter("", handle);
-  }
-
-  function toggleFollowFromSearch(author, btn) {
-    const idx = followingAuthors.indexOf(author);
-    const nowFollowing = idx < 0;
-    if (nowFollowing) {
-      followingAuthors.push(author);
-      addNotification("👥", `Вы добавили в друзья ${author}`);
-    } else {
-      followingAuthors.splice(idx, 1);
-    }
-    try { localStorage.setItem("tt_following_authors", JSON.stringify(followingAuthors)); } catch (_e) {}
-    document.getElementById("statFollowing").textContent = followingAuthors.length;
-    btn.classList.toggle("following", nowFollowing);
-    btn.textContent = nowFollowing ? "Друзья ✓" : "+ Добавить";
-    if (activeScreen === "friends") renderFriendsFeed();
-  }
-
-  function attachPullToRefresh(feedId, indicatorId, onRefresh) {
+  function setupPullToRefresh(feedId, indicatorId) {
     const feedEl = document.getElementById(feedId);
-    const indEl = document.getElementById(indicatorId);
-    if (!feedEl || !indEl) return;
+    const indicator = document.getElementById(indicatorId);
+    if (!feedEl || !indicator) return;
 
     let startY = 0;
     let pullDist = 0;
-    let pulling = false;
+    let tracking = false;
     let refreshing = false;
-    const threshold = 72;
+    const THRESHOLD = 72;
+
+    const resetIndicator = () => {
+      indicator.classList.remove("visible", "ready", "refreshing");
+      indicator.style.top = "-48px";
+      indicator.textContent = "↓ Тяните вниз для обновления";
+    };
 
     feedEl.addEventListener("touchstart", (e) => {
       if (refreshing || e.touches.length !== 1) return;
       if (feedEl.scrollTop <= 2) {
         startY = e.touches[0].clientY;
         pullDist = 0;
-        pulling = true;
+        tracking = true;
+      } else {
+        tracking = false;
       }
     }, { passive: true });
 
     feedEl.addEventListener("touchmove", (e) => {
-      if (!pulling || refreshing) return;
-      if (feedEl.scrollTop > 2) {
-        pulling = false;
-        pullDist = 0;
-        indEl.classList.remove("visible", "ready");
-        indEl.style.top = "-48px";
-        feedEl.style.transform = "";
-        return;
-      }
+      if (!tracking || refreshing || e.touches.length !== 1) return;
       const dy = e.touches[0].clientY - startY;
-      if (dy > 8) {
-        pullDist = Math.min(115, dy * 0.55);
-        const topPos = Math.min(54, -44 + pullDist);
-        indEl.style.top = `${topPos}px`;
-        indEl.classList.add("visible");
-        indEl.classList.toggle("ready", pullDist >= threshold * 0.65);
-        indEl.textContent = pullDist >= threshold * 0.65 ? "↑ Отпустите для обновления" : "↓ Тяните вниз для обновления";
-        feedEl.style.transition = "none";
-        feedEl.style.transform = `translateY(${Math.min(48, pullDist * 0.42)}px)`;
+      if (dy > 0 && feedEl.scrollTop <= 2) {
+        pullDist = Math.min(110, dy * 0.55);
+        indicator.classList.add("visible");
+        indicator.style.top = `${Math.round(pullDist - 36)}px`;
+        if (pullDist >= THRESHOLD) {
+          indicator.classList.add("ready");
+          indicator.textContent = "↑ Отпустите для обновления";
+        } else {
+          indicator.classList.remove("ready");
+          indicator.textContent = "↓ Тяните вниз для обновления";
+        }
+      } else if (dy < -8) {
+        tracking = false;
+        resetIndicator();
       }
     }, { passive: true });
 
-    const finishTouch = async () => {
-      if (!pulling || refreshing) return;
-      pulling = false;
-      feedEl.style.transition = "transform 0.22s ease";
-      feedEl.style.transform = "";
+    const finishPull = async () => {
+      if (!tracking) return;
+      tracking = false;
+      if (refreshing) return;
 
-      if (pullDist >= threshold * 0.65) {
+      if (pullDist >= THRESHOLD) {
         refreshing = true;
-        indEl.classList.add("visible", "refreshing");
-        indEl.classList.remove("ready");
-        indEl.style.top = "54px";
-        indEl.textContent = "⟳ Обновление...";
+        indicator.classList.add("visible", "refreshing");
+        indicator.classList.remove("ready");
+        indicator.style.top = "14px";
+        indicator.textContent = "⟳ Обновление ленты...";
         try {
-          await onRefresh();
-        } finally {
-          setTimeout(() => {
-            refreshing = false;
-            pullDist = 0;
-            indEl.classList.remove("visible", "refreshing", "ready");
-            indEl.style.top = "-48px";
-            indEl.textContent = "↓ Тяните вниз для обновления";
-          }, 260);
+          if (feedId === "friendsFeed") {
+            await loadVideosFromCloud();
+            renderFriendsFeed();
+          } else {
+            await loadVideosFromCloud();
+          }
+          indicator.textContent = "✓ Лента обновлена";
+        } catch (_e) {
+          indicator.textContent = "Ошибка обновления";
         }
+        setTimeout(() => {
+          refreshing = false;
+          resetIndicator();
+        }, 650);
       } else {
-        pullDist = 0;
-        indEl.classList.remove("visible", "ready");
-        indEl.style.top = "-48px";
+        resetIndicator();
       }
+      pullDist = 0;
     };
 
-    feedEl.addEventListener("touchend", finishTouch, { passive: true });
-    feedEl.addEventListener("touchcancel", finishTouch, { passive: true });
+    feedEl.addEventListener("touchend", finishPull);
+    feedEl.addEventListener("touchcancel", finishPull);
   }
 
-  syncFollowingUI();
-  attachPullToRefresh("feed", "homePtrIndicator", async () => {
-    activeFeedQuery = "";
-    activeFeedAuthorFilter = "";
-    updateHomeFilterPill();
-    await loadVideosFromCloud();
-    playVisibleVideoIn("feed");
-  });
-  attachPullToRefresh("friendsFeed", "friendsPtrIndicator", async () => {
-    await loadVideosFromCloud();
-    renderFriendsFeed();
-  });
+  (async function startApp() {
+    try {
+      const diagEl = document.getElementById("envDiagNote");
+      if (diagEl) {
+        const proto = window.location.protocol || "unknown";
+        const hasSb = Boolean(sb);
+        if (proto === "file:") {
+          diagEl.textContent = "Открыто локально (file://). Для надёжного входа через Email лучше запускать через HTTP/HTTPS-сервер.";
+        } else if (!hasSb) {
+          diagEl.textContent = "Библиотека Supabase не загрузилась. Проверьте подключение к сети или блокировщики.";
+        } else {
+          diagEl.textContent = "";
+        }
+      }
+    } catch (_e) {}
 
-  async function logoutUserFromSettings() {
-    closeModal("editProfileModal");
-    await logoutUser();
-  }
+    try {
+      const cachedRaw = localStorage.getItem("tt_videos_cache_v1");
+      if (cachedRaw) {
+        const parsedCache = JSON.parse(cachedRaw);
+        if (Array.isArray(parsedCache) && parsedCache.length) {
+          allVideosCache = parsedCache.map(row => ({
+            ...row,
+            comments: normalizeCommentsArray(row.comments)
+          }));
+          renderFeedList("feed", allVideosCache, "Видео пока нет. Нажмите + чтобы загрузить!");
+        }
+      }
+    } catch (_e) {}
 
-  function getFollowersList() {
-    const myHandle = normalizeAuthorHandle(userProfile?.handle || "");
-    const set = new Set();
-    allVideosCache.forEach(v => {
-      const h = normalizeAuthorHandle(v.author);
-      if (h && h.toLowerCase() !== myHandle.toLowerCase()) set.add(h);
-    });
-    followingAuthors.forEach(h => {
-      const norm = normalizeAuthorHandle(h);
-      if (norm) set.add(norm);
-    });
-    return Array.from(set);
-  }
-
-  function openFollowListModal(mode) {
-    const isFollowingMode = mode === "following";
-    const list = isFollowingMode
-      ? Array.from(new Set(followingAuthors.map(normalizeAuthorHandle)))
-      : getFollowersList();
-
-    document.getElementById("followListTitle").textContent = isFollowingMode
-      ? `Подписки (${list.length})`
-      : `Подписчики (${list.length})`;
-
-    const body = document.getElementById("followListBody");
-    if (!list.length) {
-      body.innerHTML = `<div style="text-align:center;color:#888;padding:24px 12px;font-size:13.5px;">${
-        isFollowingMode
-          ? "Вы пока ни на кого не подписаны. Нажмите + на аватарке автора в ленте или в поиске."
-          : "Список подписчиков пока пуст."
-      }</div>`;
-    } else {
-      body.innerHTML = list.map(handle => {
-        const isSub = followingAuthors.includes(handle);
-        const followAvatarHtml = renderAvatarInnerHtml(handle);
-        return `
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:#242428;padding:10px 12px;border-radius:10px;">
-            <div onclick="closeModal('followListModal'); applyFeedFilter('', '${escapeHtml(handle)}');" style="display:flex;align-items:center;gap:10px;cursor:pointer;min-width:0;flex:1;">
-              <div style="width:38px;height:38px;border-radius:50%;background:#121214;border:1px solid #444;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;overflow:hidden;">${followAvatarHtml}</div>
-              <div style="font-size:14px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(handle)}</div>
-            </div>
-            <button onclick="toggleFollowAuthor('${escapeHtml(handle)}', event); openFollowListModal('${mode}');" style="padding:6px 12px;border-radius:6px;border:none;font-size:12.5px;font-weight:700;cursor:pointer;background:${isSub ? '#3a3a40' : '#fe2c55'};color:#fff;">
-              ${isSub ? 'Вы подписаны' : 'Подписаться'}
-            </button>
-          </div>`;
-      }).join("");
+    try {
+      setupPullToRefresh("feed", "homePtrIndicator");
+      setupPullToRefresh("friendsFeed", "friendsPtrIndicator");
+    } catch (e) {
+      console.warn("setupPullToRefresh warning:", e);
     }
-    openModal("followListModal");
-  }
 
-  (function showEnvDiagIfNeeded() {
-    const el = document.getElementById("envDiagNote");
-    if (!el) return;
-    const issues = [];
-    if (!sb) issues.push("не загрузился SDK Supabase (проверьте интернет/блокировщик)");
-    if (window.location.protocol === "file:") issues.push("открыто как file:// (лучше запускать через локальный сервер или HTTPS)");
-    if (issues.length) {
-      el.style.color = "#face15";
-      el.textContent = "Подсказка: " + issues.join("; ") + ".";
+    try {
+      await handleAuthCallbackFromUrl();
+    } catch (e) {
+      console.warn("handleAuthCallbackFromUrl warning:", e);
     }
-  })();
 
-  document.addEventListener("keydown", (ev) => {
-    const s = document.getElementById("splashScreen");
-    if (s && s.style.display !== "none" && (ev.key === "Enter" || ev.key === " ")) {
-      ev.preventDefault();
-      enterAppWithSound();
+    try {
+      await initAuth();
+    } catch (e) {
+      console.warn("initAuth warning:", e);
     }
-  });
 
-  const cachedBootVideos = safeReadJson("tt_videos_cache_v1", []);
-  if (Array.isArray(cachedBootVideos) && cachedBootVideos.length > 0) {
-    allVideosCache = cachedBootVideos;
-    renderFeedList("feed", allVideosCache, "В облаке пока нет видео. Нажмите + чтобы загрузить!");
-  } else {
-    allVideosCache = STOCK_VERTICAL_VIDEOS.map(x => ({ ...x }));
-    renderFeedList("feed", allVideosCache, "Видео пока нет. Нажмите + чтобы загрузить!");
-  }
-  renderLiveRoomsGrid();
-  (async () => {
-    await initAuth();
-    await handleAuthCallbackFromUrl();
-    await loadVideosFromCloud();
-    updateSoundButtonVisibility();
+    try {
+      syncFollowingUI();
+      updateSoundButtonVisibility();
+    } catch (e) {
+      console.warn("syncFollowingUI warning:", e);
+    }
+
+    try {
+      await loadVideosFromCloud();
+    } catch (e) {
+      console.warn("loadVideosFromCloud warning:", e);
+    }
   })();
 </script>
 </body>
