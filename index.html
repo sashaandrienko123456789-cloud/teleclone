@@ -2,2501 +2,625 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>TikClone — Короткие видео</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TikTok Web Clone</title>
   <style>
-    :root {
-      --bg-primary: #09090b;
-      --bg-surface: #121216;
-      --bg-elevated: #1b1b22;
-      --accent-pink: #fe2c55;
-      --accent-cyan: #25f4ee;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      --border-subtle: rgba(255, 255, 255, 0.1);
-    }
-
     * {
       box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    html,
-    body {
       margin: 0;
       padding: 0;
-      width: 100%;
-      height: 100%;
-      background-color: var(--bg-primary);
-      color: var(--text-main);
-      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      overflow: hidden;
-      overscroll-behavior: none;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     }
 
-    /* Вертикальная лента со scroll-snap */
-    .feed-scroll {
-      scroll-snap-type: y mandatory;
-      overflow-y: scroll;
-      scroll-behavior: smooth;
-      scrollbar-width: none;
-      -ms-overflow-style: none;
+    body {
+      background-color: #000;
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      height: 100vh;
+      overflow: hidden;
     }
-    .feed-scroll::-webkit-scrollbar {
+
+    .app-container {
+      width: 100%;
+      max-width: 430px;
+      height: 100vh;
+      position: relative;
+      background: #111;
+      border-left: 1px solid #222;
+      border-right: 1px solid #222;
+    }
+
+    .top-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      padding: 16px;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.6), transparent);
+    }
+
+    .tab-btn {
+      background: none;
+      border: none;
+      color: rgba(255, 255, 255, 0.6);
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .tab-btn.active {
+      color: #fff;
+      border-bottom: 2px solid #fff;
+      padding-bottom: 4px;
+    }
+
+    .video-feed {
+      height: 100%;
+      overflow-y: scroll;
+      scroll-snap-type: y mandatory;
+      scrollbar-width: none;
+    }
+
+    .video-feed::-webkit-scrollbar {
       display: none;
     }
 
     .video-card {
-      scroll-snap-align: start;
-      scroll-snap-stop: always;
-    }
-
-    /* Анимация вращающейся пластинки/аудио-диска */
-    @keyframes spinSlow {
-      from {
-        transform: rotate(0deg);
-      }
-      to {
-        transform: rotate(360deg);
-      }
-    }
-    .spin-disc {
-      animation: spinSlow 6s linear infinite;
-    }
-    .spin-paused {
-      animation-play-state: paused;
-    }
-
-    /* Пульс сердечка при лайке */
-    @keyframes heartPop {
-      0% {
-        transform: scale(0.75);
-      }
-      50% {
-        transform: scale(1.25);
-      }
-      100% {
-        transform: scale(1);
-      }
-    }
-    .heart-pop {
-      animation: heartPop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    /* Градиентные рамки и акценты в стиле TikTok */
-    .tiktok-plus-badge {
-      background: linear-gradient(90deg, var(--accent-cyan) 0%, var(--accent-cyan) 50%, var(--accent-pink) 50%, var(--accent-pink) 100%);
-    }
-
-    /* Вертикальная сетка 9:16 как в профиле TikTok */
-    .tt-grid-9x16 {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 2px;
-    }
-    @media (min-width: 640px) {
-      .tt-grid-9x16 {
-        gap: 6px;
-      }
-    }
-    .tt-tile {
-      aspect-ratio: 9 / 16;
       position: relative;
-      overflow: hidden;
-      background: #14141a;
+      width: 100%;
+      height: 100%;
+      scroll-snap-align: start;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    video, .video-placeholder {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
       cursor: pointer;
     }
-    @media (min-width: 640px) {
-      .tt-tile {
-        border-radius: 10px;
-      }
+
+    .video-placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      user-select: none;
     }
 
-    /* Кастомный скроллбар внутри модалок и списков */
-    .custom-scroll::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
+    .pause-indicator {
+      position: absolute;
+      font-size: 60px;
+      color: rgba(255, 255, 255, 0.8);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s;
     }
-    .custom-scroll::-webkit-scrollbar-track {
-      background: transparent;
+
+    .pause-indicator.visible {
+      opacity: 1;
     }
-    .custom-scroll::-webkit-scrollbar-thumb {
-      background: rgba(255, 255, 255, 0.16);
-      border-radius: 9999px;
+
+    .video-info {
+      position: absolute;
+      bottom: 75px;
+      left: 16px;
+      right: 80px;
+      z-index: 10;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+    }
+
+    .author-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .author-name {
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .follow-btn {
+      background: #fe2c55;
+      color: #fff;
+      border: none;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .follow-btn.subscribed {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .description {
+      font-size: 14px;
+      line-height: 1.4;
+      margin-bottom: 8px;
+    }
+
+    .music-ticker {
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      opacity: 0.9;
+    }
+
+    .actions-sidebar {
+      position: absolute;
+      bottom: 80px;
+      right: 12px;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .action-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      background: none;
+      border: none;
+      color: #fff;
+    }
+
+    .action-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      transition: transform 0.15s;
+    }
+
+    .action-item:active .action-icon {
+      transform: scale(0.88);
+    }
+
+    .action-icon.liked {
+      color: #fe2c55;
+    }
+
+    .action-count {
+      font-size: 12px;
+      font-weight: 600;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+    }
+
+    .bottom-nav {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 56px;
+      background: #000;
+      border-top: 1px solid #222;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      z-index: 20;
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      color: #888;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      cursor: pointer;
+    }
+
+    .nav-btn.active {
+      color: #fff;
+    }
+
+    .upload-btn {
+      background: linear-gradient(90deg, #25f4ee 0%, #fff 50%, #fe2c55 100%);
+      color: #000;
+      border: none;
+      width: 44px;
+      height: 30px;
+      border-radius: 8px;
+      font-size: 20px;
+      font-weight: bold;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .drawer, .modal {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: #181818;
+      border-top-left-radius: 16px;
+      border-top-right-radius: 16px;
+      z-index: 30;
+      transition: transform 0.3s ease;
+      padding: 16px;
+    }
+
+    .drawer {
+      height: 60%;
+      transform: translateY(100%);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .drawer.open {
+      transform: translateY(0);
+    }
+
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #2c2c2c;
+    }
+
+    .comments-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .comment-item {
+      font-size: 14px;
+    }
+
+    .comment-author {
+      font-weight: 600;
+      color: #aaa;
+      font-size: 12px;
+    }
+
+    .comment-form {
+      display: flex;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid #2c2c2c;
+    }
+
+    .comment-form input, .modal input {
+      flex: 1;
+      background: #2c2c2c;
+      border: none;
+      padding: 10px 12px;
+      border-radius: 20px;
+      color: #fff;
+      outline: none;
+    }
+
+    .send-btn {
+      background: #fe2c55;
+      color: #fff;
+      border: none;
+      padding: 0 16px;
+      border-radius: 20px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .modal {
+      top: 0;
+      border-radius: 0;
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+      justify-content: center;
+    }
+
+    .modal.open {
+      display: flex;
     }
   </style>
 </head>
-<body class="bg-[#09090b] text-slate-50 select-none">
-  <div id="app" class="w-full h-full flex flex-col lg:flex-row overflow-hidden relative">
-    <!-- Десктопная боковая навигация -->
-    <aside class="hidden lg:flex lg:w-64 xl:w-72 flex-col justify-between bg-[#121216] border-r border-white/10 p-5 shrink-0 z-20">
-      <div class="space-y-6">
-        <!-- Логотип -->
-        <button
-          id="desktopLogoBtn"
-          type="button"
-          class="flex items-center gap-3 text-left group focus:outline-none"
-        >
-          <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#fe2c55] via-[#ff5c7c] to-[#25f4ee] flex items-center justify-center shadow-lg shadow-[#fe2c55]/20">
-            <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/>
-            </svg>
-          </div>
-          <div>
-            <div class="text-xl font-extrabold tracking-tight flex items-center gap-1.5">
-              <span>TikClone</span>
-              <span class="text-[10px] uppercase px-1.5 py-0.5 rounded bg-[#25f4ee]/15 text-[#25f4ee] font-bold">RU</span>
-            </div>
-            <p class="text-xs text-slate-400">Короткие видео и тренды</p>
-          </div>
-        </button>
-
-        <!-- Основное меню -->
-        <nav class="space-y-1.5" aria-label="Основная навигация">
-          <button
-            type="button"
-            data-nav="for-you"
-            class="nav-item w-full flex items-center gap-3.5 px-3.5 py-3 rounded-xl text-sm font-semibold transition"
-          >
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-            </svg>
-            <span>Рекомендации</span>
-          </button>
-
-          <button
-            type="button"
-            data-nav="following"
-            class="nav-item w-full flex items-center gap-3.5 px-3.5 py-3 rounded-xl text-sm font-semibold transition"
-          >
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-            </svg>
-            <span>Подписки</span>
-          </button>
-
-          <button
-            type="button"
-            data-nav="search"
-            class="nav-item w-full flex items-center gap-3.5 px-3.5 py-3 rounded-xl text-sm font-semibold transition"
-          >
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-            <span>Поиск</span>
-          </button>
-
-          <button
-            type="button"
-            id="desktopCreateBtn"
-            class="w-full flex items-center gap-3.5 px-3.5 py-3 rounded-xl text-sm font-semibold bg-[#fe2c55]/15 text-[#ff6b88] hover:bg-[#fe2c55]/25 border border-[#fe2c55]/30 transition"
-          >
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-            </svg>
-            <span>Загрузить клип</span>
-          </button>
-
-          <button
-            type="button"
-            data-nav="profile"
-            class="nav-item w-full flex items-center gap-3.5 px-3.5 py-3 rounded-xl text-sm font-semibold transition"
-          >
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-            </svg>
-            <span>Профиль и сохранённые</span>
-          </button>
-        </nav>
-
-        <!-- Рекомендуемые авторы -->
-        <div class="pt-4 border-t border-white/10">
-          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 px-2 mb-3">Популярные авторы</h3>
-          <div id="suggestedAuthorsList" class="space-y-2.5"></div>
-        </div>
-      </div>
-
-      <!-- Подсказка управления -->
-      <div class="bg-[#1b1b22] border border-white/10 rounded-xl p-3.5 text-xs text-slate-400 space-y-1.5">
-        <div class="font-semibold text-slate-200">Управление лентой</div>
-        <div>• Свайп вверх/вниз или колёсико мыши</div>
-        <div>• Клавиши <kbd class="px-1.5 py-0.5 rounded bg-black/50 text-slate-200 border border-white/10">↑</kbd> <kbd class="px-1.5 py-0.5 rounded bg-black/50 text-slate-200 border border-white/10">↓</kbd> и <kbd class="px-1.5 py-0.5 rounded bg-black/50 text-slate-200 border border-white/10">Space</kbd></div>
-        <div>• Двойной клик по видео — лайк</div>
-      </div>
-    </aside>
-
-    <!-- Центральная рабочая область -->
-    <main class="flex-1 flex flex-col h-full min-w-0 relative overflow-hidden">
-      <!-- Мобильный верхний хедер для ленты и поиска -->
-      <header class="lg:hidden absolute top-0 inset-x-0 z-20 px-3 pt-3 pb-2 bg-gradient-to-b from-black/80 via-black/45 to-transparent pointer-events-none">
-        <div class="flex items-center justify-between gap-2 pointer-events-auto">
-          <div class="w-9 shrink-0"></div>
-          <div id="mobileFeedTabs" class="flex items-center justify-center gap-4">
-            <button
-              type="button"
-              data-tab="following"
-              class="mobile-tab text-sm sm:text-base font-bold transition relative py-1"
-            >
-              Подписки
-            </button>
-            <button
-              type="button"
-              data-tab="for-you"
-              class="mobile-tab text-sm sm:text-base font-bold transition relative py-1"
-            >
-              Рекомендации
-            </button>
-            <button
-              type="button"
-              data-tab="search"
-              class="mobile-tab text-sm sm:text-base font-bold transition relative py-1 flex items-center gap-1"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-              <span>Поиск</span>
-            </button>
-          </div>
-          <button
-            type="button"
-            data-action="toggle-sound"
-            aria-label="Переключить звук"
-            class="sound-toggle-btn w-9 h-9 rounded-full bg-black/55 hover:bg-black/75 border border-white/15 backdrop-blur-xs flex items-center justify-center text-white transition shrink-0"
-          ></button>
-        </div>
-      </header>
-
-      <!-- Панель поиска (отображается при активной вкладке Поиск) -->
-      <!-- Профиль и сохранённые видео в стиле TikTok -->
-      <section id="profileView" class="hidden flex-1 flex-col h-full bg-[#09090b] overflow-y-auto custom-scroll pb-24 lg:pb-12">
-        <div class="max-w-3xl w-full mx-auto">
-          <!-- Верхняя панель профиля как в TikTok -->
-          <div class="sticky top-0 z-10 bg-[#09090b]/90 backdrop-blur-md border-b border-white/10 px-4 py-3 flex items-center justify-between">
-            <div class="flex items-center gap-2 min-w-0">
-              <span id="profileTopBarName" class="text-base sm:text-lg font-extrabold truncate">Создатель TikClone</span>
-              <span id="profileTopBarHandle" class="text-xs px-2 py-0.5 rounded-full bg-white/10 text-slate-300 font-medium truncate">@creator_ru</span>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                data-action="toggle-sound"
-                aria-label="Переключить звук"
-                class="sound-toggle-btn h-9 px-3 rounded-full bg-[#16161d] hover:bg-[#20202a] border border-white/10 flex items-center gap-1.5 text-xs font-semibold text-white transition"
-              ></button>
-              <button
-                type="button"
-                id="profileTopCreateBtn"
-                class="h-9 px-3 rounded-full bg-[#fe2c55] hover:bg-[#e32248] text-white text-xs font-bold flex items-center gap-1 transition"
-              >
-                <span>+</span>
-                <span class="hidden sm:inline">Клип</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Шапка профиля по центру -->
-          <div class="px-4 pt-6 pb-5 flex flex-col items-center text-center">
-            <!-- Аватар с бейджем -->
-            <div class="relative mb-3.5">
-              <div class="w-24 h-24 rounded-full bg-gradient-to-tr from-[#25f4ee] via-[#fe2c55] to-amber-400 p-[2.5px] shadow-xl shadow-[#fe2c55]/15">
-                <div
-                  id="profileAvatarInitials"
-                  class="w-full h-full rounded-full bg-[#14141a] flex items-center justify-center text-2xl font-extrabold tracking-tight text-white"
-                >
-                  TC
-                </div>
-              </div>
-              <button
-                type="button"
-                id="avatarQuickCreateBtn"
-                title="Создать клип"
-                class="w-7 h-7 rounded-full bg-[#25f4ee] text-black font-extrabold text-sm flex items-center justify-center border-2 border-[#09090b] absolute bottom-0 right-0 shadow"
-              >
-                +
-              </button>
-            </div>
-
-            <!-- Имя, @handle и биография -->
-            <h1 id="profileDisplayName" class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
-              Создатель TikClone
-            </h1>
-            <p id="profileHandleText" class="text-xs sm:text-sm text-slate-400 font-medium mt-0.5">
-              @creator_ru
-            </p>
-
-            <!-- Три счётчика в ряд: Подписки / Подписчики / Лайки -->
-            <div id="profileStatsRow" class="grid grid-cols-3 gap-6 sm:gap-10 mt-4 mb-3.5 w-full max-w-sm"></div>
-
-            <!-- Кнопки действий профиля -->
-            <div class="flex flex-wrap items-center justify-center gap-2 mt-1">
-              <button
-                type="button"
-                id="openEditProfileBtn"
-                class="px-5 py-2.5 rounded-lg bg-[#1b1b22] hover:bg-[#252530] border border-white/10 text-xs sm:text-sm font-bold text-white transition"
-              >
-                Редактировать профиль
-              </button>
-              <button
-                type="button"
-                id="profileCreateBtn"
-                class="px-5 py-2.5 rounded-lg bg-[#fe2c55] hover:bg-[#e32248] text-xs sm:text-sm font-bold text-white transition shadow-md shadow-[#fe2c55]/20"
-              >
-                + Создать клип
-              </button>
-              <button
-                type="button"
-                id="shareProfileBtn"
-                title="Скопировать ссылку на профиль"
-                class="w-10 h-9 rounded-lg bg-[#1b1b22] hover:bg-[#252530] border border-white/10 flex items-center justify-center text-slate-200 transition"
-              >
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
-                </svg>
-              </button>
-            </div>
-
-            <!-- Био -->
-            <p id="profileBioText" class="text-xs sm:text-sm text-slate-300 max-w-md mt-3.5 leading-relaxed">
-              Снимаю короткие визуальные ролики, экспериментирую с графикой и собираю лучшие идеи в избранном.
-            </p>
-          </div>
-
-          <!-- Переключатель 3 вкладок как в TikTok: Клипы / Избранное / Понравилось -->
-          <div class="grid grid-cols-3 border-t border-b border-white/10 bg-[#0c0c10]">
-            <button
-              type="button"
-              data-profile-tab="clips"
-              class="profile-subtab py-3 text-xs sm:text-sm font-bold border-b-2 transition flex items-center justify-center gap-1.5"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h7" />
-              </svg>
-              <span>Клипы</span>
-              <span id="clipsCountBadge" class="text-[11px] px-1.5 py-0.2 rounded-full bg-white/10">0</span>
-            </button>
-
-            <button
-              type="button"
-              data-profile-tab="saved"
-              class="profile-subtab py-3 text-xs sm:text-sm font-bold border-b-2 transition flex items-center justify-center gap-1.5"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
-              </svg>
-              <span>Избранное</span>
-              <span id="savedCountBadge" class="text-[11px] px-1.5 py-0.2 rounded-full bg-white/10">0</span>
-            </button>
-
-            <button
-              type="button"
-              data-profile-tab="liked"
-              class="profile-subtab py-3 text-xs sm:text-sm font-bold border-b-2 transition flex items-center justify-center gap-1.5"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-              </svg>
-              <span>Понравилось</span>
-              <span id="likedCountBadge" class="text-[11px] px-1.5 py-0.2 rounded-full bg-white/10">0</span>
-            </button>
-          </div>
-
-          <!-- Вертикальная 9:16 сетка в 3 колонки -->
-          <div id="profileVideosGrid" class="tt-grid-9x16 mt-0.5 sm:mt-3"></div>
-        </div>
-      </section>
-
-      <!-- Вертикальная лента коротких видео -->
-      <section id="feedView" class="flex-1 h-full w-full relative overflow-hidden flex items-center justify-center bg-[#09090b]">
-        <!-- Десктопный переключатель вкладок ленты сверху -->
-        <div class="hidden lg:flex items-center gap-2 absolute top-5 left-1/2 -translate-x-1/2 z-20 bg-[#14141a]/85 backdrop-blur-md border border-white/10 p-1 rounded-full shadow-xl">
-          <button
-            type="button"
-            data-tab="for-you"
-            class="desktop-feed-tab px-4 py-1.5 rounded-full text-xs font-bold transition"
-          >
-            Рекомендации
-          </button>
-          <button
-            type="button"
-            data-tab="following"
-            class="desktop-feed-tab px-4 py-1.5 rounded-full text-xs font-bold transition"
-          >
-            Подписки
-          </button>
-          <button
-            type="button"
-            data-action="toggle-sound"
-            class="sound-toggle-btn px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 text-slate-200 hover:bg-white/10 transition"
-          ></button>
-        </div>
-
-        <!-- Контейнер scroll-snap -->
-        <div
-          id="videoFeedScroll"
-          class="feed-scroll w-full h-full lg:max-w-[460px] lg:h-[calc(100vh-24px)] lg:rounded-2xl lg:border lg:border-white/10 lg:shadow-2xl relative bg-black"
-        ></div>
-
-        <!-- Навигационные стрелки для десктопа -->
-        <div class="hidden lg:flex flex-col gap-3 fixed right-8 top-1/2 -translate-y-1/2 z-20">
-          <button
-            type="button"
-            id="prevVideoBtn"
-            title="Предыдущее видео (↑)"
-            class="w-11 h-11 rounded-full bg-[#1b1b22] hover:bg-[#252530] border border-white/10 flex items-center justify-center text-white shadow-lg transition"
-          >
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
-            </svg>
-          </button>
-          <button
-            type="button"
-            id="nextVideoBtn"
-            title="Следующее видео (↓)"
-            class="w-11 h-11 rounded-full bg-[#1b1b22] hover:bg-[#252530] border border-white/10 flex items-center justify-center text-white shadow-lg transition"
-          >
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-            </svg>
-          </button>
-        </div>
-      </section>
-
-      <!-- Мобильная нижняя навигация -->
-      <nav
-        aria-label="Нижняя навигация"
-        class="lg:hidden h-16 bg-[#0e0e12]/95 backdrop-blur-md border-t border-white/10 flex items-center justify-around px-2 shrink-0 z-20"
-      >
-        <button
-          type="button"
-          data-nav="for-you"
-          class="mobile-nav-item flex flex-col items-center justify-center gap-1 py-1 px-3 text-[11px] font-semibold transition"
-        >
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-          </svg>
-          <span>Главная</span>
-        </button>
-
-        <button
-          type="button"
-          data-nav="search"
-          class="mobile-nav-item flex flex-col items-center justify-center gap-1 py-1 px-3 text-[11px] font-semibold transition"
-        >
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
-          <span>Поиск</span>
-        </button>
-
-        <!-- Кнопка создания клипа по центру -->
-        <button
-          type="button"
-          id="mobileCreateBtn"
-          aria-label="Создать короткое видео"
-          class="relative w-12 h-8 rounded-lg tiktok-plus-badge p-[2px] flex items-center justify-center shadow-md active:scale-95 transition"
-        >
-          <div class="w-full h-full bg-white rounded-[6px] flex items-center justify-center text-black">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-            </svg>
-          </div>
-        </button>
-
-        <button
-          type="button"
-          data-nav="following"
-          class="mobile-nav-item flex flex-col items-center justify-center gap-1 py-1 px-3 text-[11px] font-semibold transition"
-        >
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-          </svg>
-          <span>Подписки</span>
-        </button>
-
-        <button
-          type="button"
-          data-nav="profile"
-          class="mobile-nav-item flex flex-col items-center justify-center gap-1 py-1 px-3 text-[11px] font-semibold transition"
-        >
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-          </svg>
-          <span>Профиль</span>
-        </button>
-      </nav>
-    </main>
-
-    <!-- Выдвижная панель / модалка комментариев и ответов -->
-    <div id="commentsBackdrop" class="hidden fixed inset-0 bg-black/70 backdrop-blur-xs z-40 flex justify-end">
-      <div
-        id="commentsDrawer"
-        class="w-full sm:max-w-md bg-[#14141a] border-l border-white/10 h-full flex flex-col justify-between shadow-2xl"
-      >
-        <div class="p-4 border-b border-white/10 flex items-center justify-between">
-          <div>
-            <h2 id="commentsTitle" class="text-base font-bold">Комментарии</h2>
-            <p id="commentsSubtitle" class="text-xs text-slate-400 truncate max-w-[270px]"></p>
-          </div>
-          <button
-            type="button"
-            id="closeCommentsBtn"
-            class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-sm transition"
-          >
-            ✕
-          </button>
-        </div>
-
-        <div id="commentsList" class="flex-1 overflow-y-auto custom-scroll p-4 space-y-4"></div>
-
-        <div class="p-3.5 border-t border-white/10 bg-[#181820] space-y-2">
-          <div id="replyingBanner" class="hidden items-center justify-between text-xs bg-[#25f4ee]/10 text-[#25f4ee] px-3 py-1.5 rounded-lg">
-            <span id="replyingToText">Ответ пользователю...</span>
-            <button type="button" id="cancelReplyBtn" class="font-bold hover:underline ml-2">Отмена</button>
-          </div>
-          <form id="commentForm" class="flex items-center gap-2">
-            <input
-              id="commentInput"
-              type="text"
-              required
-              placeholder="Добавьте комментарий..."
-              class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#0e0e13] border border-white/10 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#fe2c55]"
-            />
-            <button
-              type="submit"
-              class="px-4 py-2.5 rounded-xl bg-[#fe2c55] hover:bg-[#e22248] text-white text-sm font-semibold transition shrink-0"
-            >
-              Отправить
-            </button>
-          </form>
-        </div>
-      </div>
+<body>
+  <div class="app-container">
+    <div class="top-bar">
+      <button class="tab-btn" onclick="switchTab(this)">Подписки</button>
+      <button class="tab-btn active" onclick="switchTab(this)">Рекомендации</button>
     </div>
 
-    <!-- Модалка создания / загрузки короткого клипа -->
-    <div id="createBackdrop" class="hidden fixed inset-0 bg-black/75 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-    <!-- Модалка редактирования профиля -->
-    <div id="editProfileBackdrop" class="hidden fixed inset-0 bg-black/75 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-      <div class="w-full max-w-md bg-[#14141a] border border-white/10 rounded-2xl overflow-hidden shadow-2xl">
-        <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between">
-          <div>
-            <h2 class="text-lg font-bold">Редактировать профиль</h2>
-            <p class="text-xs text-slate-400">Имя, @никнейм и описание обновляются мгновенно</p>
-          </div>
-          <button
-            type="button"
-            id="closeEditProfileBtn"
-            class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-sm transition"
-          >
-            ✕
-          </button>
-        </div>
+    <div class="video-feed" id="videoFeed"></div>
 
-        <form id="editProfileForm" class="p-5 space-y-4">
-          <div>
-            <label for="editDisplayNameInput" class="block text-xs font-semibold text-slate-300 mb-1.5">Имя</label>
-            <input
-              id="editDisplayNameInput"
-              type="text"
-              maxlength="40"
-              required
-              class="w-full px-3.5 py-2.5 rounded-xl bg-[#0e0e13] border border-white/10 text-sm text-white focus:outline-none focus:border-[#fe2c55]"
-            />
-          </div>
-
-          <div>
-            <label for="editHandleInput" class="block text-xs font-semibold text-slate-300 mb-1.5">Имя пользователя (@handle)</label>
-            <input
-              id="editHandleInput"
-              type="text"
-              maxlength="30"
-              required
-              class="w-full px-3.5 py-2.5 rounded-xl bg-[#0e0e13] border border-white/10 text-sm text-white focus:outline-none focus:border-[#fe2c55]"
-            />
-          </div>
-
-          <div>
-            <label for="editBioInput" class="block text-xs font-semibold text-slate-300 mb-1.5">О себе</label>
-            <textarea
-              id="editBioInput"
-              rows="3"
-              maxlength="160"
-              class="w-full px-3.5 py-2.5 rounded-xl bg-[#0e0e13] border border-white/10 text-sm text-white focus:outline-none focus:border-[#fe2c55]"
-            ></textarea>
-          </div>
-
-          <div class="pt-2 flex items-center justify-end gap-2.5">
-            <button
-              type="button"
-              id="cancelEditProfileBtn"
-              class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-sm font-semibold transition"
-            >
-              Отмена
-            </button>
-            <button
-              type="submit"
-              class="px-5 py-2.5 rounded-xl bg-[#fe2c55] hover:bg-[#e32248] text-white text-sm font-bold transition"
-            >
-              Сохранить
-            </button>
-          </div>
-        </form>
-      </div>
+    <div class="bottom-nav">
+      <button class="nav-btn active"><span>🏠</span>Главная</button>
+      <button class="nav-btn" onclick="alert('Раздел поиска в разработке')"><span>🔍</span>Обзор</button>
+      <button class="upload-btn" onclick="openUploadModal()">+</button>
+      <button class="nav-btn" onclick="alert('Входящие сообщения')"><span>💬</span>Входящие</button>
+      <button class="nav-btn" onclick="alert('Ваш профиль @user')"><span>👤</span>Профиль</button>
     </div>
 
-    <!-- Уведомление-тост -->
-    <div
-      id="toastContainer"
-      class="pointer-events-none fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 px-4"
-    ></div>
+    <div class="drawer" id="commentsDrawer">
+      <div class="drawer-header">
+        <span id="commentsTitle">Комментарии</span>
+        <button onclick="closeComments()" style="background:none;border:none;color:#fff;font-size:18px;cursor:pointer;">✕</button>
+      </div>
+      <div class="comments-list" id="commentsList"></div>
+      <form class="comment-form" onsubmit="addComment(event)">
+        <input type="text" id="commentInput" placeholder="Добавить комментарий..." required />
+        <button type="submit" class="send-btn">Отпр.</button>
+      </form>
+    </div>
+
+    <div class="modal" id="uploadModal">
+      <h3>Загрузить новое видео</h3>
+      <input type="file" id="videoFileInput" accept="video/*" />
+      <input type="text" id="videoDescInput" placeholder="Описание и #хэштеги..." />
+      <div style="display:flex; gap:10px;">
+        <button class="send-btn" style="padding:10px 20px;" onclick="uploadVideo()">Опубликовать</button>
+        <button class="send-btn" style="background:#333;padding:10px 20px;" onclick="closeUploadModal()">Отмена</button>
+      </div>
+    </div>
   </div>
 
   <script>
-    /**
-     * TikClone — однофайловое веб-приложение коротких видео на русском языке.
-     * Работает полностью автономно: анимированный HTML5 Canvas + поддержка локального <video>
-     * с автоматическим fallback, комментариями и ветками ответов, подписками, поиском и сохранением.
-     */
-
-    const VISUAL_THEMES = [
+    const videosData = [
       {
-        id: "neon-waves",
-        name: "Неоновые волны",
-        bgStart: "#090d1e",
-        bgEnd: "#2b0938",
-        primary: "#25f4ee",
-        secondary: "#fe2c55",
-        accent: "#facc15",
-        pattern: "waves",
-      },
-      {
-        id: "cyber-grid",
-        name: "Кибер-сетка",
-        bgStart: "#07131a",
-        bgEnd: "#130b2e",
-        primary: "#38bdf8",
-        secondary: "#c084fc",
-        accent: "#34d399",
-        pattern: "grid",
-      },
-      {
-        id: "sunset-pulse",
-        name: "Закатный пульс",
-        bgStart: "#1f0914",
-        bgEnd: "#3b1708",
-        primary: "#fb7185",
-        secondary: "#fbbf24",
-        accent: "#f472b6",
-        pattern: "orbs",
-      },
-      {
-        id: "emerald-beat",
-        name: "Изумрудный бит",
-        bgStart: "#051916",
-        bgEnd: "#0a2540",
-        primary: "#2dd4bf",
-        secondary: "#4ade80",
-        accent: "#22d3ee",
-        pattern: "bars",
-      },
-    ];
-
-    const CATEGORIES = ["Все", "Тренды", "Музыка и звук", "Технологии", "Путешествия", "Юмор и лайфхак"];
-
-    const INITIAL_VIDEOS = [
-      {
-        id: "clip-1",
-        author: "@alina.motion",
-        authorName: "Алина Моушн",
-        duration: "0:14",
-        title: "Гипнотические волны в такт басу — как вам переход на 3-й секунде? #визуал #тренды #дизайн",
-        category: "Тренды",
-        sound: "Оригинальный звук — Synth Pulse 128 BPM",
-        soundProfile: "synth-pulse",
-        themeId: "neon-waves",
-        videoUrl: null,
-        likes: 18420,
-        savedCount: 1420,
-        shares: 640,
-        createdByMe: false,
+        id: 1,
+        author: "@nature_vibes",
+        description: "Утренний туман в горах 🌲✨ #природа #путешествия #реки",
+        music: "Оригинальный звук - nature_vibes",
+        bg: "linear-gradient(135deg, #0f2027, #203a43, #2c5364)",
+        emoji: "🌲⛰️✨",
+        src: null,
+        likes: 1240,
+        liked: false,
+        subscribed: false,
         comments: [
-          {
-            id: "c-101",
-            user: "@max_beat",
-            text: "Плавность вообще космос, залип на минуту!",
-            time: "12 мин назад",
-            replies: [
-              {
-                id: "r-101",
-                user: "@alina.motion",
-                text: "Спасибо! Скоро выложу разбор параметров волны.",
-                time: "8 мин назад",
-              },
-            ],
-          },
-          {
-            id: "c-102",
-            user: "@katya.vibe",
-            text: "Идеально под вечерний плейлист.",
-            time: "4 мин назад",
-            replies: [],
-          },
-        ],
+          { user: "@alex", text: "Очень красивая атмосфера!" },
+          { user: "@maria_k", text: "Где это снято?" }
+        ]
       },
       {
-        id: "clip-2",
-        author: "@code.daily",
-        authorName: "Код каждый день",
-        duration: "0:19",
-        title: "3 привычки, которые ускоряют разработку интерфейсов вдвое #технологии #frontend #советы",
-        category: "Технологии",
-        sound: "Lo-Fi Coding — Night Shift",
-        soundProfile: "lofi-chill",
-        themeId: "cyber-grid",
-        videoUrl: null,
-        likes: 9310,
-        savedCount: 2890,
-        shares: 512,
-        createdByMe: false,
+        id: 2,
+        author: "@city_runner",
+        description: "Ночной мегаполис с высоты птичьего полета 🌃🚗 #город #ночь",
+        music: "Synthwave Night Drive - DJ Retro",
+        bg: "linear-gradient(135deg, #1a0b2e, #4a154b, #fe2c55)",
+        emoji: "🌃🚗💨",
+        src: null,
+        likes: 854,
+        liked: false,
+        subscribed: true,
         comments: [
-          {
-            id: "c-201",
-            user: "@denis_dev",
-            text: "Сохранил в закладки, пересмотрю перед спринтом.",
-            time: "27 мин назад",
-            replies: [],
-          },
-        ],
+          { user: "@dmitry", text: "Огни супер!" }
+        ]
       },
       {
-        id: "clip-3",
-        author: "@roma.roads",
-        authorName: "Рома в пути",
-        duration: "0:22",
-        title: "Вечерний свет над заливом и тёплый ветер после дождя #путешествия #атмосфера #релакс",
-        category: "Путешествия",
-        sound: "Acoustic Horizon — Sunset Acoustic",
-        soundProfile: "sunset-pad",
-        themeId: "sunset-pulse",
-        videoUrl: null,
-        likes: 27650,
-        savedCount: 3110,
-        shares: 980,
-        createdByMe: false,
-        comments: [
-          {
-            id: "c-301",
-            user: "@vika.sun",
-            text: "Кажется, через экран чувствуется свежесть воздуха.",
-            time: "1 ч назад",
-            replies: [
-              {
-                id: "r-301",
-                user: "@roma.roads",
-                text: "Снято ровно в 20:15, самый красивый свет дня.",
-                time: "42 мин назад",
-              },
-            ],
-          },
-        ],
-      },
-      {
-        id: "clip-4",
-        author: "@sound.lab",
-        authorName: "Звуковая Лаборатория",
-        duration: "0:16",
-        title: "Собираем плотный электронный грув из четырёх слоёв за 15 секунд #музыка #битмейкинг",
-        category: "Музыка и звук",
-        sound: "Sub Bass & Arp — Sound Lab Original",
-        soundProfile: "groove-arp",
-        themeId: "emerald-beat",
-        videoUrl: null,
-        likes: 12540,
-        savedCount: 945,
-        shares: 320,
-        createdByMe: false,
-        comments: [
-          {
-            id: "c-401",
-            user: "@dj_kors",
-            text: "Нижняя середина звучит очень чисто.",
-            time: "2 ч назад",
-            replies: [],
-          },
-        ],
-      },
-      {
-        id: "clip-5",
-        author: "@life.hacks.ru",
-        authorName: "Лайфхаки без воды",
-        duration: "0:12",
-        title: "Когда пытаешься лечь пораньше, но «ещё один ролик» побеждает #юмор #жиза #тренды",
-        category: "Юмор и лайфхак",
-        sound: "Comedy Tick Tock — Funny Loop",
-        soundProfile: "synth-pulse",
-        themeId: "neon-waves",
-        videoUrl: null,
-        likes: 41200,
-        savedCount: 4520,
-        shares: 2310,
-        createdByMe: false,
-        comments: [
-          {
-            id: "c-501",
-            user: "@anna.smile",
-            text: "Это про меня прямо сейчас в 01:30 😭",
-            time: "3 ч назад",
-            replies: [],
-          },
-        ],
-      },
-    ];
-
-    const state = {
-      videos: INITIAL_VIDEOS,
-      activeNav: "for-you", // 'for-you' | 'following' | 'search' | 'profile'
-      activeFeedTab: "for-you", // 'for-you' | 'following'
-      activeProfileTab: "clips", // 'clips' | 'saved' | 'liked'
-      activeCategory: "Все",
-      searchQuery: "",
-      currentVideoIndex: 0,
-      isPaused: false,
-      isMuted: false, // Звук включён по умолчанию и разблокируется при первом взаимодействии
-      profile: {
-        displayName: "Создатель TikClone",
-        handle: "@creator_ru",
-        bio: "Снимаю короткие визуальные ролики, экспериментирую с графикой и собираю лучшие идеи в избранном.",
-        followersCount: 1280,
-      },
-      likedIds: new Set(["clip-1"]),
-      savedIds: new Set(["clip-2"]),
-      followedAuthors: new Set(["@alina.motion", "@roma.roads"]),
-      activeCommentsVideoId: null,
-      replyingToCommentId: null,
-      createVisualMode: "canvas", // 'canvas' | 'upload' | 'preset'
-      selectedThemeId: VISUAL_THEMES[0].id,
-      uploadedObjectUrl: null,
-    };
-
-    /**
-     * Web Audio API звуковой движок:
-     * - разблокируется на первом клике/тапе/скролле/нажатии клавиши;
-     * - проигрывает ритмичные/атмосферные петли для активного canvas-клипа;
-     * - воспроизводит короткие звуковые эффекты для лайка, свайпа и комментариев.
-     */
-    const soundEngine = {
-      ctx: null,
-      masterGain: null,
-      loopTimer: null,
-      step: 0,
-      currentProfile: null,
-
-      ensureContext() {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return null;
-        if (!this.ctx) {
-          this.ctx = new AudioCtx();
-          this.masterGain = this.ctx.createGain();
-          this.masterGain.gain.value = state.isMuted ? 0 : 0.22;
-          this.masterGain.connect(this.ctx.destination);
-        }
-        if (this.ctx.state === "suspended") {
-          this.ctx.resume().catch(() => {});
-        }
-        return this.ctx;
-      },
-
-      unlock() {
-        const ctx = this.ensureContext();
-        if (ctx && ctx.state === "suspended") {
-          ctx.resume().then(() => {
-            this.syncClipLoop();
-            syncMediaPlaybackState();
-          }).catch(() => {});
-        } else {
-          this.syncClipLoop();
-        }
-      },
-
-      setMuted(muted) {
-        state.isMuted = Boolean(muted);
-        if (this.ctx && this.masterGain) {
-          const now = this.ctx.currentTime;
-          this.masterGain.gain.setTargetAtTime(state.isMuted ? 0 : 0.22, now, 0.02);
-        }
-        if (!state.isMuted) {
-          this.unlock();
-        }
-        updateSoundButtonsUI();
-        syncMediaPlaybackState();
-      },
-
-      toggleMute() {
-        this.setMuted(!state.isMuted);
-        showToast(state.isMuted ? "Звук выключен 🔇" : "Звук включён 🔊");
-      },
-
-      playTone(freq, duration = 0.12, type = "sine", volume = 0.25, delay = 0) {
-        if (state.isMuted) return;
-        const ctx = this.ensureContext();
-        if (!ctx || !this.masterGain || ctx.state !== "running") return;
-
-        const start = ctx.currentTime + delay;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, start);
-
-        gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.linearRampToValueAtTime(volume, start + 0.012);
-        gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-
-        osc.connect(gain);
-        gain.connect(this.masterGain);
-
-        osc.start(start);
-        osc.stop(start + duration + 0.02);
-      },
-
-      playLikeChime() {
-        this.playTone(523.25, 0.11, "triangle", 0.35, 0);
-        this.playTone(659.25, 0.14, "sine", 0.35, 0.065);
-      },
-
-      playSwipeTick() {
-        this.playTone(240, 0.055, "sine", 0.18, 0);
-      },
-
-      playCommentPop() {
-        this.playTone(440, 0.08, "sine", 0.24, 0);
-        this.playTone(587.33, 0.09, "triangle", 0.2, 0.05);
-      },
-
-      stopLoop() {
-        if (this.loopTimer) {
-          clearInterval(this.loopTimer);
-          this.loopTimer = null;
-        }
-      },
-
-      syncClipLoop() {
-        this.stopLoop();
-        const isFeedActive = state.activeNav === "for-you" || state.activeNav === "following";
-        const feedVideos = getFeedVideos();
-        const activeVideo = isFeedActive ? feedVideos[state.currentVideoIndex] : null;
-
-        // Если у активного ролика есть свой <video>, синтезатор фоновой петли выключаем, чтобы звучала дорожка видео
-        if (!activeVideo || state.isPaused || state.isMuted || activeVideo.videoUrl) {
-          return;
-        }
-
-        const profile = activeVideo.soundProfile || "synth-pulse";
-        this.currentProfile = profile;
-        const stepMs = profile === "lofi-chill" || profile === "sunset-pad" ? 340 : 230;
-
-        const scales = {
-          "synth-pulse": [130.81, 155.56, 196.0, 233.08, 261.63, 196.0, 174.61, 220.0],
-          "cyber-grid": [110.0, 164.81, 220.0, 246.94, 293.66, 220.0, 196.0, 146.83],
-          "sunset-pad": [174.61, 220.0, 261.63, 329.63, 293.66, 261.63, 220.0, 196.0],
-          "groove-arp": [146.83, 220.0, 293.66, 329.63, 392.0, 329.63, 293.66, 220.0],
-          "lofi-chill": [130.81, 196.0, 246.94, 293.66, 261.63, 196.0, 164.81, 196.0],
-        };
-
-        const notes = scales[profile] || scales["synth-pulse"];
-
-        this.loopTimer = setInterval(() => {
-          if (state.isMuted || state.isPaused) return;
-          if (!this.ctx || this.ctx.state !== "running") return;
-
-          const note = notes[this.step % notes.length];
-          const isDownbeat = this.step % 4 === 0;
-          const isOffbeat = this.step % 2 === 1;
-
-          if (profile === "sunset-pad" || profile === "lofi-chill") {
-            this.playTone(note, 0.28, "sine", 0.14, 0);
-            if (isDownbeat) {
-              this.playTone(note * 0.5, 0.32, "triangle", 0.16, 0);
-            }
-          } else {
-            this.playTone(note, 0.13, isDownbeat ? "triangle" : "sine", isDownbeat ? 0.22 : 0.13, 0);
-            if (isOffbeat) {
-              this.playTone(note * 1.5, 0.06, "sine", 0.08, 0.02);
-            }
-          }
-
-          this.step += 1;
-        }, stepMs);
-      },
-    };
-
-    function updateSoundButtonsUI() {
-      document.querySelectorAll(".sound-toggle-btn").forEach((btn) => {
-        const iconSvg = state.isMuted
-          ? `<svg class="w-4 h-4 text-rose-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-               <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
-               <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
-             </svg>`
-          : `<svg class="w-4 h-4 text-[#25f4ee] shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-               <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
-             </svg>`;
-
-        const labelText = state.isMuted ? "Звук выкл" : "Звук вкл";
-        btn.innerHTML = `${iconSvg}<span>${labelText}</span>`;
-      });
-    }
-
-    // Хранилище анимационных циклов Canvas по ID видео
-    const canvasControllers = new Map();
-    let feedObserver = null;
-
-    function formatCount(num) {
-      if (num >= 1_000_000) return (num / 1_000_000).toFixed(1).replace(".", ",") + "M";
-      if (num >= 1_000) return (num / 1_000).toFixed(1).replace(".", ",") + "K";
-      return String(num);
-    }
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
-    }
-
-    function showToast(message) {
-      const container = document.getElementById("toastContainer");
-      const toast = document.createElement("div");
-      toast.className =
-        "bg-[#1e1e28]/95 text-white border border-white/15 px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold shadow-2xl backdrop-blur-md transition-all duration-300 opacity-0 translate-y-2";
-      toast.textContent = message;
-      container.appendChild(toast);
-
-      requestAnimationFrame(() => {
-        toast.classList.remove("opacity-0", "translate-y-2");
-        toast.classList.add("opacity-100", "translate-y-0");
-      });
-
-      setTimeout(() => {
-        toast.classList.add("opacity-0", "translate-y-2");
-        setTimeout(() => toast.remove(), 280);
-      }, 2200);
-    }
-
-    function getThemeById(themeId) {
-      return VISUAL_THEMES.find((t) => t.id === themeId) || VISUAL_THEMES[0];
-    }
-
-    function getTotalCommentsCount(video) {
-      return video.comments.reduce((acc, c) => acc + 1 + (c.replies ? c.replies.length : 0), 0);
-    }
-
-    function getFeedVideos() {
-      if (state.activeFeedTab === "following") {
-        return state.videos.filter((v) => state.followedAuthors.has(v.author));
+        id: 3,
+        author: "@ocean_soul",
+        description: "Шум волн успокаивает лучше всего 🌊☀️ #море #чилл",
+        music: "Ocean Waves ASMR",
+        bg: "linear-gradient(135deg, #00416a, #0082c8, #667db6)",
+        emoji: "🌊☀️🐚",
+        src: null,
+        likes: 3420,
+        liked: false,
+        subscribed: false,
+        comments: []
       }
-      return state.videos;
-    }
+    ];
 
-    /**
-     * Запускает плавный анимированный холст для карточки короткого видео.
-     */
-    function startCanvasAnimation(canvas, video, isActiveGetter) {
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return () => {};
-
-      const theme = getThemeById(video.themeId);
-      let animId = null;
-      let startTime = performance.now();
-
-      const resizeCanvas = () => {
-        const rect = canvas.getBoundingClientRect();
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const w = Math.max(1, Math.floor(rect.width * dpr));
-        const h = Math.max(1, Math.floor(rect.height * dpr));
-        if (canvas.width !== w || canvas.height !== h) {
-          canvas.width = w;
-          canvas.height = h;
-        }
-      };
-
-      resizeCanvas();
-      window.addEventListener("resize", resizeCanvas);
-
-      const renderFrame = (now) => {
-        resizeCanvas();
-        const elapsed = (now - startTime) * 0.001;
-        const shouldAnimate = isActiveGetter() && !state.isPaused;
-
-        const w = canvas.width;
-        const h = canvas.height;
-
-        // Градиентный фон
-        const grad = ctx.createLinearGradient(0, 0, w * 0.85, h);
-        grad.addColorStop(0, theme.bgStart);
-        grad.addColorStop(1, theme.bgEnd);
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, w, h);
-
-        const t = shouldAnimate ? elapsed : 1.4;
-
-        // Мягкое свечение в центре
-        const glowRadius = Math.min(w, h) * (0.34 + 0.05 * Math.sin(t * 2.2));
-        const glowX = w * (0.5 + 0.14 * Math.cos(t * 0.9));
-        const glowY = h * (0.42 + 0.08 * Math.sin(t * 1.1));
-        const radial = ctx.createRadialGradient(glowX, glowY, 10, glowX, glowY, glowRadius * 1.6);
-        radial.addColorStop(0, theme.primary + "44");
-        radial.addColorStop(0.55, theme.secondary + "22");
-        radial.addColorStop(1, "transparent");
-        ctx.fillStyle = radial;
-        ctx.fillRect(0, 0, w, h);
-
-        ctx.save();
-        if (theme.pattern === "waves") {
-          for (let layer = 0; layer < 5; layer++) {
-            ctx.beginPath();
-            const amp = (24 + layer * 10) * (w / 420);
-            const freq = 0.008 + layer * 0.0015;
-            const speed = t * (1.8 + layer * 0.35);
-            const baseY = h * (0.33 + layer * 0.075);
-
-            for (let x = 0; x <= w; x += 8) {
-              const y =
-                baseY +
-                Math.sin(x * freq + speed + layer) * amp +
-                Math.cos(x * freq * 0.5 - speed * 0.7) * (amp * 0.45);
-              if (x === 0) ctx.moveTo(x, y);
-              else ctx.lineTo(x, y);
-            }
-            ctx.strokeStyle = layer % 2 === 0 ? theme.primary : theme.secondary;
-            ctx.globalAlpha = 0.75 - layer * 0.11;
-            ctx.lineWidth = Math.max(2, (4.5 - layer * 0.5) * (w / 420));
-            ctx.stroke();
-          }
-        } else if (theme.pattern === "grid") {
-          const step = Math.max(24, Math.floor(38 * (w / 420)));
-          const offset = (t * 28) % step;
-          ctx.strokeStyle = theme.primary + "33";
-          ctx.lineWidth = 1.2;
-          for (let x = -step + offset; x < w + step; x += step) {
-            ctx.beginPath();
-            ctx.moveTo(x, 0);
-            ctx.lineTo(x, h);
-            ctx.stroke();
-          }
-          for (let y = h * 0.25 + offset; y < h * 0.85; y += step) {
-            ctx.beginPath();
-            ctx.moveTo(0, y);
-            ctx.lineTo(w, y);
-            ctx.stroke();
-          }
-          // Пульсирующее кольцо
-          const ringR = Math.min(w, h) * (0.16 + 0.04 * Math.sin(t * 3));
-          ctx.beginPath();
-          ctx.arc(w * 0.5, h * 0.44, ringR, 0, Math.PI * 2);
-          ctx.strokeStyle = theme.secondary;
-          ctx.lineWidth = 3;
-          ctx.stroke();
-        } else if (theme.pattern === "orbs") {
-          for (let i = 0; i < 6; i++) {
-            const angle = t * (0.7 + i * 0.12) + i * 1.1;
-            const ox = w * 0.5 + Math.cos(angle) * (w * 0.26);
-            const oy = h * 0.44 + Math.sin(angle * 1.3) * (h * 0.18);
-            const r = (24 + (i % 3) * 14) * (w / 420);
-
-            const orbGrad = ctx.createRadialGradient(ox - r * 0.25, oy - r * 0.25, 2, ox, oy, r);
-            orbGrad.addColorStop(0, i % 2 === 0 ? theme.primary : theme.secondary);
-            orbGrad.addColorStop(1, "transparent");
-            ctx.globalAlpha = 0.8;
-            ctx.fillStyle = orbGrad;
-            ctx.beginPath();
-            ctx.arc(ox, oy, r, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        } else {
-          // Эквалайзер / ритм-полосы
-          const barCount = 18;
-          const totalW = w * 0.72;
-          const startX = (w - totalW) / 2;
-          const gap = totalW / barCount;
-          const barW = Math.max(6, gap * 0.58);
-          const centerY = h * 0.45;
-
-          for (let i = 0; i < barCount; i++) {
-            const wave = Math.abs(Math.sin(t * 4.2 + i * 0.45)) * 0.75 + 0.25;
-            const barH = wave * (h * 0.22);
-            const x = startX + i * gap;
-            ctx.globalAlpha = 0.88;
-            ctx.fillStyle = i % 3 === 0 ? theme.accent : i % 2 === 0 ? theme.primary : theme.secondary;
-            ctx.beginPath();
-            ctx.roundRect(x, centerY - barH / 2, barW, barH, barW / 2);
-            ctx.fill();
-          }
-        }
-        ctx.restore();
-
-        // Индикатор статуса проигрывания внутри холста
-        ctx.save();
-        ctx.globalAlpha = 0.55;
-        ctx.fillStyle = "#ffffff";
-        ctx.font = `600 ${Math.max(11, Math.floor(12 * (w / 420)))}px Inter, sans-serif`;
-        ctx.textAlign = "center";
-        const statusLabel = !isActiveGetter()
-          ? "Ожидает просмотра"
-          : state.isPaused
-          ? "Пауза"
-          : state.isMuted
-          ? "Без звука"
-          : "Звук вкл • HD";
-        ctx.fillText(`${video.category}  •  ${statusLabel}`, w / 2, h * 0.2);
-        ctx.restore();
-
-        animId = requestAnimationFrame(renderFrame);
-      };
-
-      animId = requestAnimationFrame(renderFrame);
-
-      return () => {
-        if (animId) cancelAnimationFrame(animId);
-        window.removeEventListener("resize", resizeCanvas);
-      };
-    }
-
-    function clearCanvasControllers() {
-      canvasControllers.forEach((stopFn) => {
-        if (typeof stopFn === "function") stopFn();
-      });
-      canvasControllers.clear();
-    }
+    let activeVideoId = null;
+    const feed = document.getElementById("videoFeed");
 
     function renderFeed() {
-      const scrollContainer = document.getElementById("videoFeedScroll");
-      clearCanvasControllers();
+      feed.innerHTML = "";
+      videosData.forEach((item) => {
+        const card = document.createElement("div");
+        card.className = "video-card";
 
-      if (feedObserver) {
-        feedObserver.disconnect();
-        feedObserver = null;
-      }
+        const mediaHtml = item.src
+          ? `<video src="${item.src}" loop playsinline muted onclick="togglePlay(this)"></video>`
+          : `<div class="video-placeholder" style="background:${item.bg};" onclick="togglePlaceholderPlay(this)">
+               <div style="font-size:64px; margin-bottom:16px;">${item.emoji}</div>
+               <div style="font-size:14px; opacity:0.8;">Демо-ролик (нажмите + внизу, чтобы загрузить свое видео)</div>
+             </div>`;
 
-      const feedVideos = getFeedVideos();
-
-      if (feedVideos.length === 0) {
-        scrollContainer.innerHTML = `
-          <div class="w-full h-full flex flex-col items-center justify-center p-6 text-center space-y-4">
-            <div class="w-16 h-16 rounded-full bg-white/10 flex items-center justify-center text-2xl">💫</div>
-            <h3 class="text-lg font-bold">Пока нет видео в подписках</h3>
-            <p class="text-sm text-slate-400 max-w-xs">
-              Подпишитесь на авторов в Рекомендациях, чтобы их короткие клипы появлялись здесь.
-            </p>
-            <button
-              type="button"
-              id="emptyFollowingGoForYouBtn"
-              class="px-5 py-2.5 rounded-xl bg-[#fe2c55] hover:bg-[#e12247] text-sm font-bold transition"
-            >
-              Перейти в Рекомендации
+        card.innerHTML = `
+          ${mediaHtml}
+          <div class="pause-indicator">▶</div>
+          <div class="video-info">
+            <div class="author-row">
+              <span class="author-name">${item.author}</span>
+              <button class="follow-btn ${item.subscribed ? "subscribed" : ""}" onclick="toggleSubscribe(${item.id}, this)">
+                ${item.subscribed ? "Вы подписаны" : "Подписаться"}
+              </button>
+            </div>
+            <div class="description">${item.description}</div>
+            <div class="music-ticker">🎵 ${item.music}</div>
+          </div>
+          <div class="actions-sidebar">
+            <button class="action-item" onclick="toggleLike(${item.id})">
+              <div class="action-icon ${item.liked ? "liked" : ""}">♥</div>
+              <span class="action-count">${item.likes}</span>
+            </button>
+            <button class="action-item" onclick="openComments(${item.id})">
+              <div class="action-icon">💬</div>
+              <span class="action-count">${item.comments.length}</span>
+            </button>
+            <button class="action-item" onclick="shareVideo('${item.author}')">
+              <div class="action-icon">↪</div>
+              <span class="action-count">Поделиться</span>
             </button>
           </div>
         `;
-        const goBtn = document.getElementById("emptyFollowingGoForYouBtn");
-        if (goBtn) {
-          goBtn.addEventListener("click", () => {
-            setActiveFeedTab("for-you");
-          });
-        }
-        return;
-      }
-
-      if (state.currentVideoIndex >= feedVideos.length) {
-        state.currentVideoIndex = 0;
-      }
-
-      scrollContainer.innerHTML = feedVideos
-        .map((video, idx) => {
-          const isLiked = state.likedIds.has(video.id);
-          const isSaved = state.savedIds.has(video.id);
-          const isFollowed = state.followedAuthors.has(video.author);
-          const displayLikes = video.likes + (isLiked ? 1 : 0);
-          const displaySaved = video.savedCount + (isSaved ? 1 : 0);
-          const commentsTotal = getTotalCommentsCount(video);
-          const initials = video.author.replace(/^@/, "").slice(0, 2).toUpperCase();
-
-          return `
-            <article
-              data-video-id="${escapeHtml(video.id)}"
-              data-index="${idx}"
-              class="video-card relative w-full h-full shrink-0 overflow-hidden bg-black flex items-center justify-center"
-            >
-              <!-- Анимированный Canvas (всегда доступен как основа или fallback) -->
-              <canvas
-                id="canvas-${escapeHtml(video.id)}"
-                class="absolute inset-0 w-full h-full block"
-              ></canvas>
-
-              <!-- Опциональный загруженный видеофайл пользователя -->
-              ${
-                video.videoUrl
-                  ? `<video
-                      id="media-${escapeHtml(video.id)}"
-                      src="${escapeHtml(video.videoUrl)}"
-                      playsinline
-                      loop
-                      ${state.isMuted ? "muted" : ""}
-                      class="relative z-[1] w-full h-full object-cover"
-                    ></video>`
-                  : ""
-              }
-
-              <!-- Тёмная виньетка для читаемости текста -->
-              <div class="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-t from-black/85 via-black/15 to-black/35"></div>
-
-              <!-- Зона клика/двойного клика по видео -->
-              <div
-                data-action="video-tap"
-                data-video-id="${escapeHtml(video.id)}"
-                class="absolute inset-0 z-[3] flex items-center justify-center cursor-pointer"
-              >
-                <div
-                  id="pauseIndicator-${escapeHtml(video.id)}"
-                  class="${
-                    state.isPaused && idx === state.currentVideoIndex ? "opacity-100 scale-100" : "opacity-0 scale-75"
-                  } pointer-events-none transition-all duration-200 w-16 h-16 rounded-full bg-black/60 backdrop-blur-xs flex items-center justify-center text-white"
-                >
-                  <svg class="w-8 h-8 translate-x-0.5" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M8 5v14l11-7z" />
-                  </svg>
-                </div>
-              </div>
-
-              <!-- Правая панель действий -->
-              <div class="absolute right-3 bottom-24 lg:bottom-7 z-[10] flex flex-col items-center gap-4">
-                <!-- Аватар и кнопка подписки -->
-                <div class="relative mb-1">
-                  <div class="w-12 h-12 rounded-full bg-gradient-to-tr from-[#fe2c55] to-[#25f4ee] p-0.5 shadow-lg">
-                    <div class="w-full h-full rounded-full bg-[#14141a] flex items-center justify-center text-xs font-extrabold">
-                      ${escapeHtml(initials)}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    data-action="follow"
-                    data-author="${escapeHtml(video.author)}"
-                    title="${isFollowed ? "Отписаться" : "Подписаться"}"
-                    class="w-5 h-5 rounded-full ${
-                      isFollowed ? "bg-[#25f4ee] text-black" : "bg-[#fe2c55] text-white"
-                    } flex items-center justify-center text-xs font-bold -bottom-2 left-1/2 -translate-x-1/2 absolute shadow transition"
-                  >
-                    ${isFollowed ? "✓" : "+"}
-                  </button>
-                </div>
-
-                <!-- Лайк -->
-                <button
-                  type="button"
-                  data-action="like"
-                  data-video-id="${escapeHtml(video.id)}"
-                  class="flex flex-col items-center gap-1 group"
-                >
-                  <div class="w-11 h-11 rounded-full bg-black/45 backdrop-blur-xs flex items-center justify-center ${
-                    isLiked ? "text-[#fe2c55] heart-pop" : "text-white hover:text-[#fe2c55]"
-                  } transition">
-                    <svg class="w-6 h-6" fill="${isLiked ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-                    </svg>
-                  </div>
-                  <span class="text-xs font-bold drop-shadow">${formatCount(displayLikes)}</span>
-                </button>
-
-                <!-- Комментарии -->
-                <button
-                  type="button"
-                  data-action="comments"
-                  data-video-id="${escapeHtml(video.id)}"
-                  class="flex flex-col items-center gap-1 group"
-                >
-                  <div class="w-11 h-11 rounded-full bg-black/45 backdrop-blur-xs flex items-center justify-center text-white group-hover:text-[#25f4ee] transition">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-                    </svg>
-                  </div>
-                  <span class="text-xs font-bold drop-shadow">${formatCount(commentsTotal)}</span>
-                </button>
-
-                <!-- Сохранить / В закладки -->
-                <button
-                  type="button"
-                  data-action="save"
-                  data-video-id="${escapeHtml(video.id)}"
-                  class="flex flex-col items-center gap-1 group"
-                >
-                  <div class="w-11 h-11 rounded-full bg-black/45 backdrop-blur-xs flex items-center justify-center ${
-                    isSaved ? "text-amber-400" : "text-white hover:text-amber-400"
-                  } transition">
-                    <svg class="w-6 h-6" fill="${isSaved ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
-                    </svg>
-                  </div>
-                  <span class="text-xs font-bold drop-shadow">${formatCount(displaySaved)}</span>
-                </button>
-
-                <!-- Поделиться -->
-                <button
-                  type="button"
-                  data-action="share"
-                  data-video-id="${escapeHtml(video.id)}"
-                  class="flex flex-col items-center gap-1 group"
-                >
-                  <div class="w-11 h-11 rounded-full bg-black/45 backdrop-blur-xs flex items-center justify-center text-white group-hover:text-[#25f4ee] transition">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
-                    </svg>
-                  </div>
-                  <span class="text-xs font-bold drop-shadow">${formatCount(video.shares)}</span>
-                </button>
-
-                <!-- Вращающийся диск звука -->
-                <div
-                  class="w-10 h-10 rounded-full bg-gradient-to-tr from-zinc-900 via-zinc-700 to-zinc-900 border-2 border-zinc-600 flex items-center justify-center spin-disc ${
-                    state.isPaused || idx !== state.currentVideoIndex ? "spin-paused" : ""
-                  }"
-                >
-                  <div class="w-3.5 h-3.5 rounded-full bg-[#fe2c55]"></div>
-                </div>
-              </div>
-
-              <!-- Нижняя информация об авторе, описании и звуке -->
-              <div class="absolute left-3.5 right-20 bottom-4 lg:bottom-6 z-[10] space-y-2 pointer-events-none">
-                <div class="flex items-center gap-2 pointer-events-auto">
-                  <span class="text-sm sm:text-base font-bold drop-shadow">${escapeHtml(video.author)}</span>
-                  <span class="text-[11px] px-2 py-0.5 rounded-full bg-white/15 backdrop-blur-xs text-slate-100 font-medium">
-                    ${escapeHtml(video.category)}
-                  </span>
-                </div>
-
-                <p class="text-xs sm:text-sm text-slate-100 leading-snug drop-shadow max-w-[95%]">
-                  ${escapeHtml(video.title)}
-                </p>
-
-                <div class="flex items-center gap-2 text-xs text-slate-200/90 pt-0.5">
-                  <svg class="w-3.5 h-3.5 shrink-0 text-[#25f4ee]" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" />
-                  </svg>
-                  <span class="truncate">${escapeHtml(video.sound)}</span>
-                </div>
-              </div>
-            </article>
-          `;
-        })
-        .join("");
-
-      // Запускаем canvas-анимацию и привязываем <video> с graceful fallback
-      feedVideos.forEach((video, idx) => {
-        const canvas = document.getElementById(`canvas-${video.id}`);
-        if (canvas) {
-          const stopAnim = startCanvasAnimation(canvas, video, () => state.currentVideoIndex === idx);
-          canvasControllers.set(video.id, stopAnim);
-        }
-
-        const mediaEl = document.getElementById(`media-${video.id}`);
-        if (mediaEl) {
-          mediaEl.addEventListener("error", () => {
-            mediaEl.classList.add("hidden");
-          });
-          if (idx === state.currentVideoIndex && !state.isPaused) {
-            mediaEl.play().catch(() => {});
-          } else {
-            mediaEl.pause();
-          }
-        }
+        feed.appendChild(card);
       });
 
-      // Прокручиваем к активному индексу без плавности при ререндере
-      scrollContainer.scrollTop = state.currentVideoIndex * scrollContainer.clientHeight;
+      setupIntersectionObserver();
+    }
 
-      // Отслеживаем активную карточку через IntersectionObserver
-      feedObserver = new IntersectionObserver(
+    function setupIntersectionObserver() {
+      const videos = document.querySelectorAll("video");
+      const observer = new IntersectionObserver(
         (entries) => {
           entries.forEach((entry) => {
-            if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
-              const newIdx = Number(entry.target.dataset.index);
-              if (!Number.isNaN(newIdx) && newIdx !== state.currentVideoIndex) {
-                state.currentVideoIndex = newIdx;
-                soundEngine.playSwipeTick();
-                syncMediaPlaybackState();
-              }
+            const video = entry.target;
+            const indicator = video.parentElement.querySelector(".pause-indicator");
+            if (entry.isIntersecting) {
+              video.play().catch(() => {});
+              indicator.classList.remove("visible");
+            } else {
+              video.pause();
+              video.currentTime = 0;
             }
           });
         },
-        {
-          root: scrollContainer,
-          threshold: [0.65],
-        }
+        { threshold: 0.75 }
       );
 
-      scrollContainer.querySelectorAll(".video-card").forEach((card) => feedObserver.observe(card));
-      soundEngine.syncClipLoop();
+      videos.forEach((v) => observer.observe(v));
     }
 
-    function syncMediaPlaybackState() {
-      const feedVideos = getFeedVideos();
-      feedVideos.forEach((video, idx) => {
-        const isCurrent = idx === state.currentVideoIndex;
-        const disc = document.querySelector(`.video-card[data-index="${idx}"] .spin-disc`);
-        if (disc) {
-          disc.classList.toggle("spin-paused", !isCurrent || state.isPaused);
-        }
-
-        const pauseInd = document.getElementById(`pauseIndicator-${video.id}`);
-        if (pauseInd) {
-          const showPause = isCurrent && state.isPaused;
-          pauseInd.classList.toggle("opacity-100", showPause);
-          pauseInd.classList.toggle("scale-100", showPause);
-          pauseInd.classList.toggle("opacity-0", !showPause);
-          pauseInd.classList.toggle("scale-75", !showPause);
-        }
-
-        const mediaEl = document.getElementById(`media-${video.id}`);
-        if (mediaEl && !mediaEl.classList.contains("hidden")) {
-          mediaEl.muted = state.isMuted;
-          if (isCurrent && !state.isPaused) {
-            mediaEl.play().catch(() => {});
-          } else {
-            mediaEl.pause();
-          }
-        }
-      });
-      soundEngine.syncClipLoop();
-    }
-
-    function scrollToVideoIndex(index) {
-      const feedVideos = getFeedVideos();
-      if (!feedVideos.length) return;
-      const clamped = Math.max(0, Math.min(feedVideos.length - 1, index));
-      if (clamped !== state.currentVideoIndex) {
-        soundEngine.playSwipeTick();
-      }
-      state.currentVideoIndex = clamped;
-      const scrollContainer = document.getElementById("videoFeedScroll");
-      scrollContainer.scrollTo({
-        top: clamped * scrollContainer.clientHeight,
-        behavior: "smooth",
-      });
-      syncMediaPlaybackState();
-    }
-
-    function toggleLike(videoId) {
-      const addingLike = !state.likedIds.has(videoId);
-      if (addingLike) {
-        state.likedIds.add(videoId);
-        soundEngine.playLikeChime();
+    function togglePlay(video) {
+      video.muted = false;
+      const indicator = video.parentElement.querySelector(".pause-indicator");
+      if (video.paused) {
+        video.play();
+        indicator.classList.remove("visible");
       } else {
-        state.likedIds.delete(videoId);
+        video.pause();
+        indicator.classList.add("visible");
       }
-      renderFeed();
-      if (state.activeNav === "profile") renderProfile();
-      if (state.activeNav === "search") renderSearch();
-    }
-    // Профиль и сохранённые в стиле TikTok
-    function getTotalLikesCount() {
-      return state.videos.reduce((sum, v) => sum + v.likes + (state.likedIds.has(v.id) ? 1 : 0), 0);
     }
 
-    function renderProfile() {
-      const clipsList = state.videos;
-      const savedList = state.videos.filter((v) => state.savedIds.has(v.id));
-      const likedList = state.videos.filter((v) => state.likedIds.has(v.id));
-
-      const initials = state.profile.displayName
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((part) => part[0] || "")
-        .join("")
-        .toUpperCase() || "TC";
-
-      document.getElementById("profileTopBarName").textContent = state.profile.displayName;
-      document.getElementById("profileTopBarHandle").textContent = state.profile.handle;
-      document.getElementById("profileAvatarInitials").textContent = initials;
-      document.getElementById("profileDisplayName").textContent = state.profile.displayName;
-      document.getElementById("profileHandleText").textContent = state.profile.handle;
-      document.getElementById("profileBioText").textContent = state.profile.bio;
-
-      document.getElementById("clipsCountBadge").textContent = clipsList.length;
-      document.getElementById("savedCountBadge").textContent = savedList.length;
-      document.getElementById("likedCountBadge").textContent = likedList.length;
-
-      const totalLikes = getTotalLikesCount();
-      const followersTotal = state.profile.followersCount + state.followedAuthors.size;
-
-      document.getElementById("profileStatsRow").innerHTML = `
-        <div class="flex flex-col items-center">
-          <strong class="text-base sm:text-lg font-extrabold text-white">${formatCount(state.followedAuthors.size)}</strong>
-          <span class="text-xs text-slate-400">Подписки</span>
-        </div>
-        <div class="flex flex-col items-center">
-          <strong class="text-base sm:text-lg font-extrabold text-white">${formatCount(followersTotal)}</strong>
-          <span class="text-xs text-slate-400">Подписчики</span>
-        </div>
-        <div class="flex flex-col items-center">
-          <strong class="text-base sm:text-lg font-extrabold text-white">${formatCount(totalLikes)}</strong>
-          <span class="text-xs text-slate-400">Лайки</span>
-        </div>
-      `;
-
-      document.querySelectorAll(".profile-subtab").forEach((btn) => {
-        const active = btn.dataset.profileTab === state.activeProfileTab;
-        btn.classList.toggle("border-[#fe2c55]", active);
-        btn.classList.toggle("text-white", active);
-        btn.classList.toggle("border-transparent", !active);
-        btn.classList.toggle("text-slate-400", !active);
-      });
-
-      const listToRender =
-        state.activeProfileTab === "clips"
-          ? clipsList
-          : state.activeProfileTab === "saved"
-          ? savedList
-          : likedList;
-
-      const grid = document.getElementById("profileVideosGrid");
-      if (!listToRender.length) {
-        const emptyText =
-          state.activeProfileTab === "saved"
-            ? "В избранном пока пусто. Нажмите на иконку закладки в ленте, чтобы сохранить клип."
-            : state.activeProfileTab === "liked"
-            ? "Вы ещё не поставили лайк ни одному клипу. Нажмите ♥ или дважды тапните по видео."
-            : "Клипов пока нет. Создайте первый ролик с помощью кнопки ниже.";
-
-        grid.innerHTML = `
-          <div class="col-span-3 bg-[#14141a] border border-white/10 rounded-2xl p-8 text-center space-y-3 my-4">
-            <p class="text-sm text-slate-400">${escapeHtml(emptyText)}</p>
-            <button
-              type="button"
-              id="emptyProfileCreateBtn"
-              class="px-4 py-2 rounded-xl bg-[#fe2c55] hover:bg-[#e32248] text-xs font-bold text-white transition"
-            >
-              + Создать клип
-            </button>
-          </div>
-        `;
-        const emptyBtn = document.getElementById("emptyProfileCreateBtn");
-        if (emptyBtn) emptyBtn.addEventListener("click", openCreateModal);
-        return;
-      }
-
-      grid.innerHTML = listToRender
-        .map((v) => {
-          const theme = getThemeById(v.themeId);
-          const likesVal = v.likes + (state.likedIds.has(v.id) ? 1 : 0);
-          return `
-            <div
-              data-profile-video-id="${escapeHtml(v.id)}"
-              class="tt-tile group"
-              style="background: linear-gradient(155deg, ${theme.bgStart}, ${theme.bgEnd});"
-            >
-              <!-- Декоративное кольцо/волна превью внутри 9:16 карточки -->
-              <div
-                class="w-20 h-20 rounded-full blur-2xl opacity-55 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none"
-                style="background: ${theme.primary};"
-              ></div>
-              <div class="relative z-[1] w-full h-full p-2.5 flex flex-col justify-between bg-gradient-to-t from-black/80 via-black/10 to-black/35">
-                <div class="flex items-center justify-between text-[10px] font-bold text-white/90">
-                  <span class="px-1.5 py-0.5 rounded bg-black/50 backdrop-blur-xs">${escapeHtml(v.category)}</span>
-                  <span class="px-1.5 py-0.5 rounded bg-black/50">${escapeHtml(v.duration || "0:15")}</span>
-                </div>
-
-                <div class="space-y-1">
-                  <p class="text-[11px] sm:text-xs font-bold text-white line-clamp-2 leading-tight drop-shadow">
-                    ${escapeHtml(v.title)}
-                  </p>
-                  <div class="flex items-center justify-between text-[11px] font-bold text-white">
-                    <span class="flex items-center gap-1">
-                      <svg class="w-3.5 h-3.5 text-[#fe2c55]" fill="currentColor" viewBox="0 0 24 24">
-                        <path d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-                      </svg>
-                      ${formatCount(likesVal)}
-                    </span>
-                    <span class="text-[10px] text-slate-300 truncate max-w-[70px]">${escapeHtml(v.author)}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          `;
-        })
-        .join("");
-
-      grid.querySelectorAll(".tt-tile").forEach((tile) => {
-        tile.addEventListener("click", () => {
-          const id = tile.dataset.profileVideoId;
-          setActiveFeedTab("for-you");
-          const idx = state.videos.findIndex((item) => item.id === id);
-          if (idx >= 0) {
-            state.currentVideoIndex = idx;
-          }
-          setActiveNav("for-you");
-        });
-      });
+    function togglePlaceholderPlay(el) {
+      const indicator = el.parentElement.querySelector(".pause-indicator");
+      indicator.classList.toggle("visible");
     }
 
-    function openEditProfileModal() {
-      document.getElementById("editDisplayNameInput").value = state.profile.displayName;
-      document.getElementById("editHandleInput").value = state.profile.handle;
-      document.getElementById("editBioInput").value = state.profile.bio;
-      document.getElementById("editProfileBackdrop").classList.remove("hidden");
-    }
-
-    function closeEditProfileModal() {
-      document.getElementById("editProfileBackdrop").classList.add("hidden");
-    }
-      renderFeed();
-      if (state.activeNav === "profile") renderProfile();
-      if (state.activeNav === "search") renderSearch();
-    }
-
-    function toggleFollow(author) {
-      const nowFollowed = !state.followedAuthors.has(author);
-      if (nowFollowed) {
-        state.followedAuthors.add(author);
-        showToast(`Вы подписались на ${author}`);
-      } else {
-        state.followedAuthors.delete(author);
-        showToast(`Вы отписались от ${author}`);
-      }
-      renderSuggestedAuthors();
-      if (state.activeNav === "profile") renderProfile();
+    function toggleLike(id) {
+      const video = videosData.find((v) => v.id === id);
+      if (!video) return;
+      video.liked = !video.liked;
+      video.likes += video.liked ? 1 : -1;
       renderFeed();
     }
 
-    function shareVideo(videoId) {
-      const video = state.videos.find((v) => v.id === videoId);
-      if (video) {
-        video.shares += 1;
-      }
-      const shareUrl = `${window.location.origin}${window.location.pathname}?clip=${encodeURIComponent(videoId)}`;
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(shareUrl).catch(() => {});
-      }
-      showToast("Ссылка на клип скопирована в буфер обмена");
-      renderFeed();
+    function toggleSubscribe(id, btn) {
+      const video = videosData.find((v) => v.id === id);
+      if (!video) return;
+      video.subscribed = !video.subscribed;
+      btn.textContent = video.subscribed ? "Вы подписаны" : "Подписаться";
+      btn.classList.toggle("subscribed", video.subscribed);
     }
 
-    // Комментарии и ветки ответов
-    function openComments(videoId) {
-      state.activeCommentsVideoId = videoId;
-      state.replyingToCommentId = null;
-      document.getElementById("replyingBanner").classList.add("hidden");
-      document.getElementById("replyingBanner").classList.remove("flex");
-      document.getElementById("commentsBackdrop").classList.remove("hidden");
-      renderCommentsDrawer();
-      setTimeout(() => document.getElementById("commentInput").focus(), 60);
+    function openComments(id) {
+      activeVideoId = id;
+      const video = videosData.find((v) => v.id === id);
+      const list = document.getElementById("commentsList");
+      document.getElementById("commentsTitle").textContent = `Комментарии (${video.comments.length})`;
+      list.innerHTML = video.comments.length
+        ? video.comments
+            .map((c) => `<div class="comment-item"><div class="comment-author">${c.user}</div><div>${c.text}</div></div>`)
+            .join("")
+        : "Пока нет комментариев. Будьте первым!";
+
+      document.getElementById("commentsDrawer").classList.add("open");
     }
 
     function closeComments() {
-      state.activeCommentsVideoId = null;
-      state.replyingToCommentId = null;
-      document.getElementById("commentsBackdrop").classList.add("hidden");
+      document.getElementById("commentsDrawer").classList.remove("open");
     }
 
-    function renderCommentsDrawer() {
-      const video = state.videos.find((v) => v.id === state.activeCommentsVideoId);
-      if (!video) return;
+    function addComment(e) {
+      e.preventDefault();
+      const input = document.getElementById("commentInput");
+      const text = input.value.trim();
+      if (!text || !activeVideoId) return;
 
-      const total = getTotalCommentsCount(video);
-      document.getElementById("commentsTitle").textContent = `Комментарии (${total})`;
-      document.getElementById("commentsSubtitle").textContent = `${video.author} • ${video.title}`;
+      const video = videosData.find((v) => v.id === activeVideoId);
+      video.comments.push({ user: "@вы", text });
+      input.value = "";
+      openComments(activeVideoId);
+      renderFeed();
+    }
 
-      const listEl = document.getElementById("commentsList");
-      if (!video.comments.length) {
-        listEl.innerHTML = `
-          <div class="text-center py-12 text-slate-400 text-sm">
-            Пока нет комментариев. Напишите первый!
-          </div>
-        `;
+    function shareVideo(author) {
+      navigator.clipboard?.writeText(window.location.href);
+      alert(`Ссылка на ролик автора ${author} скопирована!`);
+    }
+
+    function switchTab(btn) {
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+    }
+
+    function openUploadModal() {
+      document.getElementById("uploadModal").classList.add("open");
+    }
+
+    function closeUploadModal() {
+      document.getElementById("uploadModal").classList.remove("open");
+    }
+
+    function uploadVideo() {
+      const fileInput = document.getElementById("videoFileInput");
+      const descInput = document.getElementById("videoDescInput");
+      const file = fileInput.files[0];
+
+      if (!file) {
+        alert("Выберите видеофайл с устройства!");
         return;
       }
 
-      listEl.innerHTML = video.comments
-        .map((c) => {
-          const repliesHtml = (c.replies || [])
-            .map(
-              (r) => `
-                <div class="ml-8 mt-2.5 pl-3 border-l-2 border-white/15 space-y-1">
-                  <div class="flex items-center justify-between text-xs">
-                    <span class="font-semibold text-[#25f4ee]">${escapeHtml(r.user)}</span>
-                    <span class="text-slate-500">${escapeHtml(r.time)}</span>
-                  </div>
-                  <p class="text-xs sm:text-sm text-slate-200">${escapeHtml(r.text)}</p>
-                </div>
-              `
-            )
-            .join("");
-
-          return `
-            <div class="bg-[#1b1b22]/80 border border-white/5 rounded-xl p-3.5">
-              <div class="flex items-center justify-between text-xs mb-1">
-                <span class="font-bold text-white">${escapeHtml(c.user)}</span>
-                <span class="text-slate-400">${escapeHtml(c.time)}</span>
-              </div>
-              <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">${escapeHtml(c.text)}</p>
-              <div class="mt-2 flex items-center gap-3">
-                <button
-                  type="button"
-                  data-reply-comment-id="${escapeHtml(c.id)}"
-                  data-reply-user="${escapeHtml(c.user)}"
-                  class="reply-trigger text-xs font-semibold text-slate-400 hover:text-[#25f4ee] transition"
-                >
-                  Ответить
-                </button>
-              </div>
-              ${repliesHtml}
-            </div>
-          `;
-        })
-        .join("");
-
-      listEl.querySelectorAll(".reply-trigger").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          state.replyingToCommentId = btn.dataset.replyCommentId;
-          const banner = document.getElementById("replyingBanner");
-          document.getElementById("replyingToText").textContent = `Ответ для ${btn.dataset.replyUser}`;
-          banner.classList.remove("hidden");
-          banner.classList.add("flex");
-          document.getElementById("commentInput").focus();
-        });
+      const videoURL = URL.createObjectURL(file);
+      videosData.unshift({
+        id: Date.now(),
+        author: "@you",
+        description: descInput.value || "Мое новое видео 🔥",
+        music: "Оригинальный звук - @you",
+        src: videoURL,
+        likes: 0,
+        liked: false,
+        subscribed: false,
+        comments: []
       });
+
+      fileInput.value = "";
+      descInput.value = "";
+      closeUploadModal();
+      renderFeed();
+      feed.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    // Поиск и фильтрация
-    function renderCategoryChips() {
-      const container = document.getElementById("categoryChips");
-      container.innerHTML = CATEGORIES.map((cat) => {
-        const active = state.activeCategory === cat;
-        return `
-          <button
-            type="button"
-            data-category="${escapeHtml(cat)}"
-            class="cat-chip px-3.5 py-1.5 rounded-full text-xs font-semibold border transition ${
-              active
-                ? "bg-[#fe2c55] border-[#fe2c55] text-white"
-                : "bg-[#16161d] border-white/10 text-slate-300 hover:border-white/25"
-            }"
-          >
-            ${escapeHtml(cat)}
-          </button>
-        `;
-      }).join("");
-
-      container.querySelectorAll(".cat-chip").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          state.activeCategory = btn.dataset.category;
-          renderCategoryChips();
-          renderSearch();
-        });
-      });
-    }
-
-    function renderSearch() {
-      const q = state.searchQuery.trim().toLowerCase();
-      const filtered = state.videos.filter((v) => {
-        const catOk = state.activeCategory === "Все" || v.category === state.activeCategory;
-        if (!catOk) return false;
-        if (!q) return true;
-        return (
-          v.title.toLowerCase().includes(q) ||
-          v.author.toLowerCase().includes(q) ||
-          v.authorName.toLowerCase().includes(q) ||
-          v.category.toLowerCase().includes(q) ||
-          v.sound.toLowerCase().includes(q)
-        );
-      });
-
-      document.getElementById("searchResultsMeta").textContent = `Найдено клипов: ${filtered.length}`;
-      const grid = document.getElementById("searchResultsGrid");
-
-      if (!filtered.length) {
-        grid.innerHTML = `
-          <div class="col-span-full bg-[#14141a] border border-white/10 rounded-2xl p-8 text-center text-slate-400 text-sm">
-            По вашему запросу ничего не найдено. Попробуйте другой тег или выберите «Все» категории.
-          </div>
-        `;
-        return;
-      }
-
-      grid.innerHTML = filtered
-        .map((v) => {
-          const theme = getThemeById(v.themeId);
-          return `
-            <div
-              data-open-video-id="${escapeHtml(v.id)}"
-              class="search-card cursor-pointer group bg-[#14141a] hover:bg-[#1a1a22] border border-white/10 rounded-2xl overflow-hidden transition flex flex-col justify-between"
-            >
-              <div
-                class="h-36 p-4 flex flex-col justify-between relative"
-                style="background: linear-gradient(135deg, ${theme.bgStart}, ${theme.bgEnd});"
-              >
-                <div class="flex items-center justify-between">
-                  <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-black/45 backdrop-blur-xs text-white">
-                    ${escapeHtml(v.category)}
-                  </span>
-                  <span class="text-xs font-semibold text-white/90 bg-black/40 px-2 py-0.5 rounded-full">
-                    ♥ ${formatCount(v.likes + (state.likedIds.has(v.id) ? 1 : 0))}
-                  </span>
-                </div>
-                <div class="text-sm font-bold text-white line-clamp-2 drop-shadow">
-                  ${escapeHtml(v.title)}
-                </div>
-              </div>
-              <div class="p-3.5 flex items-center justify-between text-xs">
-                <span class="font-semibold text-slate-200">${escapeHtml(v.author)}</span>
-                <span class="text-[#25f4ee] font-semibold group-hover:underline">Смотреть →</span>
-              </div>
-            </div>
-          `;
-        })
-        .join("");
-
-      grid.querySelectorAll(".search-card").forEach((card) => {
-        card.addEventListener("click", () => {
-          const id = card.dataset.openVideoId;
-          setActiveFeedTab("for-you");
-          const idx = state.videos.findIndex((item) => item.id === id);
-          if (idx >= 0) {
-            state.currentVideoIndex = idx;
-          }
-          setActiveNav("for-you");
-        });
-      });
-    }
-
-    // Профиль и сохранённые
-    function renderProfile() {
-      const savedList = state.videos.filter((v) => state.savedIds.has(v.id));
-      const likedList = state.videos.filter((v) => state.likedIds.has(v.id));
-      const createdList = state.videos.filter((v) => v.createdByMe);
-
-      document.getElementById("savedCountBadge").textContent = savedList.length;
-      document.getElementById("likedCountBadge").textContent = likedList.length;
-      document.getElementById("createdCountBadge").textContent = createdList.length;
-
-      document.getElementById("profileStatsRow").innerHTML = `
-        <div><strong class="text-white">${state.followedAuthors.size}</strong> <span class="text-slate-400">подписок</span></div>
-        <div><strong class="text-white">${likedList.length}</strong> <span class="text-slate-400">лайков</span></div>
-        <div><strong class="text-white">${savedList.length}</strong> <span class="text-slate-400">в избранном</span></div>
-      `;
-
-      document.querySelectorAll(".profile-subtab").forEach((btn) => {
-        const active = btn.dataset.profileTab === state.activeProfileTab;
-        btn.classList.toggle("border-[#fe2c55]", active);
-        btn.classList.toggle("text-white", active);
-        btn.classList.toggle("border-transparent", !active);
-        btn.classList.toggle("text-slate-400", !active);
-      });
-
-      const listToRender =
-        state.activeProfileTab === "saved"
-          ? savedList
-          : state.activeProfileTab === "liked"
-          ? likedList
-          : createdList;
-
-      const grid = document.getElementById("profileVideosGrid");
-      if (!listToRender.length) {
-        const emptyText =
-          state.activeProfileTab === "saved"
-            ? "Пока нет сохранённых клипов. Нажмите на иконку закладки в ленте."
-            : state.activeProfileTab === "liked"
-            ? "Вы ещё не поставили лайк ни одному клипу."
-            : "Вы ещё не загрузили ни одного своего клипа. Нажмите «Новый клип».";
-
-        grid.innerHTML = `
-          <div class="col-span-full bg-[#14141a] border border-white/10 rounded-2xl p-8 text-center text-slate-400 text-sm">
-            ${emptyText}
-          </div>
-        `;
-        return;
-      }
-
-      grid.innerHTML = listToRender
-        .map((v) => {
-          const theme = getThemeById(v.themeId);
-          return `
-            <div
-              data-profile-video-id="${escapeHtml(v.id)}"
-              class="profile-card cursor-pointer bg-[#14141a] hover:bg-[#1c1c24] border border-white/10 rounded-2xl overflow-hidden transition"
-            >
-              <div
-                class="h-44 p-4 flex flex-col justify-between"
-                style="background: linear-gradient(145deg, ${theme.bgStart}, ${theme.bgEnd});"
-              >
-                <span class="self-start text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-black/50 text-white">
-                  ${escapeHtml(v.category)}
-                </span>
-                <div class="text-sm font-bold text-white line-clamp-2 drop-shadow">
-                  ${escapeHtml(v.title)}
-                </div>
-              </div>
-              <div class="p-3.5 flex items-center justify-between text-xs">
-                <span class="font-semibold text-slate-300">${escapeHtml(v.author)}</span>
-                <span class="text-slate-400">♥ ${formatCount(v.likes + (state.likedIds.has(v.id) ? 1 : 0))}</span>
-              </div>
-            </div>
-          `;
-        })
-        .join("");
-
-      grid.querySelectorAll(".profile-card").forEach((card) => {
-        card.addEventListener("click", () => {
-          const id = card.dataset.profileVideoId;
-          setActiveFeedTab("for-you");
-          const idx = state.videos.findIndex((item) => item.id === id);
-          if (idx >= 0) {
-            state.currentVideoIndex = idx;
-          }
-          setActiveNav("for-you");
-        });
-      });
-    }
-
-    function renderSuggestedAuthors() {
-      const container = document.getElementById("suggestedAuthorsList");
-      const uniqueAuthors = Array.from(new Set(state.videos.map((v) => v.author))).slice(0, 4);
-
-      container.innerHTML = uniqueAuthors
-        .map((author) => {
-          const isFollowed = state.followedAuthors.has(author);
-          const initials = author.replace(/^@/, "").slice(0, 2).toUpperCase();
-          return `
-            <div class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-xl hover:bg-white/5 transition">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-8 h-8 rounded-full bg-[#22222c] border border-white/10 flex items-center justify-center text-xs font-bold shrink-0">
-                  ${escapeHtml(initials)}
-                </div>
-                <span class="text-xs font-semibold text-slate-200 truncate">${escapeHtml(author)}</span>
-              </div>
-              <button
-                type="button"
-                data-follow-author="${escapeHtml(author)}"
-                class="suggest-follow-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition shrink-0 ${
-                  isFollowed
-                    ? "bg-white/10 text-slate-300 hover:bg-white/15"
-                    : "bg-[#fe2c55] text-white hover:bg-[#e22248]"
-                }"
-              >
-                ${isFollowed ? "Вы подписаны" : "Читать"}
-              </button>
-            </div>
-          `;
-        })
-        .join("");
-
-      container.querySelectorAll(".suggest-follow-btn").forEach((btn) => {
-        btn.addEventListener("click", () => toggleFollow(btn.dataset.followAuthor));
-      });
-    }
-
-    // Навигация и вкладки ленты
-    function setActiveNav(navTarget) {
-      if (navTarget === "following") {
-        state.activeNav = "following";
-        state.activeFeedTab = "following";
-        state.currentVideoIndex = 0;
-      } else if (navTarget === "for-you") {
-        state.activeNav = "for-you";
-        state.activeFeedTab = "for-you";
-      } else {
-        state.activeNav = navTarget;
-      }
-
-      const feedView = document.getElementById("feedView");
-      const searchView = document.getElementById("searchView");
-      const profileView = document.getElementById("profileView");
-
-      const isFeed = state.activeNav === "for-you" || state.activeNav === "following";
-      feedView.classList.toggle("hidden", !isFeed);
-      searchView.classList.toggle("hidden", state.activeNav !== "search");
-      profileView.classList.toggle("hidden", state.activeNav !== "profile");
-
-      // Обновляем активные стили бокового и нижнего меню
-      document.querySelectorAll(".nav-item, .mobile-nav-item").forEach((btn) => {
-        const isActive = btn.dataset.nav === state.activeNav;
-        btn.classList.toggle("text-[#fe2c55]", isActive);
-        btn.classList.toggle("bg-[#fe2c55]/10", isActive && btn.classList.contains("nav-item"));
-        btn.classList.toggle("text-slate-400", !isActive);
-      });
-
-      syncFeedTabsUI();
-
-      if (isFeed) {
-        renderFeed();
-      } else {
-        clearCanvasControllers();
-        if (state.activeNav === "search") {
-          renderCategoryChips();
-          renderSearch();
-        } else if (state.activeNav === "profile") {
-          renderProfile();
-        }
-      }
-    }
-
-    function setActiveFeedTab(tab) {
-      state.activeFeedTab = tab;
-      state.activeNav = tab;
-      state.currentVideoIndex = 0;
-      syncFeedTabsUI();
-      setActiveNav(tab);
-    }
-
-    function syncFeedTabsUI() {
-      document.querySelectorAll(".desktop-feed-tab, .mobile-tab").forEach((btn) => {
-        const active = btn.dataset.tab === state.activeFeedTab;
-        btn.classList.toggle("text-white", active);
-        btn.classList.toggle("text-slate-400", !active);
-        if (btn.classList.contains("desktop-feed-tab")) {
-          btn.classList.toggle("bg-[#fe2c55]", active);
-        }
-      });
-    }
-
-    // Модалка создания клипа
-    function openCreateModal() {
-      document.getElementById("createBackdrop").classList.remove("hidden");
-      renderThemeOptions();
-      syncVisualModeUI();
-    }
-
-    function closeCreateModal() {
-      document.getElementById("createBackdrop").classList.add("hidden");
-    }
-
-    function renderThemeOptions() {
-      const container = document.getElementById("themeOptions");
-      container.innerHTML = VISUAL_THEMES.map((t) => {
-        const active = t.id === state.selectedThemeId;
-        return `
-          <button
-            type="button"
-            data-theme-id="${escapeHtml(t.id)}"
-            class="theme-option-btn p-2 rounded-xl border text-left transition flex flex-col gap-1.5 ${
-              active ? "border-[#25f4ee] bg-white/10" : "border-white/10 bg-[#0e0e13] hover:border-white/25"
-            }"
-          >
-            <div
-              class="h-7 w-full rounded-lg"
-              style="background: linear-gradient(90deg, ${t.primary}, ${t.secondary});"
-            ></div>
-            <span class="text-[11px] font-semibold text-slate-200 truncate">${escapeHtml(t.name)}</span>
-          </button>
-        `;
-      }).join("");
-
-      container.querySelectorAll(".theme-option-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          state.selectedThemeId = btn.dataset.themeId;
-          renderThemeOptions();
-        });
-      });
-    }
-
-    function syncVisualModeUI() {
-      document.querySelectorAll(".visual-mode-btn").forEach((btn) => {
-        const active = btn.dataset.visualMode === state.createVisualMode;
-        btn.classList.toggle("bg-[#25f4ee]", active);
-        btn.classList.toggle("text-black", active);
-        btn.classList.toggle("border-[#25f4ee]", active);
-        btn.classList.toggle("bg-[#0e0e13]", !active);
-        btn.classList.toggle("text-slate-300", !active);
-        btn.classList.toggle("border-white/10", !active);
-      });
-
-      document.getElementById("uploadFileGroup").classList.toggle("hidden", state.createVisualMode !== "upload");
-    }
-
-    function bindEvents() {
-      // Авто-разблокировка Web Audio при первом взаимодействии пользователя
-      const unlockAudioOnce = () => {
-        soundEngine.unlock();
-      };
-      ["pointerdown", "keydown", "wheel", "touchstart"].forEach((evtName) => {
-        window.addEventListener(evtName, unlockAudioOnce, { passive: true });
-      });
-
-      // Кнопки переключения звука (Звук вкл / Звук выкл)
-      document.querySelectorAll('[data-action="toggle-sound"]').forEach((btn) => {
-        btn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          soundEngine.toggleMute();
-        });
-      });
-
-      // Навигация
-      document.querySelectorAll("[data-nav]").forEach((btn) => {
-        btn.addEventListener("click", () => setActiveNav(btn.dataset.nav));
-      });
-
-      document.querySelectorAll("[data-tab]").forEach((btn) => {
-        btn.addEventListener("click", () => setActiveFeedTab(btn.dataset.tab));
-      });
-
-      document.getElementById("desktopLogoBtn").addEventListener("click", () => {
-        setActiveFeedTab("for-you");
-      });
-
-      // Кнопки переключения видео на десктопе
-      document.getElementById("prevVideoBtn").addEventListener("click", () => {
-        scrollToVideoIndex(state.currentVideoIndex - 1);
-      });
-      document.getElementById("nextVideoBtn").addEventListener("click", () => {
-        scrollToVideoIndex(state.currentVideoIndex + 1);
-      });
-
-      // Делегирование кликов внутри ленты (одиночный клик = пауза, двойной = лайк, кнопки справа)
-      const feedScroll = document.getElementById("videoFeedScroll");
-      let clickTimer = null;
-
-      feedScroll.addEventListener("click", (e) => {
-        const actionEl = e.target.closest("[data-action]");
-        if (!actionEl) return;
-
-        const action = actionEl.dataset.action;
-        if (action === "like") {
-          toggleLike(actionEl.dataset.videoId);
-        } else if (action === "save") {
-          toggleSave(actionEl.dataset.videoId);
-        } else if (action === "follow") {
-          toggleFollow(actionEl.dataset.author);
-        } else if (action === "share") {
-          shareVideo(actionEl.dataset.videoId);
-        } else if (action === "comments") {
-          openComments(actionEl.dataset.videoId);
-        } else if (action === "video-tap") {
-          const videoId = actionEl.dataset.videoId;
-          if (clickTimer) {
-            clearTimeout(clickTimer);
-            clickTimer = null;
-            if (!state.likedIds.has(videoId)) {
-              toggleLike(videoId);
-            }
-            showToast("Лайк поставлен ❤️");
-          } else {
-            clickTimer = setTimeout(() => {
-              clickTimer = null;
-              state.isPaused = !state.isPaused;
-              syncMediaPlaybackState();
-            }, 210);
-          }
-        }
-      });
-
-      // Клавиатурная навигация (↑ / ↓ / Space)
-      window.addEventListener("keydown", (e) => {
-        const tag = document.activeElement ? document.activeElement.tagName : "";
-        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-        if (state.activeNav !== "for-you" && state.activeNav !== "following") return;
-
-        if (e.key === "ArrowDown") {
-          e.preventDefault();
-          scrollToVideoIndex(state.currentVideoIndex + 1);
-        } else if (e.key === "ArrowUp") {
-          e.preventDefault();
-          scrollToVideoIndex(state.currentVideoIndex - 1);
-        } else if (e.code === "Space") {
-          e.preventDefault();
-          state.isPaused = !state.isPaused;
-          syncMediaPlaybackState();
-        }
-      });
-
-      // Комментарии
-      document.getElementById("closeCommentsBtn").addEventListener("click", closeComments);
-      document.getElementById("commentsBackdrop").addEventListener("click", (e) => {
-        if (e.target === e.currentTarget) closeComments();
-      });
-      document.getElementById("cancelReplyBtn").addEventListener("click", () => {
-        state.replyingToCommentId = null;
-        const banner = document.getElementById("replyingBanner");
-        banner.classList.add("hidden");
-        banner.classList.remove("flex");
-      });
-
-      document.getElementById("commentForm").addEventListener("submit", (e) => {
-        e.preventDefault();
-        const input = document.getElementById("commentInput");
-        const text = input.value.trim();
-        if (!text || !state.activeCommentsVideoId) return;
-
-        const video = state.videos.find((v) => v.id === state.activeCommentsVideoId);
-        if (!video) return;
-
-        if (state.replyingToCommentId) {
-          const parentComment = video.comments.find((c) => c.id === state.replyingToCommentId);
-          if (parentComment) {
-            parentComment.replies = parentComment.replies || [];
-            parentComment.replies.push({
-              id: "r-" + Date.now(),
-              user: "@creator_ru",
-              text,
-              time: "только что",
-            });
-          }
-          state.replyingToCommentId = null;
-          const banner = document.getElementById("replyingBanner");
-          banner.classList.add("hidden");
-          banner.classList.remove("flex");
-        } else {
-          video.comments.unshift({
-            id: "c-" + Date.now(),
-            user: "@creator_ru",
-            text,
-            time: "только что",
-            replies: [],
-          });
-        }
-
-        input.value = "";
-        renderCommentsDrawer();
-        renderFeed();
-      });
-
-      // Поиск
-      const searchInput = document.getElementById("searchInput");
-      const clearSearchBtn = document.getElementById("clearSearchBtn");
-      searchInput.addEventListener("input", () => {
-        state.searchQuery = searchInput.value;
-        clearSearchBtn.classList.toggle("hidden", !state.searchQuery.length);
-        renderSearch();
-      });
-      clearSearchBtn.addEventListener("click", () => {
-        searchInput.value = "";
-        state.searchQuery = "";
-        clearSearchBtn.classList.add("hidden");
-        renderSearch();
-      });
-
-      // Вкладки профиля
-      document.querySelectorAll(".profile-subtab").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          state.activeProfileTab = btn.dataset.profileTab;
-          renderProfile();
-        });
-      });
-
-      // Создание клипа
-      ["desktopCreateBtn", "mobileCreateBtn", "profileCreateBtn", "profileTopCreateBtn", "avatarQuickCreateBtn"].forEach((id) => {
-        const el = document.getElementById(id);
-        if (el) el.addEventListener("click", openCreateModal);
-      });
-
-      // Редактирование профиля и ссылка на профиль
-      document.getElementById("openEditProfileBtn").addEventListener("click", openEditProfileModal);
-      document.getElementById("closeEditProfileBtn").addEventListener("click", closeEditProfileModal);
-      document.getElementById("cancelEditProfileBtn").addEventListener("click", closeEditProfileModal);
-      document.getElementById("editProfileBackdrop").addEventListener("click", (e) => {
-        if (e.target === e.currentTarget) closeEditProfileModal();
-      });
-
-      document.getElementById("editProfileForm").addEventListener("submit", (e) => {
-        e.preventDefault();
-        const nameVal = document.getElementById("editDisplayNameInput").value.trim();
-        let handleVal = document.getElementById("editHandleInput").value.trim();
-        const bioVal = document.getElementById("editBioInput").value.trim();
-        if (!nameVal || !handleVal) return;
-        if (!handleVal.startsWith("@")) handleVal = "@" + handleVal;
-
-        state.profile.displayName = nameVal;
-        state.profile.handle = handleVal;
-        state.profile.bio = bioVal;
-        closeEditProfileModal();
-        renderProfile();
-        showToast("Профиль обновлён");
-      });
-
-      document.getElementById("shareProfileBtn").addEventListener("click", () => {
-        const cleanSlug = state.profile.handle.replace(/^@/, "");
-        const profileUrl = `${window.location.origin}${window.location.pathname}?user=${encodeURIComponent(cleanSlug)}`;
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(profileUrl).catch(() => {});
-        }
-        showToast("Ссылка на профиль скопирована");
-      });
-      document.getElementById("closeCreateBtn").addEventListener("click", closeCreateModal);
-      document.getElementById("cancelCreateBtn").addEventListener("click", closeCreateModal);
-      document.getElementById("createBackdrop").addEventListener("click", (e) => {
-        if (e.target === e.currentTarget) closeCreateModal();
-      });
-
-      document.querySelectorAll(".visual-mode-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          state.createVisualMode = btn.dataset.visualMode;
-          syncVisualModeUI();
-        });
-      });
-
-      const videoFileInput = document.getElementById("videoFileInput");
-      videoFileInput.addEventListener("change", () => {
-        if (state.uploadedObjectUrl) {
-          URL.revokeObjectURL(state.uploadedObjectUrl);
-          state.uploadedObjectUrl = null;
-        }
-        const file = videoFileInput.files && videoFileInput.files[0];
-        if (file) {
-          state.uploadedObjectUrl = URL.createObjectURL(file);
-        }
-      });
-
-      document.getElementById("createVideoForm").addEventListener("submit", (e) => {
-        e.preventDefault();
-        const title = document.getElementById("clipTitleInput").value.trim();
-        let author = document.getElementById("clipAuthorInput").value.trim() || "@creator_ru";
-        if (!author.startsWith("@")) author = "@" + author;
-        const category = document.getElementById("clipCategoryInput").value;
-        const sound = document.getElementById("clipSoundInput").value.trim() || "Оригинальный звук";
-
-        if (!title) return;
-
-        const newClip = {
-          id: "clip-" + Date.now(),
-          author,
-          authorName: author.replace(/^@/, ""),
-          duration: "0:15",
-          title,
-          category,
-          sound,
-          soundProfile: state.selectedThemeId === "cyber-grid" ? "cyber-grid" : state.selectedThemeId === "sunset-pulse" ? "sunset-pad" : state.selectedThemeId === "emerald-beat" ? "groove-arp" : "synth-pulse",
-          themeId: state.selectedThemeId,
-          videoUrl: state.createVisualMode === "upload" ? state.uploadedObjectUrl : null,
-          likes: 1,
-          savedCount: 0,
-          shares: 0,
-          createdByMe: true,
-          comments: [],
-        };
-
-        state.uploadedObjectUrl = null;
-        videoFileInput.value = "";
-        document.getElementById("clipTitleInput").value = "";
-
-        state.videos.unshift(newClip);
-        state.currentVideoIndex = 0;
-        state.isPaused = false;
-        closeCreateModal();
-        setActiveFeedTab("for-you");
-        showToast("Новый клип добавлен в ленту!");
-      });
-
-      document.getElementById("commentForm").addEventListener("submit", () => {
-        soundEngine.playCommentPop();
-      });
-    }
-
-    // Инициализация приложения
-    bindEvents();
-    updateSoundButtonsUI();
-    renderSuggestedAuthors();
-    setActiveNav("for-you");
+    renderFeed();
   </script>
 </body>
 </html>
