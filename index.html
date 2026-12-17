@@ -354,6 +354,19 @@
     animation: bgShift 9s ease-in-out infinite alternate;
     pointer-events: none;
   }
+  .video-buffering-spinner {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 3px solid rgba(255, 255, 255, 0.18);
+    border-top-color: var(--cyan);
+    border-right-color: var(--pink);
+    animation: spinRing 0.85s linear infinite;
+    display: none;
+  }
+  .video-card.buffering .video-buffering-spinner {
+    display: block;
+  }
   @keyframes bgShift {
     0% { filter: hue-rotate(0deg) brightness(0.95); }
     100% { filter: hue-rotate(24deg) brightness(1.08); }
@@ -2585,7 +2598,7 @@
 
       const fallback = document.createElement("div");
       fallback.className = "video-card-fallback";
-      fallback.innerHTML = `<div style="font-size:44px;opacity:0.45;">♪</div><div style="font-size:12px;color:#999;">${esc(author)}</div>`;
+      fallback.innerHTML = `<div class="video-buffering-spinner"></div><div style="font-size:44px;opacity:0.45;">♪</div><div style="font-size:12px;color:#999;">${esc(author)}</div>`;
 
       const vid = document.createElement("video");
       vid.src = v.video_url;
@@ -2593,6 +2606,17 @@
       vid.playsInline = true;
       vid.preload = "metadata";
       vid.muted = true;
+
+      const setBuffering = (isBuf) => card.classList.toggle("buffering", isBuf);
+      vid.addEventListener("loadstart", () => setBuffering(true));
+      vid.addEventListener("waiting", () => setBuffering(true));
+      vid.addEventListener("canplay", () => setBuffering(false));
+      vid.addEventListener("playing", () => setBuffering(false));
+      vid.addEventListener("error", () => {
+        setBuffering(false);
+        const lbl = fallback.querySelector("div:last-child");
+        if (lbl) lbl.textContent = "Не удалось загрузить видеопоток";
+      });
 
       const grad = document.createElement("div");
       grad.className = "video-gradient-bottom";
@@ -2737,6 +2761,8 @@
       c.dataset.isActive = isCur ? "1" : "0";
       if (!v) return;
       if (isCur) {
+        v.preload = "auto";
+        if (v.readyState < 3) c.classList.add("buffering");
         recordView(c.dataset.videoId);
         if (isProfileMode) {
           const obj = allVideos.find(x => String(x.id) === c.dataset.videoId);
@@ -2749,6 +2775,17 @@
       } else {
         v.muted = true;
         try { v.pause(); } catch (_e) {}
+      }
+    });
+
+    // Предзагружаем соседние карточки (следующее и предыдущее видео), чтобы свайп был плавным
+    const activeIdx = cards.indexOf(active);
+    [activeIdx - 1, activeIdx + 1].forEach(idx => {
+      const neighbor = cards[idx];
+      const nv = neighbor?.querySelector("video");
+      if (nv && nv.preload !== "auto") {
+        nv.preload = "auto";
+        if (nv.readyState === 0) nv.load();
       }
     });
   }
