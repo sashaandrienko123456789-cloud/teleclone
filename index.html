@@ -92,6 +92,30 @@
       background: linear-gradient(90deg, var(--accent-cyan) 0%, var(--accent-cyan) 50%, var(--accent-pink) 50%, var(--accent-pink) 100%);
     }
 
+    /* Вертикальная сетка 9:16 как в профиле TikTok */
+    .tt-grid-9x16 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 2px;
+    }
+    @media (min-width: 640px) {
+      .tt-grid-9x16 {
+        gap: 6px;
+      }
+    }
+    .tt-tile {
+      aspect-ratio: 9 / 16;
+      position: relative;
+      overflow: hidden;
+      background: #14141a;
+      cursor: pointer;
+    }
+    @media (min-width: 640px) {
+      .tt-tile {
+        border-radius: 10px;
+      }
+    }
+
     /* Кастомный скроллбар внутри модалок и списков */
     .custom-scroll::-webkit-scrollbar {
       width: 6px;
@@ -209,132 +233,179 @@
     <main class="flex-1 flex flex-col h-full min-w-0 relative overflow-hidden">
       <!-- Мобильный верхний хедер для ленты и поиска -->
       <header class="lg:hidden absolute top-0 inset-x-0 z-20 px-3 pt-3 pb-2 bg-gradient-to-b from-black/80 via-black/45 to-transparent pointer-events-none">
-        <div id="mobileFeedTabs" class="flex items-center justify-center gap-5 pointer-events-auto">
+        <div class="flex items-center justify-between gap-2 pointer-events-auto">
+          <div class="w-9 shrink-0"></div>
+          <div id="mobileFeedTabs" class="flex items-center justify-center gap-4">
+            <button
+              type="button"
+              data-tab="following"
+              class="mobile-tab text-sm sm:text-base font-bold transition relative py-1"
+            >
+              Подписки
+            </button>
+            <button
+              type="button"
+              data-tab="for-you"
+              class="mobile-tab text-sm sm:text-base font-bold transition relative py-1"
+            >
+              Рекомендации
+            </button>
+            <button
+              type="button"
+              data-tab="search"
+              class="mobile-tab text-sm sm:text-base font-bold transition relative py-1 flex items-center gap-1"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+              <span>Поиск</span>
+            </button>
+          </div>
           <button
             type="button"
-            data-tab="following"
-            class="mobile-tab text-base font-bold transition relative py-1"
-          >
-            Подписки
-          </button>
-          <button
-            type="button"
-            data-tab="for-you"
-            class="mobile-tab text-base font-bold transition relative py-1"
-          >
-            Рекомендации
-          </button>
-          <button
-            type="button"
-            data-tab="search"
-            class="mobile-tab text-base font-bold transition relative py-1 flex items-center gap-1"
-          >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-            <span>Поиск</span>
-          </button>
+            data-action="toggle-sound"
+            aria-label="Переключить звук"
+            class="sound-toggle-btn w-9 h-9 rounded-full bg-black/55 hover:bg-black/75 border border-white/15 backdrop-blur-xs flex items-center justify-center text-white transition shrink-0"
+          ></button>
         </div>
       </header>
 
       <!-- Панель поиска (отображается при активной вкладке Поиск) -->
-      <section id="searchView" class="hidden flex-1 flex-col h-full bg-[#09090b] overflow-y-auto custom-scroll pt-14 lg:pt-6 pb-24 lg:pb-10 px-4 sm:px-6">
-        <div class="max-w-3xl w-full mx-auto space-y-5">
-          <div class="flex flex-col gap-3">
-            <h1 class="text-xl sm:text-2xl font-bold">Поиск видео и авторов</h1>
-            <div class="relative">
-              <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-              <input
-                id="searchInput"
-                type="search"
-                placeholder="Найти по названию, @автору, тегу или описанию..."
-                class="w-full pl-11 pr-10 py-3 rounded-xl bg-[#16161d] border border-white/10 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#fe2c55]"
-              />
+      <!-- Профиль и сохранённые видео в стиле TikTok -->
+      <section id="profileView" class="hidden flex-1 flex-col h-full bg-[#09090b] overflow-y-auto custom-scroll pb-24 lg:pb-12">
+        <div class="max-w-3xl w-full mx-auto">
+          <!-- Верхняя панель профиля как в TikTok -->
+          <div class="sticky top-0 z-10 bg-[#09090b]/90 backdrop-blur-md border-b border-white/10 px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2 min-w-0">
+              <span id="profileTopBarName" class="text-base sm:text-lg font-extrabold truncate">Создатель TikClone</span>
+              <span id="profileTopBarHandle" class="text-xs px-2 py-0.5 rounded-full bg-white/10 text-slate-300 font-medium truncate">@creator_ru</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
               <button
-                id="clearSearchBtn"
                 type="button"
-                class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1"
-                title="Очистить поиск"
+                data-action="toggle-sound"
+                aria-label="Переключить звук"
+                class="sound-toggle-btn h-9 px-3 rounded-full bg-[#16161d] hover:bg-[#20202a] border border-white/10 flex items-center gap-1.5 text-xs font-semibold text-white transition"
+              ></button>
+              <button
+                type="button"
+                id="profileTopCreateBtn"
+                class="h-9 px-3 rounded-full bg-[#fe2c55] hover:bg-[#e32248] text-white text-xs font-bold flex items-center gap-1 transition"
               >
-                ✕
+                <span>+</span>
+                <span class="hidden sm:inline">Клип</span>
               </button>
             </div>
-
-            <!-- Быстрые категории и популярные теги -->
-            <div id="categoryChips" class="flex flex-wrap gap-2"></div>
           </div>
 
-          <div id="searchResultsMeta" class="text-xs text-slate-400"></div>
-          <div id="searchResultsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
-        </div>
-      </section>
-
-      <!-- Профиль и сохранённые видео -->
-      <section id="profileView" class="hidden flex-1 flex-col h-full bg-[#09090b] overflow-y-auto custom-scroll pt-4 lg:pt-8 pb-24 lg:pb-12 px-4 sm:px-6">
-        <div class="max-w-4xl w-full mx-auto space-y-6">
-          <!-- Карточка профиля -->
-          <div class="bg-[#14141a] border border-white/10 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row items-center sm:items-start justify-between gap-5">
-            <div class="flex flex-col sm:flex-row items-center sm:items-start gap-4 text-center sm:text-left">
-              <div class="w-20 h-20 rounded-full bg-gradient-to-tr from-[#25f4ee] via-indigo-500 to-[#fe2c55] p-0.5 shrink-0">
-                <div class="w-full h-full rounded-full bg-[#121216] flex items-center justify-center text-2xl font-extrabold">
+          <!-- Шапка профиля по центру -->
+          <div class="px-4 pt-6 pb-5 flex flex-col items-center text-center">
+            <!-- Аватар с бейджем -->
+            <div class="relative mb-3.5">
+              <div class="w-24 h-24 rounded-full bg-gradient-to-tr from-[#25f4ee] via-[#fe2c55] to-amber-400 p-[2.5px] shadow-xl shadow-[#fe2c55]/15">
+                <div
+                  id="profileAvatarInitials"
+                  class="w-full h-full rounded-full bg-[#14141a] flex items-center justify-center text-2xl font-extrabold tracking-tight text-white"
+                >
                   TC
                 </div>
               </div>
-              <div class="space-y-1.5">
-                <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                  <h1 class="text-xl font-bold">Создатель TikClone</h1>
-                  <span class="text-xs px-2 py-0.5 rounded-full bg-[#25f4ee]/15 text-[#25f4ee] font-semibold">@creator_ru</span>
-                </div>
-                <p class="text-sm text-slate-400 max-w-md">
-                  Снимаю короткие визуальные ролики, экспериментирую с графикой и собираю лучшие идеи в сохранённых.
-                </p>
-                <div id="profileStatsRow" class="flex items-center justify-center sm:justify-start gap-5 pt-2 text-sm"></div>
-              </div>
+              <button
+                type="button"
+                id="avatarQuickCreateBtn"
+                title="Создать клип"
+                class="w-7 h-7 rounded-full bg-[#25f4ee] text-black font-extrabold text-sm flex items-center justify-center border-2 border-[#09090b] absolute bottom-0 right-0 shadow"
+              >
+                +
+              </button>
             </div>
 
-            <button
-              type="button"
-              id="profileCreateBtn"
-              class="px-4 py-2.5 rounded-xl bg-[#fe2c55] hover:bg-[#e42349] text-white text-sm font-semibold flex items-center gap-2 transition shrink-0 shadow-lg shadow-[#fe2c55]/20"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-              </svg>
-              <span>Новый клип</span>
-            </button>
+            <!-- Имя, @handle и биография -->
+            <h1 id="profileDisplayName" class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+              Создатель TikClone
+            </h1>
+            <p id="profileHandleText" class="text-xs sm:text-sm text-slate-400 font-medium mt-0.5">
+              @creator_ru
+            </p>
+
+            <!-- Три счётчика в ряд: Подписки / Подписчики / Лайки -->
+            <div id="profileStatsRow" class="grid grid-cols-3 gap-6 sm:gap-10 mt-4 mb-3.5 w-full max-w-sm"></div>
+
+            <!-- Кнопки действий профиля -->
+            <div class="flex flex-wrap items-center justify-center gap-2 mt-1">
+              <button
+                type="button"
+                id="openEditProfileBtn"
+                class="px-5 py-2.5 rounded-lg bg-[#1b1b22] hover:bg-[#252530] border border-white/10 text-xs sm:text-sm font-bold text-white transition"
+              >
+                Редактировать профиль
+              </button>
+              <button
+                type="button"
+                id="profileCreateBtn"
+                class="px-5 py-2.5 rounded-lg bg-[#fe2c55] hover:bg-[#e32248] text-xs sm:text-sm font-bold text-white transition shadow-md shadow-[#fe2c55]/20"
+              >
+                + Создать клип
+              </button>
+              <button
+                type="button"
+                id="shareProfileBtn"
+                title="Скопировать ссылку на профиль"
+                class="w-10 h-9 rounded-lg bg-[#1b1b22] hover:bg-[#252530] border border-white/10 flex items-center justify-center text-slate-200 transition"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+                </svg>
+              </button>
+            </div>
+
+            <!-- Био -->
+            <p id="profileBioText" class="text-xs sm:text-sm text-slate-300 max-w-md mt-3.5 leading-relaxed">
+              Снимаю короткие визуальные ролики, экспериментирую с графикой и собираю лучшие идеи в избранном.
+            </p>
           </div>
 
-          <!-- Вкладки внутри профиля -->
-          <div class="flex border-b border-white/10 gap-6">
+          <!-- Переключатель 3 вкладок как в TikTok: Клипы / Избранное / Понравилось -->
+          <div class="grid grid-cols-3 border-t border-b border-white/10 bg-[#0c0c10]">
+            <button
+              type="button"
+              data-profile-tab="clips"
+              class="profile-subtab py-3 text-xs sm:text-sm font-bold border-b-2 transition flex items-center justify-center gap-1.5"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h7" />
+              </svg>
+              <span>Клипы</span>
+              <span id="clipsCountBadge" class="text-[11px] px-1.5 py-0.2 rounded-full bg-white/10">0</span>
+            </button>
+
             <button
               type="button"
               data-profile-tab="saved"
-              class="profile-subtab pb-3 text-sm font-semibold border-b-2 transition flex items-center gap-2"
+              class="profile-subtab py-3 text-xs sm:text-sm font-bold border-b-2 transition flex items-center justify-center gap-1.5"
             >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+              </svg>
               <span>Избранное</span>
-              <span id="savedCountBadge" class="text-xs px-2 py-0.5 rounded-full bg-white/10">0</span>
+              <span id="savedCountBadge" class="text-[11px] px-1.5 py-0.2 rounded-full bg-white/10">0</span>
             </button>
+
             <button
               type="button"
               data-profile-tab="liked"
-              class="profile-subtab pb-3 text-sm font-semibold border-b-2 transition flex items-center gap-2"
+              class="profile-subtab py-3 text-xs sm:text-sm font-bold border-b-2 transition flex items-center justify-center gap-1.5"
             >
-              <span>Понравившиеся</span>
-              <span id="likedCountBadge" class="text-xs px-2 py-0.5 rounded-full bg-white/10">0</span>
-            </button>
-            <button
-              type="button"
-              data-profile-tab="created"
-              class="profile-subtab pb-3 text-sm font-semibold border-b-2 transition flex items-center gap-2"
-            >
-              <span>Мои клипы</span>
-              <span id="createdCountBadge" class="text-xs px-2 py-0.5 rounded-full bg-white/10">0</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+              </svg>
+              <span>Понравилось</span>
+              <span id="likedCountBadge" class="text-[11px] px-1.5 py-0.2 rounded-full bg-white/10">0</span>
             </button>
           </div>
 
-          <div id="profileVideosGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4"></div>
+          <!-- Вертикальная 9:16 сетка в 3 колонки -->
+          <div id="profileVideosGrid" class="tt-grid-9x16 mt-0.5 sm:mt-3"></div>
         </div>
       </section>
 
@@ -356,6 +427,11 @@
           >
             Подписки
           </button>
+          <button
+            type="button"
+            data-action="toggle-sound"
+            class="sound-toggle-btn px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 text-slate-200 hover:bg-white/10 transition"
+          ></button>
         </div>
 
         <!-- Контейнер scroll-snap -->
@@ -502,130 +578,69 @@
 
     <!-- Модалка создания / загрузки короткого клипа -->
     <div id="createBackdrop" class="hidden fixed inset-0 bg-black/75 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-      <div class="w-full max-w-lg bg-[#14141a] border border-white/10 rounded-2xl overflow-hidden shadow-2xl max-h-[92vh] flex flex-col">
+    <!-- Модалка редактирования профиля -->
+    <div id="editProfileBackdrop" class="hidden fixed inset-0 bg-black/75 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+      <div class="w-full max-w-md bg-[#14141a] border border-white/10 rounded-2xl overflow-hidden shadow-2xl">
         <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between">
           <div>
-            <h2 class="text-lg font-bold">Новый короткий клип</h2>
-            <p class="text-xs text-slate-400">Выберите готовое видео, загрузите файл или сгенерируйте анимированный фон</p>
+            <h2 class="text-lg font-bold">Редактировать профиль</h2>
+            <p class="text-xs text-slate-400">Имя, @никнейм и описание обновляются мгновенно</p>
           </div>
           <button
             type="button"
-            id="closeCreateBtn"
+            id="closeEditProfileBtn"
             class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-sm transition"
           >
             ✕
           </button>
         </div>
 
-        <form id="createVideoForm" class="p-5 overflow-y-auto custom-scroll space-y-4">
-          <!-- Режим визуального источника -->
+        <form id="editProfileForm" class="p-5 space-y-4">
           <div>
-            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Источник видео</label>
-            <div class="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                data-visual-mode="canvas"
-                class="visual-mode-btn py-2 px-3 rounded-xl text-xs font-semibold border transition"
-              >
-                Анимация (Canvas)
-              </button>
-              <button
-                type="button"
-                data-visual-mode="upload"
-                class="visual-mode-btn py-2 px-3 rounded-xl text-xs font-semibold border transition"
-              >
-                Файл видео
-              </button>
-              <button
-                type="button"
-                data-visual-mode="preset"
-                class="visual-mode-btn py-2 px-3 rounded-xl text-xs font-semibold border transition"
-              >
-                Готовый скетч
-              </button>
-            </div>
-          </div>
-
-          <!-- Поле загрузки видеофайла с устройства -->
-          <div id="uploadFileGroup" class="hidden space-y-2">
-            <label class="block text-xs font-semibold text-slate-300">Выберите видеофайл (MP4 / WebM)</label>
+            <label for="editDisplayNameInput" class="block text-xs font-semibold text-slate-300 mb-1.5">Имя</label>
             <input
-              id="videoFileInput"
-              type="file"
-              accept="video/*"
-              class="block w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#fe2c55] file:text-white hover:file:bg-[#e12247] cursor-pointer bg-[#0e0e13] border border-white/10 rounded-xl p-1.5"
-            />
-            <p class="text-[11px] text-slate-400">Если файл не выбран или браузер не поддерживает кодек, автоматически включится анимированный холст.</p>
-          </div>
-
-          <!-- Палитра темы / пресета -->
-          <div id="themePickerGroup">
-            <label class="block text-xs font-semibold text-slate-300 mb-2">Стиль визуала и волны</label>
-            <div class="grid grid-cols-4 gap-2" id="themeOptions"></div>
-          </div>
-
-          <!-- Название клипа -->
-          <div>
-            <label for="clipTitleInput" class="block text-xs font-semibold text-slate-300 mb-1.5">Название / описание и #теги</label>
-            <textarea
-              id="clipTitleInput"
-              rows="2"
-              required
-              placeholder="Например: Ночной дрифт в неоне и ритм синтезатора #тренды #вайб"
-              class="w-full px-3.5 py-2.5 rounded-xl bg-[#0e0e13] border border-white/10 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#fe2c55]"
-            ></textarea>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label for="clipAuthorInput" class="block text-xs font-semibold text-slate-300 mb-1.5">Автор</label>
-              <input
-                id="clipAuthorInput"
-                type="text"
-                required
-                value="@creator_ru"
-                class="w-full px-3.5 py-2.5 rounded-xl bg-[#0e0e13] border border-white/10 text-sm text-white focus:outline-none focus:border-[#fe2c55]"
-              />
-            </div>
-
-            <div>
-              <label for="clipCategoryInput" class="block text-xs font-semibold text-slate-300 mb-1.5">Категория</label>
-              <select
-                id="clipCategoryInput"
-                class="w-full px-3.5 py-2.5 rounded-xl bg-[#0e0e13] border border-white/10 text-sm text-white focus:outline-none focus:border-[#fe2c55]"
-              >
-                <option value="Тренды">Тренды</option>
-                <option value="Музыка и звук">Музыка и звук</option>
-                <option value="Технологии">Технологии</option>
-                <option value="Путешествия">Путешествия</option>
-                <option value="Юмор и лайфхак">Юмор и лайфхак</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label for="clipSoundInput" class="block text-xs font-semibold text-slate-300 mb-1.5">Звуковая дорожка</label>
-            <input
-              id="clipSoundInput"
+              id="editDisplayNameInput"
               type="text"
-              value="Оригинальный звук — TikClone Studio Mix"
+              maxlength="40"
+              required
               class="w-full px-3.5 py-2.5 rounded-xl bg-[#0e0e13] border border-white/10 text-sm text-white focus:outline-none focus:border-[#fe2c55]"
             />
+          </div>
+
+          <div>
+            <label for="editHandleInput" class="block text-xs font-semibold text-slate-300 mb-1.5">Имя пользователя (@handle)</label>
+            <input
+              id="editHandleInput"
+              type="text"
+              maxlength="30"
+              required
+              class="w-full px-3.5 py-2.5 rounded-xl bg-[#0e0e13] border border-white/10 text-sm text-white focus:outline-none focus:border-[#fe2c55]"
+            />
+          </div>
+
+          <div>
+            <label for="editBioInput" class="block text-xs font-semibold text-slate-300 mb-1.5">О себе</label>
+            <textarea
+              id="editBioInput"
+              rows="3"
+              maxlength="160"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-[#0e0e13] border border-white/10 text-sm text-white focus:outline-none focus:border-[#fe2c55]"
+            ></textarea>
           </div>
 
           <div class="pt-2 flex items-center justify-end gap-2.5">
             <button
               type="button"
-              id="cancelCreateBtn"
+              id="cancelEditProfileBtn"
               class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-sm font-semibold transition"
             >
               Отмена
             </button>
             <button
               type="submit"
-              class="px-5 py-2.5 rounded-xl bg-[#fe2c55] hover:bg-[#e32248] text-white text-sm font-bold shadow-lg shadow-[#fe2c55]/25 transition"
+              class="px-5 py-2.5 rounded-xl bg-[#fe2c55] hover:bg-[#e32248] text-white text-sm font-bold transition"
             >
-              Опубликовать в ленту
+              Сохранить
             </button>
           </div>
         </form>
@@ -696,9 +711,11 @@
         id: "clip-1",
         author: "@alina.motion",
         authorName: "Алина Моушн",
+        duration: "0:14",
         title: "Гипнотические волны в такт басу — как вам переход на 3-й секунде? #визуал #тренды #дизайн",
         category: "Тренды",
         sound: "Оригинальный звук — Synth Pulse 128 BPM",
+        soundProfile: "synth-pulse",
         themeId: "neon-waves",
         videoUrl: null,
         likes: 18420,
@@ -733,9 +750,11 @@
         id: "clip-2",
         author: "@code.daily",
         authorName: "Код каждый день",
+        duration: "0:19",
         title: "3 привычки, которые ускоряют разработку интерфейсов вдвое #технологии #frontend #советы",
         category: "Технологии",
         sound: "Lo-Fi Coding — Night Shift",
+        soundProfile: "lofi-chill",
         themeId: "cyber-grid",
         videoUrl: null,
         likes: 9310,
@@ -756,9 +775,11 @@
         id: "clip-3",
         author: "@roma.roads",
         authorName: "Рома в пути",
+        duration: "0:22",
         title: "Вечерний свет над заливом и тёплый ветер после дождя #путешествия #атмосфера #релакс",
         category: "Путешествия",
         sound: "Acoustic Horizon — Sunset Acoustic",
+        soundProfile: "sunset-pad",
         themeId: "sunset-pulse",
         videoUrl: null,
         likes: 27650,
@@ -786,9 +807,11 @@
         id: "clip-4",
         author: "@sound.lab",
         authorName: "Звуковая Лаборатория",
+        duration: "0:16",
         title: "Собираем плотный электронный грув из четырёх слоёв за 15 секунд #музыка #битмейкинг",
         category: "Музыка и звук",
         sound: "Sub Bass & Arp — Sound Lab Original",
+        soundProfile: "groove-arp",
         themeId: "emerald-beat",
         videoUrl: null,
         likes: 12540,
@@ -809,9 +832,11 @@
         id: "clip-5",
         author: "@life.hacks.ru",
         authorName: "Лайфхаки без воды",
+        duration: "0:12",
         title: "Когда пытаешься лечь пораньше, но «ещё один ролик» побеждает #юмор #жиза #тренды",
         category: "Юмор и лайфхак",
         sound: "Comedy Tick Tock — Funny Loop",
+        soundProfile: "synth-pulse",
         themeId: "neon-waves",
         videoUrl: null,
         likes: 41200,
@@ -834,12 +859,18 @@
       videos: INITIAL_VIDEOS,
       activeNav: "for-you", // 'for-you' | 'following' | 'search' | 'profile'
       activeFeedTab: "for-you", // 'for-you' | 'following'
-      activeProfileTab: "saved", // 'saved' | 'liked' | 'created'
+      activeProfileTab: "clips", // 'clips' | 'saved' | 'liked'
       activeCategory: "Все",
       searchQuery: "",
       currentVideoIndex: 0,
       isPaused: false,
-      isMuted: true,
+      isMuted: false, // Звук включён по умолчанию и разблокируется при первом взаимодействии
+      profile: {
+        displayName: "Создатель TikClone",
+        handle: "@creator_ru",
+        bio: "Снимаю короткие визуальные ролики, экспериментирую с графикой и собираю лучшие идеи в избранном.",
+        followersCount: 1280,
+      },
       likedIds: new Set(["clip-1"]),
       savedIds: new Set(["clip-2"]),
       followedAuthors: new Set(["@alina.motion", "@roma.roads"]),
@@ -849,6 +880,174 @@
       selectedThemeId: VISUAL_THEMES[0].id,
       uploadedObjectUrl: null,
     };
+
+    /**
+     * Web Audio API звуковой движок:
+     * - разблокируется на первом клике/тапе/скролле/нажатии клавиши;
+     * - проигрывает ритмичные/атмосферные петли для активного canvas-клипа;
+     * - воспроизводит короткие звуковые эффекты для лайка, свайпа и комментариев.
+     */
+    const soundEngine = {
+      ctx: null,
+      masterGain: null,
+      loopTimer: null,
+      step: 0,
+      currentProfile: null,
+
+      ensureContext() {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        if (!this.ctx) {
+          this.ctx = new AudioCtx();
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.value = state.isMuted ? 0 : 0.22;
+          this.masterGain.connect(this.ctx.destination);
+        }
+        if (this.ctx.state === "suspended") {
+          this.ctx.resume().catch(() => {});
+        }
+        return this.ctx;
+      },
+
+      unlock() {
+        const ctx = this.ensureContext();
+        if (ctx && ctx.state === "suspended") {
+          ctx.resume().then(() => {
+            this.syncClipLoop();
+            syncMediaPlaybackState();
+          }).catch(() => {});
+        } else {
+          this.syncClipLoop();
+        }
+      },
+
+      setMuted(muted) {
+        state.isMuted = Boolean(muted);
+        if (this.ctx && this.masterGain) {
+          const now = this.ctx.currentTime;
+          this.masterGain.gain.setTargetAtTime(state.isMuted ? 0 : 0.22, now, 0.02);
+        }
+        if (!state.isMuted) {
+          this.unlock();
+        }
+        updateSoundButtonsUI();
+        syncMediaPlaybackState();
+      },
+
+      toggleMute() {
+        this.setMuted(!state.isMuted);
+        showToast(state.isMuted ? "Звук выключен 🔇" : "Звук включён 🔊");
+      },
+
+      playTone(freq, duration = 0.12, type = "sine", volume = 0.25, delay = 0) {
+        if (state.isMuted) return;
+        const ctx = this.ensureContext();
+        if (!ctx || !this.masterGain || ctx.state !== "running") return;
+
+        const start = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, start);
+
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(volume, start + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+
+        osc.start(start);
+        osc.stop(start + duration + 0.02);
+      },
+
+      playLikeChime() {
+        this.playTone(523.25, 0.11, "triangle", 0.35, 0);
+        this.playTone(659.25, 0.14, "sine", 0.35, 0.065);
+      },
+
+      playSwipeTick() {
+        this.playTone(240, 0.055, "sine", 0.18, 0);
+      },
+
+      playCommentPop() {
+        this.playTone(440, 0.08, "sine", 0.24, 0);
+        this.playTone(587.33, 0.09, "triangle", 0.2, 0.05);
+      },
+
+      stopLoop() {
+        if (this.loopTimer) {
+          clearInterval(this.loopTimer);
+          this.loopTimer = null;
+        }
+      },
+
+      syncClipLoop() {
+        this.stopLoop();
+        const isFeedActive = state.activeNav === "for-you" || state.activeNav === "following";
+        const feedVideos = getFeedVideos();
+        const activeVideo = isFeedActive ? feedVideos[state.currentVideoIndex] : null;
+
+        // Если у активного ролика есть свой <video>, синтезатор фоновой петли выключаем, чтобы звучала дорожка видео
+        if (!activeVideo || state.isPaused || state.isMuted || activeVideo.videoUrl) {
+          return;
+        }
+
+        const profile = activeVideo.soundProfile || "synth-pulse";
+        this.currentProfile = profile;
+        const stepMs = profile === "lofi-chill" || profile === "sunset-pad" ? 340 : 230;
+
+        const scales = {
+          "synth-pulse": [130.81, 155.56, 196.0, 233.08, 261.63, 196.0, 174.61, 220.0],
+          "cyber-grid": [110.0, 164.81, 220.0, 246.94, 293.66, 220.0, 196.0, 146.83],
+          "sunset-pad": [174.61, 220.0, 261.63, 329.63, 293.66, 261.63, 220.0, 196.0],
+          "groove-arp": [146.83, 220.0, 293.66, 329.63, 392.0, 329.63, 293.66, 220.0],
+          "lofi-chill": [130.81, 196.0, 246.94, 293.66, 261.63, 196.0, 164.81, 196.0],
+        };
+
+        const notes = scales[profile] || scales["synth-pulse"];
+
+        this.loopTimer = setInterval(() => {
+          if (state.isMuted || state.isPaused) return;
+          if (!this.ctx || this.ctx.state !== "running") return;
+
+          const note = notes[this.step % notes.length];
+          const isDownbeat = this.step % 4 === 0;
+          const isOffbeat = this.step % 2 === 1;
+
+          if (profile === "sunset-pad" || profile === "lofi-chill") {
+            this.playTone(note, 0.28, "sine", 0.14, 0);
+            if (isDownbeat) {
+              this.playTone(note * 0.5, 0.32, "triangle", 0.16, 0);
+            }
+          } else {
+            this.playTone(note, 0.13, isDownbeat ? "triangle" : "sine", isDownbeat ? 0.22 : 0.13, 0);
+            if (isOffbeat) {
+              this.playTone(note * 1.5, 0.06, "sine", 0.08, 0.02);
+            }
+          }
+
+          this.step += 1;
+        }, stepMs);
+      },
+    };
+
+    function updateSoundButtonsUI() {
+      document.querySelectorAll(".sound-toggle-btn").forEach((btn) => {
+        const iconSvg = state.isMuted
+          ? `<svg class="w-4 h-4 text-rose-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+               <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+               <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+             </svg>`
+          : `<svg class="w-4 h-4 text-[#25f4ee] shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+               <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+             </svg>`;
+
+        const labelText = state.isMuted ? "Звук выкл" : "Звук вкл";
+        btn.innerHTML = `${iconSvg}<span>${labelText}</span>`;
+      });
+    }
 
     // Хранилище анимационных циклов Canvas по ID видео
     const canvasControllers = new Map();
@@ -1050,7 +1249,9 @@
           ? "Ожидает просмотра"
           : state.isPaused
           ? "Пауза"
-          : "В эфире • HD";
+          : state.isMuted
+          ? "Без звука"
+          : "Звук вкл • HD";
         ctx.fillText(`${video.category}  •  ${statusLabel}`, w / 2, h * 0.2);
         ctx.restore();
 
@@ -1323,6 +1524,7 @@
               const newIdx = Number(entry.target.dataset.index);
               if (!Number.isNaN(newIdx) && newIdx !== state.currentVideoIndex) {
                 state.currentVideoIndex = newIdx;
+                soundEngine.playSwipeTick();
                 syncMediaPlaybackState();
               }
             }
@@ -1335,6 +1537,7 @@
       );
 
       scrollContainer.querySelectorAll(".video-card").forEach((card) => feedObserver.observe(card));
+      soundEngine.syncClipLoop();
     }
 
     function syncMediaPlaybackState() {
@@ -1365,12 +1568,16 @@
           }
         }
       });
+      soundEngine.syncClipLoop();
     }
 
     function scrollToVideoIndex(index) {
       const feedVideos = getFeedVideos();
       if (!feedVideos.length) return;
       const clamped = Math.max(0, Math.min(feedVideos.length - 1, index));
+      if (clamped !== state.currentVideoIndex) {
+        soundEngine.playSwipeTick();
+      }
       state.currentVideoIndex = clamped;
       const scrollContainer = document.getElementById("videoFeedScroll");
       scrollContainer.scrollTo({
@@ -1381,25 +1588,169 @@
     }
 
     function toggleLike(videoId) {
-      if (state.likedIds.has(videoId)) {
-        state.likedIds.delete(videoId);
-      } else {
+      const addingLike = !state.likedIds.has(videoId);
+      if (addingLike) {
         state.likedIds.add(videoId);
+        soundEngine.playLikeChime();
+      } else {
+        state.likedIds.delete(videoId);
       }
       renderFeed();
       if (state.activeNav === "profile") renderProfile();
       if (state.activeNav === "search") renderSearch();
     }
+    // Профиль и сохранённые в стиле TikTok
+    function getTotalLikesCount() {
+      return state.videos.reduce((sum, v) => sum + v.likes + (state.likedIds.has(v.id) ? 1 : 0), 0);
+    }
 
-    function toggleSave(videoId) {
-      const added = !state.savedIds.has(videoId);
-      if (added) {
-        state.savedIds.add(videoId);
-        showToast("Сохранено в избранное");
-      } else {
-        state.savedIds.delete(videoId);
-        showToast("Удалено из избранного");
+    function renderProfile() {
+      const clipsList = state.videos;
+      const savedList = state.videos.filter((v) => state.savedIds.has(v.id));
+      const likedList = state.videos.filter((v) => state.likedIds.has(v.id));
+
+      const initials = state.profile.displayName
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((part) => part[0] || "")
+        .join("")
+        .toUpperCase() || "TC";
+
+      document.getElementById("profileTopBarName").textContent = state.profile.displayName;
+      document.getElementById("profileTopBarHandle").textContent = state.profile.handle;
+      document.getElementById("profileAvatarInitials").textContent = initials;
+      document.getElementById("profileDisplayName").textContent = state.profile.displayName;
+      document.getElementById("profileHandleText").textContent = state.profile.handle;
+      document.getElementById("profileBioText").textContent = state.profile.bio;
+
+      document.getElementById("clipsCountBadge").textContent = clipsList.length;
+      document.getElementById("savedCountBadge").textContent = savedList.length;
+      document.getElementById("likedCountBadge").textContent = likedList.length;
+
+      const totalLikes = getTotalLikesCount();
+      const followersTotal = state.profile.followersCount + state.followedAuthors.size;
+
+      document.getElementById("profileStatsRow").innerHTML = `
+        <div class="flex flex-col items-center">
+          <strong class="text-base sm:text-lg font-extrabold text-white">${formatCount(state.followedAuthors.size)}</strong>
+          <span class="text-xs text-slate-400">Подписки</span>
+        </div>
+        <div class="flex flex-col items-center">
+          <strong class="text-base sm:text-lg font-extrabold text-white">${formatCount(followersTotal)}</strong>
+          <span class="text-xs text-slate-400">Подписчики</span>
+        </div>
+        <div class="flex flex-col items-center">
+          <strong class="text-base sm:text-lg font-extrabold text-white">${formatCount(totalLikes)}</strong>
+          <span class="text-xs text-slate-400">Лайки</span>
+        </div>
+      `;
+
+      document.querySelectorAll(".profile-subtab").forEach((btn) => {
+        const active = btn.dataset.profileTab === state.activeProfileTab;
+        btn.classList.toggle("border-[#fe2c55]", active);
+        btn.classList.toggle("text-white", active);
+        btn.classList.toggle("border-transparent", !active);
+        btn.classList.toggle("text-slate-400", !active);
+      });
+
+      const listToRender =
+        state.activeProfileTab === "clips"
+          ? clipsList
+          : state.activeProfileTab === "saved"
+          ? savedList
+          : likedList;
+
+      const grid = document.getElementById("profileVideosGrid");
+      if (!listToRender.length) {
+        const emptyText =
+          state.activeProfileTab === "saved"
+            ? "В избранном пока пусто. Нажмите на иконку закладки в ленте, чтобы сохранить клип."
+            : state.activeProfileTab === "liked"
+            ? "Вы ещё не поставили лайк ни одному клипу. Нажмите ♥ или дважды тапните по видео."
+            : "Клипов пока нет. Создайте первый ролик с помощью кнопки ниже.";
+
+        grid.innerHTML = `
+          <div class="col-span-3 bg-[#14141a] border border-white/10 rounded-2xl p-8 text-center space-y-3 my-4">
+            <p class="text-sm text-slate-400">${escapeHtml(emptyText)}</p>
+            <button
+              type="button"
+              id="emptyProfileCreateBtn"
+              class="px-4 py-2 rounded-xl bg-[#fe2c55] hover:bg-[#e32248] text-xs font-bold text-white transition"
+            >
+              + Создать клип
+            </button>
+          </div>
+        `;
+        const emptyBtn = document.getElementById("emptyProfileCreateBtn");
+        if (emptyBtn) emptyBtn.addEventListener("click", openCreateModal);
+        return;
       }
+
+      grid.innerHTML = listToRender
+        .map((v) => {
+          const theme = getThemeById(v.themeId);
+          const likesVal = v.likes + (state.likedIds.has(v.id) ? 1 : 0);
+          return `
+            <div
+              data-profile-video-id="${escapeHtml(v.id)}"
+              class="tt-tile group"
+              style="background: linear-gradient(155deg, ${theme.bgStart}, ${theme.bgEnd});"
+            >
+              <!-- Декоративное кольцо/волна превью внутри 9:16 карточки -->
+              <div
+                class="w-20 h-20 rounded-full blur-2xl opacity-55 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none"
+                style="background: ${theme.primary};"
+              ></div>
+              <div class="relative z-[1] w-full h-full p-2.5 flex flex-col justify-between bg-gradient-to-t from-black/80 via-black/10 to-black/35">
+                <div class="flex items-center justify-between text-[10px] font-bold text-white/90">
+                  <span class="px-1.5 py-0.5 rounded bg-black/50 backdrop-blur-xs">${escapeHtml(v.category)}</span>
+                  <span class="px-1.5 py-0.5 rounded bg-black/50">${escapeHtml(v.duration || "0:15")}</span>
+                </div>
+
+                <div class="space-y-1">
+                  <p class="text-[11px] sm:text-xs font-bold text-white line-clamp-2 leading-tight drop-shadow">
+                    ${escapeHtml(v.title)}
+                  </p>
+                  <div class="flex items-center justify-between text-[11px] font-bold text-white">
+                    <span class="flex items-center gap-1">
+                      <svg class="w-3.5 h-3.5 text-[#fe2c55]" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                      </svg>
+                      ${formatCount(likesVal)}
+                    </span>
+                    <span class="text-[10px] text-slate-300 truncate max-w-[70px]">${escapeHtml(v.author)}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      grid.querySelectorAll(".tt-tile").forEach((tile) => {
+        tile.addEventListener("click", () => {
+          const id = tile.dataset.profileVideoId;
+          setActiveFeedTab("for-you");
+          const idx = state.videos.findIndex((item) => item.id === id);
+          if (idx >= 0) {
+            state.currentVideoIndex = idx;
+          }
+          setActiveNav("for-you");
+        });
+      });
+    }
+
+    function openEditProfileModal() {
+      document.getElementById("editDisplayNameInput").value = state.profile.displayName;
+      document.getElementById("editHandleInput").value = state.profile.handle;
+      document.getElementById("editBioInput").value = state.profile.bio;
+      document.getElementById("editProfileBackdrop").classList.remove("hidden");
+    }
+
+    function closeEditProfileModal() {
+      document.getElementById("editProfileBackdrop").classList.add("hidden");
+    }
       renderFeed();
       if (state.activeNav === "profile") renderProfile();
       if (state.activeNav === "search") renderSearch();
@@ -1865,6 +2216,22 @@
     }
 
     function bindEvents() {
+      // Авто-разблокировка Web Audio при первом взаимодействии пользователя
+      const unlockAudioOnce = () => {
+        soundEngine.unlock();
+      };
+      ["pointerdown", "keydown", "wheel", "touchstart"].forEach((evtName) => {
+        window.addEventListener(evtName, unlockAudioOnce, { passive: true });
+      });
+
+      // Кнопки переключения звука (Звук вкл / Звук выкл)
+      document.querySelectorAll('[data-action="toggle-sound"]').forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          soundEngine.toggleMute();
+        });
+      });
+
       // Навигация
       document.querySelectorAll("[data-nav]").forEach((btn) => {
         btn.addEventListener("click", () => setActiveNav(btn.dataset.nav));
@@ -2018,9 +2385,42 @@
       });
 
       // Создание клипа
-      ["desktopCreateBtn", "mobileCreateBtn", "profileCreateBtn"].forEach((id) => {
+      ["desktopCreateBtn", "mobileCreateBtn", "profileCreateBtn", "profileTopCreateBtn", "avatarQuickCreateBtn"].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.addEventListener("click", openCreateModal);
+      });
+
+      // Редактирование профиля и ссылка на профиль
+      document.getElementById("openEditProfileBtn").addEventListener("click", openEditProfileModal);
+      document.getElementById("closeEditProfileBtn").addEventListener("click", closeEditProfileModal);
+      document.getElementById("cancelEditProfileBtn").addEventListener("click", closeEditProfileModal);
+      document.getElementById("editProfileBackdrop").addEventListener("click", (e) => {
+        if (e.target === e.currentTarget) closeEditProfileModal();
+      });
+
+      document.getElementById("editProfileForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const nameVal = document.getElementById("editDisplayNameInput").value.trim();
+        let handleVal = document.getElementById("editHandleInput").value.trim();
+        const bioVal = document.getElementById("editBioInput").value.trim();
+        if (!nameVal || !handleVal) return;
+        if (!handleVal.startsWith("@")) handleVal = "@" + handleVal;
+
+        state.profile.displayName = nameVal;
+        state.profile.handle = handleVal;
+        state.profile.bio = bioVal;
+        closeEditProfileModal();
+        renderProfile();
+        showToast("Профиль обновлён");
+      });
+
+      document.getElementById("shareProfileBtn").addEventListener("click", () => {
+        const cleanSlug = state.profile.handle.replace(/^@/, "");
+        const profileUrl = `${window.location.origin}${window.location.pathname}?user=${encodeURIComponent(cleanSlug)}`;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(profileUrl).catch(() => {});
+        }
+        showToast("Ссылка на профиль скопирована");
       });
       document.getElementById("closeCreateBtn").addEventListener("click", closeCreateModal);
       document.getElementById("cancelCreateBtn").addEventListener("click", closeCreateModal);
@@ -2061,9 +2461,11 @@
           id: "clip-" + Date.now(),
           author,
           authorName: author.replace(/^@/, ""),
+          duration: "0:15",
           title,
           category,
           sound,
+          soundProfile: state.selectedThemeId === "cyber-grid" ? "cyber-grid" : state.selectedThemeId === "sunset-pulse" ? "sunset-pad" : state.selectedThemeId === "emerald-beat" ? "groove-arp" : "synth-pulse",
           themeId: state.selectedThemeId,
           videoUrl: state.createVisualMode === "upload" ? state.uploadedObjectUrl : null,
           likes: 1,
@@ -2084,10 +2486,15 @@
         setActiveFeedTab("for-you");
         showToast("Новый клип добавлен в ленту!");
       });
+
+      document.getElementById("commentForm").addEventListener("submit", () => {
+        soundEngine.playCommentPop();
+      });
     }
 
     // Инициализация приложения
     bindEvents();
+    updateSoundButtonsUI();
     renderSuggestedAuthors();
     setActiveNav("for-you");
   </script>
