@@ -1012,11 +1012,11 @@ async function uploadAvatar(file) {
     try {
       const { type, ext } = detectImageMime(file);
       const path = S.user.id + "/avatar_" + Date.now() + "." + ext;
-      const { error } = await sb.storage.from("avatars").upload(path, file, {
+      const { error } = await .sb.storage.from("media")upload(path, file, {
         contentType: type, upsert: true, cacheControl: "3600"
       });
       if (!error) {
-        const { data } = sb.storage.from("avatars").getPublicUrl(path);
+        const { data } = sb.storage.from("media").getPublicUrl(path);
         await updateProfile({ avatar_url: data.publicUrl });
         renderProfileFields();
         toast("✅ Аватар обновлён (☁️ облако)");
