@@ -1,266 +1,41 @@
-<!DOCTYPE html>
-<html lang="ru" data-theme="dark">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Gemini Chat</title>
-  <style>
-    :root{--bg:#121316;--sb:#181a1f;--sf:#1f2229;--sfh:#282c35;--tx:#e6e8ee;--mu:#9aa1b2;--bd:rgba(255,255,255,.1);--ac:#7aa2f7;--acb:rgba(122,162,247,.16);--er:#f87171;--erb:rgba(248,113,113,.14)}
-    [data-theme="light"]{--bg:#f6f7f9;--sb:#eef1f5;--sf:#ffffff;--sfh:#e7ebf0;--tx:#181a1f;--mu:#5c6270;--bd:rgba(0,0,0,.1);--ac:#2563eb;--acb:rgba(37,99,235,.12);--er:#dc2626;--erb:rgba(220,38,38,.1)}
-    *{box-sizing:border-box;margin:0;padding:0}
-    html,body{height:100%;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14px}
-    .app{display:flex;height:100dvh;overflow:hidden}
-
-    .sb{width:220px;flex-shrink:0;background:var(--sb);border-right:1px solid var(--bd);display:flex;flex-direction:column;padding:10px;gap:8px;transition:margin-left .2s ease,opacity .2s ease}
-    .sb.off{margin-left:-220px;opacity:0;pointer-events:none}
-    .row{display:flex;align-items:center;gap:6px}
-    .btn{background:var(--sf);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:12.5px;line-height:1.2}
-    .btn:hover{background:var(--sfh)}
-    .btn.ac{background:var(--ac);color:#0b0e14;border:none;font-weight:600}
-    .btn.stop{background:var(--er);color:#fff;border:none}
-    .list{flex:1;overflow:auto;display:flex;flex-direction:column;gap:3px}
-    .item{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 9px;border-radius:8px;cursor:pointer;font-size:12.5px}
-    .item:hover{background:var(--sfh)}
-    .item.on{background:var(--acb);color:var(--ac);font-weight:600}
-    .item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
-    .item .del{background:none;border:none;color:var(--mu);cursor:pointer;padding:2px 5px;border-radius:6px;font-size:12px}
-    .item .del:hover{color:var(--er);background:var(--erb)}
-
-    .main{flex:1;display:flex;flex-direction:column;min-width:0}
-    .top{height:48px;padding:0 14px;border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--bg)}
-    .pill{font-size:11.5px;padding:2px 8px;border-radius:999px;border:1px solid var(--bd);color:var(--mu);white-space:nowrap}
-    .pill.ok{color:#4ade80;border-color:rgba(74,222,128,.35)}
-
-    .msgs{flex:1;overflow:auto;padding:20px 16px}
-    .box{width:100%;max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
-    .welcome{padding:28px 4px;display:flex;flex-direction:column;gap:14px}
-    .welcome h1{font-size:22px;font-weight:700;letter-spacing:-.01em}
-    .welcome p{color:var(--mu);font-size:13px}
-    .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-    .card{background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;text-align:left;cursor:pointer;font-size:12.5px;line-height:1.35}
-    .card:hover{background:var(--sfh)}
-    .card small{display:block;color:var(--ac);font-weight:600;margin-bottom:3px;text-transform:uppercase;font-size:10px}
-
-    .msg{display:flex;flex-direction:column;gap:6px}
-    .msg.u{align-self:flex-end;max-width:min(75%,540px);background:var(--acb);border:1px solid var(--bd);border-radius:14px 14px 4px 14px;padding:9px 13px;white-space:pre-wrap;line-height:1.45}
-    .msg.a{align-self:stretch;background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:11px 14px;line-height:1.55}
-    .msg.e{align-self:stretch;background:var(--erb);color:var(--er);border:1px solid var(--er);border-radius:10px;padding:9px 12px;font-size:12.5px;white-space:pre-wrap}
-    .media{margin-top:6px;border-radius:10px;overflow:hidden;border:1px solid var(--bd);width:100%;max-width:420px;aspect-ratio:16/9;background:var(--sb)}
-    .media img,.media video{width:100%;height:100%;object-fit:cover;display:block}
-    .code{margin:8px 0 2px;border:1px solid var(--bd);border-radius:8px;overflow:hidden;background:var(--bg)}
-    .code pre{padding:9px 11px;overflow:auto;font-size:12px;line-height:1.45}
-
-    .bar{padding:10px 16px 14px;border-top:1px solid var(--bd);background:var(--bg)}
-    .comp{width:100%;max-width:760px;margin:0 auto;background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:6px 8px;display:flex;align-items:flex-end;gap:6px}
-    textarea{flex:1;background:none;border:none;color:var(--tx);font-size:13.5px;line-height:1.4;resize:none;max-height:120px;padding:4px 6px;outline:none;font-family:inherit}
-
-    .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:14px;z-index:50}
-    .modal.open{display:flex}
-    .panel{width:100%;max-width:390px;background:var(--sb);border:1px solid var(--bd);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:9px}
-    input,select{background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:7px 9px;font-size:13px;width:100%}
-    label{font-size:12px;color:var(--mu);display:flex;flex-direction:column;gap:4px}
-    .chk{flex-direction:row;align-items:center;color:var(--tx);gap:7px}
-    .chk input{width:auto}
-
-    @media(max-width:720px){
-      .sb{position:fixed;inset:0 auto 0 0;z-index:30;margin-left:0}
-      .sb.off{transform:translateX(-100%)}
-      .cards{grid-template-columns:1fr}
-      .msg.u{max-width:88%}
-    }
-  </style>
-</head>
-<body>
-<div class="app">
-  <aside class="sb" id="sb">
-    <div class="row" style="justify-content:space-between">
-      <b style="font-size:13px">Чаты</b>
-      <button class="btn" id="closeSb">✕</button>
-    </div>
-    <button class="btn" id="newChat">+ Новый чат</button>
-    <div class="list" id="chatList"></div>
-  </aside>
-
-  <main class="main">
-    <header class="top">
-      <div class="row">
-        <button class="btn" id="openSb">☰</button>
-        <b style="font-size:14px">Gemini Chat</b>
-        <span class="pill" id="pill">Локально</span>
-      </div>
-      <div class="row">
-        <button class="btn" id="themeBtn">Тема</button>
-        <button class="btn" id="cfgBtn">⚙ API</button>
-      </div>
-    </header>
-
-    <section class="msgs" id="msgs"><div class="box" id="box"></div></section>
-
-    <div class="bar">
-      <form class="comp" id="form">
-        <select id="mode" style="width:86px;border-radius:8px;padding:6px 7px">
-          <option value="chat">Текст</option>
-          <option value="photo">Фото</option>
-          <option value="video">Видео</option>
-        </select>
-        <textarea id="inp" rows="1" placeholder="Сообщение или промпт..."></textarea>
-        <button class="btn ac" id="send" type="submit">Отправить</button>
-      </form>
-    </div>
-  </main>
-</div>
-
-<div class="modal" id="modal">
-  <div class="panel">
-    <div class="row" style="justify-content:space-between">
-      <b>Настройки</b>
-      <button class="btn" id="closeModal">✕</button>
-    </div>
-    <label>API-ключ Gemini<input type="password" id="keyInp" placeholder="AIza..." /></label>
-    <label>Модель текста
-      <select id="modelInp">
-        <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
-        <option value="gemini-2.5-flash">gemini-2.5-flash</option>
-        <option value="gemini-2.5-pro">gemini-2.5-pro</option>
-      </select>
-    </label>
-    <label>Модель фото<input id="imgModelInp" value="imagen-3.0-generate-002" /></label>
-    <label>Модель видео<input id="vidModelInp" value="veo-2.0-generate-001" /></label>
-    <label class="chk"><input type="checkbox" id="demoInp" checked />Локальный фолбэк при ошибке/без ключа</label>
-    <div class="row" style="justify-content:flex-end;margin-top:2px">
-      <button class="btn" id="clearKey">Очистить</button>
-      <button class="btn ac" id="saveCfg">Сохранить</button>
-    </div>
-  </div>
-</div>
-
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#09090b"><title>ShortLoop</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#09090b;color:#f5f5f5;font:15px system-ui,Arial}button,input,textarea{font:inherit}button{border:0;color:inherit;background:none;cursor:pointer}.top{height:58px;position:sticky;top:0;background:#101014;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-bottom:1px solid #292930}.logo{font-size:25px;font-weight:900;letter-spacing:-1px}.logo b{color:#ff3158}.top button,.primary{background:#ff3158;border-radius:9px;padding:10px 15px;font-weight:700}.tabs{height:45px;display:flex;justify-content:center;gap:25px;position:sticky;top:58px;background:#101014;z-index:4}.tabs button{color:#aaa}.tabs .on{color:white;border-bottom:2px solid #ff3158}.feed{width:min(100%,520px);margin:auto}.item{height:min(78vh,790px);min-height:520px;position:relative;background:#18181d;margin:10px 0 20px;overflow:hidden;border-radius:14px}.item video{width:100%;height:100%;object-fit:cover}.info{position:absolute;bottom:20px;left:16px;right:80px;text-shadow:0 1px 5px #000}.user{font-weight:800;margin-bottom:8px}.desc{margin-top:5px}.tags{font-size:13px;margin-top:7px}.actions{position:absolute;right:12px;bottom:22px;display:flex;flex-direction:column;gap:15px}.actions button{display:flex;flex-direction:column;align-items:center;gap:3px;text-shadow:0 1px 4px #000}.actions strong{font-size:11px}.actions .liked{color:#ff3158}.bottom{position:fixed;bottom:0;left:0;right:0;height:62px;padding-bottom:env(safe-area-inset-bottom);background:#101014;border-top:1px solid #292930;display:flex;justify-content:space-around;z-index:6}.bottom button{display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:11px;gap:3px}.page{max-width:650px;margin:25px auto;padding:0 18px 90px}.page input,.modal input,.modal textarea{width:100%;padding:12px;margin:7px 0;background:#202027;color:white;border:1px solid #393942;border-radius:8px}.shade{position:fixed;inset:0;background:#000b;z-index:10;display:grid;place-items:center;padding:16px}.modal{width:min(100%,420px);background:#19191f;border:1px solid #333;border-radius:15px;padding:23px;position:relative}.modal h2{margin-top:0}.close{position:absolute;right:14px;top:12px;font-size:22px}.modal .primary{width:100%;margin-top:10px}.muted{color:#aaa;font-size:13px}.error{color:#ff7189}.hidden{display:none!important}.comments{position:fixed;z-index:12;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,520px);height:65vh;background:#19191f;border-radius:18px 18px 0 0;padding:16px;display:flex;flex-direction:column}.commentlist{overflow:auto;flex:1}.comment{padding:10px;border-bottom:1px solid #333}.commentform{display:flex;gap:7px}.commentform input{flex:1;min-width:0;background:#25252c;color:white;border:0;border-radius:8px;padding:12px}.empty{text-align:center;padding:40px;color:#aaa}.profilegrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.profilegrid img{width:100%;aspect-ratio:3/4;object-fit:cover;background:#222}@media(max-width:600px){.item{height:calc(100dvh - 125px);min-height:460px;margin:0 0 10px;border-radius:0}.feed{width:100%}.info{bottom:20px}.actions{right:10px}}
+</style></head>
+<body><header class="top"><div class="logo">short<b>loop</b></div><div><button id="authBtn">Войти</button> <button id="uploadBtn">＋</button></div></header>
+<div id="tabs" class="tabs"><button class="on" data-mode="for-you">Для вас</button><button data-mode="following">Подписки</button></div>
+<main><section id="feed" class="feed"></section><section id="searchPage" class="page hidden"><h2>Поиск</h2><input id="query" placeholder="Автор, заголовок или #тег"><button class="primary" id="searchBtn">Найти</button><div id="searchResults"></div></section><section id="profilePage" class="page hidden"><h2>Профиль</h2><div id="profile"></div></section></main>
+<nav class="bottom"><button data-page="feed">⌂<span>Лента</span></button><button data-page="search">⌕<span>Поиск</span></button><button id="bottomUpload">＋<span>Создать</span></button><button data-page="profile">♙<span>Профиль</span></button></nav>
+<div id="modal" class="shade hidden"><form class="modal" id="authForm"><button type="button" class="close" id="closeModal">×</button><h2 id="authTitle">Войти</h2><div id="registerFields" class="hidden"><input id="email" type="email" placeholder="Email"><input id="username" placeholder="Имя пользователя"></div><input id="login" placeholder="Email или имя пользователя"><input id="password" type="password" placeholder="Пароль (от 8 символов)"><p id="authError" class="error"></p><button class="primary" id="authSubmit">Войти</button><p class="muted" id="switchAuth" style="text-align:center;cursor:pointer">Нет аккаунта? Регистрация</p></form></div>
+<div id="uploadModal" class="shade hidden"><form class="modal" id="uploadForm"><button type="button" class="close" data-close="uploadModal">×</button><h2>Загрузить видео</h2><input id="videoFile" type="file" accept="video/mp4,video/quicktime" required><p class="muted">MP4/MOV · до 100 МБ · до 180 секунд. Нужен настроенный сервер.</p><input id="title" placeholder="Заголовок"><textarea id="description" placeholder="Описание"></textarea><input id="tags" placeholder="Теги через пробел"><p id="uploadError" class="error"></p><button class="primary">Опубликовать</button></form></div>
+<div id="commentModal" class="comments hidden"><div style="display:flex;justify-content:space-between"><b>Комментарии</b><button id="closeComments">✕</button></div><div id="commentList" class="commentlist"></div><form id="commentForm" class="commentform"><input id="commentText" placeholder="Написать комментарий"><button class="primary">➤</button></form></div>
 <script>
-const SK="gemini_compact_v2";
-const def={theme:"dark",key:"",model:"gemini-3.5-flash-lite",imgModel:"imagen-3.0-generate-002",vidModel:"veo-2.0-generate-001",demo:true,active:null,chats:[]};
-let st=loadSt(),ac=null;
-const $=id=>document.getElementById(id);
-const esc=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
-
-function newChat(){return{id:"c"+Date.now()+Math.random().toString(36).slice(2,6),title:"Новый чат",msgs:[]}}
-function loadSt(){try{const s={...def,...JSON.parse(localStorage.getItem(SK)||"{}")};if(!s.chats.length){const c=newChat();s.chats=[c];s.active=c.id}if(!s.chats.some(c=>c.id===s.active))s.active=s.chats[0].id;return s}catch{const c=newChat();return{...def,chats:[c],active:c.id}}}
-const save=()=>localStorage.setItem(SK,JSON.stringify(st));
-const cur=()=>st.chats.find(c=>c.id===st.active)||st.chats[0];
-const applyUi=()=>{document.documentElement.dataset.theme=st.theme;$("pill").textContent=st.key?"API: "+st.model:"Локально";$("pill").className="pill"+(st.key?" ok":"")};
-
-function md(t){
-  const blocks=[];
-  let s=String(t).replace(/```([a-z0-9_-]*)\n([\s\S]*?)```/gi,(_,l,c)=>`@@B${blocks.push({l:l||"code",c})-1}@@`);
-  s=esc(s).replace(/^### (.*)$/gm,"<h4>$1</h4>").replace(/^## (.*)$/gm,"<h3>$1</h3>").replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/`([^`\n]+)`/g,"<code>$1</code>").replace(/\n/g,"<br>");
-  return s.replace(/@@B(\d+)@@/g,(_,i)=>`<div class="code"><pre><code>${esc(blocks[i].c)}</code></pre></div>`);
+const API=localStorage.getItem('sl_api')||'http://localhost:4000/api';let token=localStorage.getItem('sl_token')||'',me=null,mode='for-you',page=0,loading=false,authRegister=false,activeVideo=null,commentParent=null,muted=true;
+async function api(path,opt={}){let h={...(opt.headers||{})};if(token)h.Authorization='Bearer '+token;if(opt.body&&!(opt.body instanceof FormData))h['Content-Type']='application/json';let r=await fetch(API+path,{...opt,headers:h});let d=r.status===204?null:await r.json().catch(()=>({}));if(!r.ok)throw Error(d?.error||'Ошибка запроса');return d}
+function el(tag,cls,txt){let x=document.createElement(tag);if(cls)x.className=cls;if(txt!==undefined)x.textContent=txt;return x}
+function toast(msg){alert(msg)}
+async function load(reset=false){if(loading)return;loading=true;try{let p=reset?0:page,d=await api(`/feed?mode=${mode}&page=${p}`);if(reset)document.querySelector('#feed').innerHTML='';d.videos.forEach(v=>renderVideo(v));page=d.nextPage??p+1;if(!d.videos.length&&reset)document.querySelector('#feed').append(el('div','empty','Пока нет видео. Загрузи первый ролик!'))}catch(e){if(reset)document.querySelector('#feed').innerHTML='<div class="empty">Не удалось загрузить ленту. Проверь сервер API.</div>';console.error(e)}finally{loading=false}}
+function renderVideo(v){let card=el('article','item'),video=el('video');video.src=v.videoUrl;video.poster=v.thumbnailUrl||'';video.muted=muted;video.loop=true;video.playsInline=true;video.preload='metadata';card.append(video);
+let info=el('div','info');info.append(el('div','user','@'+(v.user?.username||'user')),el('b','',v.title||''),el('div','desc',v.description||''),el('div','tags',(v.tags||[]).map(t=>'#'+t).join(' ')));card.append(info);
+let actions=el('div','actions');function action(label,count,fn,liked=false){let b=el('button',liked?'liked':'');b.append(el('span','',label),el('strong','',String(count??'')));b.onclick=fn;actions.append(b);return b}
+action(v.liked?'♥':'♡',v.likeCount,async()=>{if(!token)return openAuth();try{let d=await api(`/videos/${v.id}/like`,{method:'POST'});v.liked=d.liked;v.likeCount+=d.liked?1:-1;card.querySelector('.actions button').classList.toggle('liked',v.liked);card.querySelector('.actions button strong').textContent=v.likeCount;card.querySelector('.actions button span').textContent=v.liked?'♥':'♡'}catch(e){toast(e.message)}},v.liked);
+action('▤',v.commentCount,()=>openComments(v.id));action(v.saved?'🔖':'♧','Сохранить',async()=>{if(!token)return openAuth();try{let d=await api(`/videos/${v.id}/save`,{method:'POST'});v.saved=d.saved;toast(d.saved?'Сохранено':'Удалено из сохранённого')}catch(e){toast(e.message)}},v.saved);
+action('↗','Поделиться',async()=>{try{await navigator.clipboard.writeText(location.href);toast('Ссылка скопирована')}catch{toast('Скопируй адрес страницы')}});action(muted?'🔇':'🔊','Звук',()=>{muted=!muted;document.querySelectorAll('video').forEach(x=>x.muted=muted)});action('⚑','Жалоба',async()=>{if(!token)return openAuth();let reason=prompt('Причина жалобы');if(reason)try{await api(`/videos/${v.id}/report`,{method:'POST',body:JSON.stringify({reason})});toast('Жалоба отправлена')}catch(e){toast(e.message)}});
+card.append(actions);document.querySelector('#feed').append(card);
+let observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){video.play().catch(()=>{});if(!video.dataset.viewed){video.dataset.viewed='1';api(`/videos/${v.id}/view`,{method:'POST',body:JSON.stringify({watchedMs:0})}).catch(()=>{})}}else video.pause()}),{threshold:.7});observer.observe(card);video.onclick=()=>video.paused?video.play():video.pause();
 }
-
-function makeDemoMedia(type,prompt){
-  const c=document.createElement("canvas");c.width=640;c.height=360;
-  const g=c.getContext("2d"),grad=g.createLinearGradient(0,0,640,360);
-  grad.addColorStop(0,"#1d4ed8");grad.addColorStop(.5,"#7c3aed");grad.addColorStop(1,"#db2777");
-  g.fillStyle=grad;g.fillRect(0,0,640,360);g.fillStyle="#fff";g.font="bold 22px system-ui";
-  g.fillText(type==="video"?"DEMO VIDEO":"DEMO PHOTO",24,52);g.font="15px system-ui";
-  g.fillText(prompt.slice(0,64),24,88);
-  return c.toDataURL("image/png");
-}
-
-function renderSb(){
-  const el=$("chatList");el.innerHTML="";
-  st.chats.forEach(c=>{
-    const d=document.createElement("div");d.className="item"+(c.id===st.active?" on":"");
-    const t=document.createElement("span");t.textContent=c.title;
-    t.onclick=()=>{st.active=c.id;save();renderSb();renderMsgs()};
-    const x=document.createElement("button");x.className="del";x.textContent="✕";
-    x.onclick=e=>{e.stopPropagation();st.chats=st.chats.filter(k=>k.id!==c.id);if(!st.chats.length){const n=newChat();st.chats=[n];st.active=n.id}else if(st.active===c.id)st.active=st.chats[0].id;save();renderSb();renderMsgs()};
-    d.append(t,x);el.append(d);
-  });
-}
-
-function renderMsgs(){
-  const c=cur(),box=$("box");box.innerHTML="";
-  if(!c.msgs.length){
-    const w=document.createElement("div");w.className="welcome";
-    w.innerHTML=`<h1>Gemini Chat</h1><p>Аккуратный интерфейс для текста, фото и видео.</p><div class="cards"></div>`;
-    [["Текст","Объясни async/await кратко","chat"],["Фото","Неоновый киберпанк кот","photo"],["Видео","Закат над океаном, дрон","video"]].forEach(([lbl,p,m])=>{
-      const card=document.createElement("button");card.className="card";card.type="button";
-      card.innerHTML=`<small>${lbl}</small>${esc(p)}`;
-      card.onclick=()=>run(p,m);w.querySelector(".cards").append(card);
-    });
-    box.append(w);return;
-  }
-  c.msgs.forEach(m=>{
-    const d=document.createElement("div");d.className="msg "+(m.role==="user"?"u":m.role==="error"?"e":"a");
-    if(m.text)d.innerHTML=m.role==="user"?esc(m.text):md(m.text);
-    if(m.image){const wrap=document.createElement("div");wrap.className="media";wrap.innerHTML=`<img src="${esc(m.image)}" alt=""/>`;d.append(wrap)}
-    if(m.video){const wrap=document.createElement("div");wrap.className="media";wrap.innerHTML=`<video src="${esc(m.video)}" controls autoplay loop muted></video>`;d.append(wrap)}
-    box.append(d);
-  });
-  $("msgs").scrollTop=$("msgs").scrollHeight;
-}
-
-async function callApi(chat,mode,signal){
-  const key=st.key.trim(),prompt=chat.msgs.at(-1).text;
-  if(!key){
-    if(st.demo){
-      if(mode==="photo")return{text:"Демо-фото",image:makeDemoMedia("photo",prompt)};
-      if(mode==="video")return{text:"Демо-видео (превью-кадр)",image:makeDemoMedia("video",prompt)};
-      return{text:"*(Локально)* Запрос: **"+prompt+"**"};
-    }
-    throw new Error("Укажите API-ключ в ⚙ API");
-  }
-  if(mode==="photo"){
-    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(st.imgModel)}:predict`,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({instances:[{prompt}],parameters:{sampleCount:1}}),signal});
-    const j=await r.json().catch(()=>({}));
-    if(!r.ok)throw new Error(`Photo ${r.status}: ${j.error?.message||""}`);
-    const b64=j.predictions?.[0]?.bytesBase64Encoded;
-    if(!b64)throw new Error("Нет изображения в ответе");
-    return{text:"Фото готово",image:"data:image/png;base64,"+b64};
-  }
-  if(mode==="video"){
-    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(st.vidModel)}:predictLongRunning`,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({instances:[{prompt}]}),signal});
-    const j=await r.json().catch(()=>({}));
-    if(!r.ok)throw new Error(`Video ${r.status}: ${j.error?.message||""}`);
-    return{text:"Операция видео запущена: `"+(j.name||"ok")+"`"};
-  }
-  const contents=chat.msgs.filter(m=>m.role==="user"||m.role==="assistant").map(m=>({role:m.role==="assistant"?"model":"user",parts:[{text:m.text||""}]}));
-  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(st.model.replace(/^models\//,""))}:generateContent`,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({contents}),signal});
-  const j=await r.json().catch(()=>({}));
-  if(!r.ok)throw new Error(`API ${r.status}: ${j.error?.message||""}`);
-  return{text:(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join("").trim()||"Пустой ответ"};
-}
-
-async function run(text,mode){
-  const t=text.trim();if(!t||ac)return;
-  const c=cur();if(!c.msgs.length)c.title=t.slice(0,28);
-  c.msgs.push({role:"user",text:`[${mode}] ${t}`});save();renderSb();renderMsgs();
-  const wait=document.createElement("div");wait.className="msg a";wait.style.color="var(--mu)";wait.textContent="Думаю...";$("box").append(wait);
-  ac=new AbortController();$("send").textContent="Стоп";$("send").className="btn stop";
-  try{
-    const res=await callApi({...c,msgs:[...c.msgs.slice(0,-1),{role:"user",text:t}]},mode,ac.signal);
-    c.msgs.push({role:"assistant",...res});save();renderMsgs();
-  }catch(e){
-    wait.remove();
-    const msg=e.name==="AbortError"?"Остановлено":(e.message||"Ошибка");
-    if(e.name!=="AbortError"&&st.demo&&st.key){
-      const demo=mode==="photo"?{text:"Фолбэк-фото ("+msg+")",image:makeDemoMedia("photo",t)}:mode==="video"?{text:"Фолбэк-видео ("+msg+")",image:makeDemoMedia("video",t)}:{text:"*(Фолбэк)* "+msg};
-      c.msgs.push({role:"assistant",...demo});save();renderMsgs();
-    }else{const d=document.createElement("div");d.className="msg e";d.textContent=msg;$("box").append(d)}
-  }finally{ac=null;$("send").textContent="Отправить";$("send").className="btn ac"}
-}
-
-$("newChat").onclick=()=>{const n=newChat();st.chats.unshift(n);st.active=n.id;save();renderSb();renderMsgs()};
-$("openSb").onclick=()=>$("sb").classList.toggle("off");
-$("closeSb").onclick=()=>$("sb").classList.add("off");
-$("themeBtn").onclick=()=>{st.theme=st.theme==="dark"?"light":"dark";save();applyUi()};
-$("cfgBtn").onclick=()=>{$("keyInp").value=st.key;$("modelInp").value=st.model;$("imgModelInp").value=st.imgModel;$("vidModelInp").value=st.vidModel;$("demoInp").checked=st.demo;$("modal").classList.add("open")};
-$("closeModal").onclick=()=>$("modal").classList.remove("open");
-$("clearKey").onclick=()=>$("keyInp").value="";
-$("saveCfg").onclick=()=>{st.key=$("keyInp").value.trim();st.model=$("modelInp").value;st.imgModel=$("imgModelInp").value.trim();st.vidModel=$("vidModelInp").value.trim();st.demo=$("demoInp").checked;save();applyUi();$("modal").classList.remove("open")};
-$("inp").oninput=()=>{$("inp").style.height="auto";$("inp").style.height=Math.min($("inp").scrollHeight,120)+"px"};
-$("inp").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("form").requestSubmit()}};
-$("form").onsubmit=e=>{e.preventDefault();if(ac)return ac.abort();const v=$("inp").value;$("inp").value="";$("inp").style.height="auto";run(v,$("mode").value)};
-
-applyUi();renderSb();renderMsgs();
-</script>
-</body>
-</html>
+async function openComments(id){if(!token)return openAuth();activeVideo=id;let d=await api(`/videos/${id}/comments`);let list=document.querySelector('#commentList');list.innerHTML='';d.forEach(c=>{let row=el('div','comment');row.append(el('b','', '@'+c.user.username+' '),document.createTextNode(c.body+' '));let reply=el('button','','Ответить');reply.onclick=()=>{commentParent=c.id;document.querySelector('#commentText').placeholder='Ответ на комментарий';};row.append(reply);(c.replies||[]).forEach(r=>row.append(el('div','comment','↳ @'+r.user.username+' '+r.body)));list.append(row)});document.querySelector('#commentModal').classList.remove('hidden')}
+function openAuth(){document.querySelector('#modal').classList.remove('hidden')}
+function setPage(p){['feed','search','profile'].forEach(x=>document.querySelector('#'+x+'Page')?.classList.toggle('hidden',x!==p));document.querySelector('#feed').classList.toggle('hidden',p!=='feed');document.querySelector('#tabs').classList.toggle('hidden',p!=='feed');if(p==='profile')loadProfile()}
+async function loadProfile(){let root=document.querySelector('#profile');if(!token){root.textContent='Войди или зарегистрируйся, чтобы открыть профиль.';return}try{let d=await api('/users/'+me.username);root.innerHTML=`<h3>@${d.user.username}</h3><p>${d.stats.videos} видео · ${d.stats.followers} подписчиков · ${d.stats.likes} лайков</p><div class="profilegrid">${d.videos.map(v=>`<img src="${v.thumbnailUrl||''}" alt="">`).join('')}</div><button id="logout" class="primary">Выйти</button>`;document.querySelector('#logout').onclick=()=>{localStorage.removeItem('sl_token');location.reload()}}catch(e){root.textContent=e.message}}
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('on',x===b));page=0;load(true)});
+document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>setPage(b.dataset.page));document.querySelector('#authBtn').onclick=openAuth;document.querySelector('#closeModal').onclick=()=>document.querySelector('#modal').classList.add('hidden');
+document.querySelector('#switchAuth').onclick=()=>{authRegister=!authRegister;document.querySelector('#authTitle').textContent=authRegister?'Регистрация':'Войти';document.querySelector('#authSubmit').textContent=authRegister?'Зарегистрироваться':'Войти';document.querySelector('#registerFields').classList.toggle('hidden',!authRegister);document.querySelector('#login').classList.toggle('hidden',authRegister);document.querySelector('#switchAuth').textContent=authRegister?'Уже есть аккаунт? Войти':'Нет аккаунта? Регистрация'};
+document.querySelector('#authForm').onsubmit=async e=>{e.preventDefault();let body=authRegister?{email:document.querySelector('#email').value,username:document.querySelector('#username').value,password:document.querySelector('#password').value}:{login:document.querySelector('#login').value,password:document.querySelector('#password').value};try{let d=await api(authRegister?'/auth/register':'/auth/login',{method:'POST',body:JSON.stringify(body)});token=d.token;me=d.user;localStorage.setItem('sl_token',token);document.querySelector('#modal').classList.add('hidden');document.querySelector('#authBtn').textContent='Аккаунт';toast('Успешный вход')}catch(e){document.querySelector('#authError').textContent=e.message}};
+function showUpload(){if(!token)return openAuth();document.querySelector('#uploadModal').classList.remove('hidden')}document.querySelector('#uploadBtn').onclick=showUpload;document.querySelector('#bottomUpload').onclick=showUpload;document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>document.querySelector('#'+b.dataset.close).classList.add('hidden'));
+document.querySelector('#uploadForm').onsubmit=async e=>{e.preventDefault();let f=document.querySelector('#videoFile').files[0];if(!f)return;let data=new FormData();data.append('video',f);data.append('title',document.querySelector('#title').value);data.append('description',document.querySelector('#description').value);data.append('tags',document.querySelector('#tags').value);try{await api('/videos',{method:'POST',body:data});document.querySelector('#uploadModal').classList.add('hidden');setPage('feed');load(true)}catch(e){document.querySelector('#uploadError').textContent=e.message}};
+document.querySelector('#closeComments').onclick=()=>document.querySelector('#commentModal').classList.add('hidden');document.querySelector('#commentForm').onsubmit=async e=>{e.preventDefault();let body=document.querySelector('#commentText').value.trim();if(!body)return;try{await api(`/videos/${activeVideo}/comments`,{method:'POST',body:JSON.stringify({body,parentId:commentParent||undefined})});document.querySelector('#commentText').value='';commentParent=null;await openComments(activeVideo)}catch(e){toast(e.message)}};
+document.querySelector('#searchBtn').onclick=async()=>{try{let d=await api('/search?q='+encodeURIComponent(document.querySelector('#query').value));let r=document.querySelector('#searchResults');r.innerHTML='<h3>Авторы</h3>'+d.users.map(u=>'<p>@'+u.username+'</p>').join('')+'<h3>Видео</h3>'+d.videos.map(v=>'<p>'+v.title+' · @'+v.user.username+'</p>').join('')}catch(e){toast(e.message)}};
+window.addEventListener('scroll',()=>{if(window.innerHeight+scrollY>document.body.scrollHeight-900)load()});if(token)api('/me').then(u=>{me=u;document.querySelector('#authBtn').textContent='Аккаунт'}).catch(()=>{token='';localStorage.removeItem('sl_token')});load(true);
+</script></body></html>
