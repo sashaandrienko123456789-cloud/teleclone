@@ -1,0 +1,1587 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>TeleClone</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100dvh;background:#000;color:#fff;overflow:hidden;display:flex;justify-content:center}
+.app{position:relative;width:100%;max-width:460px;height:100dvh;background:#0b0b0e;display:flex;flex-direction:column;overflow:hidden}
+.splash{position:absolute;inset:0;background:#000;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:opacity .35s,transform .35s}
+.splash.hidden{opacity:0;pointer-events:none;transform:scale(1.06)}
+.holo{position:relative;width:110px;height:110px;display:flex;align-items:center;justify-content:center;margin-bottom:24px}
+.holo-ring{position:absolute;inset:0;border-radius:50%;border:2px solid transparent;border-top-color:#25f4ee;border-bottom-color:#fe2c55;animation:spinRing 1.4s linear infinite}
+.holo-logo{font-size:64px;font-weight:900;color:#fff;text-shadow:-3px -2px 0 #25f4ee,3px 2px 0 #fe2c55}
+.splash-title{font-size:26px;font-weight:800;margin-bottom:10px;background:linear-gradient(90deg,#25f4ee,#fff,#fe2c55);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.splash-sub{font-size:13px;color:#aaa;animation:pulseText 1.5s infinite}
+@keyframes spinRing{to{transform:rotate(360deg)}}
+@keyframes pulseText{0%,100%{opacity:.55}50%{opacity:1}}
+.screen{flex:1;width:100%;min-height:0;display:none;flex-direction:column;position:relative}
+.screen.active{display:flex}
+@keyframes slideInRight{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes slideInLeft{from{transform:translateX(-100%);opacity:0}to{transform:translateX(0);opacity:1}}
+.screen.slide-from-right{animation:slideInRight .32s cubic-bezier(.22,1,.36,1)}
+.screen.slide-from-left{animation:slideInLeft .32s cubic-bezier(.22,1,.36,1)}
+.feed{flex:1;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;background:#000;-webkit-overflow-scrolling:touch}
+.feed::-webkit-scrollbar{display:none}
+.vcard{position:relative;width:100%;height:100%;min-height:100%;scroll-snap-align:start;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.vcard video{width:100%;height:100%;object-fit:cover;background:#000;display:block}
+.vcard video::-webkit-media-controls{display:none!important}
+.vcard .play-icon{position:absolute;left:50%;top:50%;width:92px;height:92px;transform:translate(-50%,-50%);border-radius:50%;background:rgba(10,10,15,.82);display:flex;align-items:center;justify-content:center;font-size:36px;pointer-events:none;opacity:0;transition:opacity .2s;z-index:12}
+.vcard.user-paused .play-icon{opacity:1}
+.vcard .vinfo{position:absolute;bottom:18px;left:15px;right:80px;z-index:10;text-shadow:1px 1px 4px rgba(0,0,0,.95);pointer-events:none}
+.vcard .author{font-weight:700;font-size:16px;margin-bottom:6px}
+.vcard .caption{font-size:14px;line-height:1.35}
+.vcard .views-row{display:flex;align-items:center;gap:5px;margin-top:6px;font-size:12px;color:rgba(255,255,255,.82);font-weight:600}
+.vcard .vprogress{position:absolute;left:0;right:0;bottom:0;height:18px;display:flex;align-items:flex-end;z-index:18;cursor:pointer}
+.vcard .vptrack{width:100%;height:3px;background:rgba(255,255,255,.24)}
+.vcard .vpfill{height:100%;width:0%;background:linear-gradient(90deg,#25f4ee,#fe2c55)}
+.vcard .vloading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:linear-gradient(135deg,#1a1a2e,#16213e);z-index:5;pointer-events:none;transition:opacity .3s}
+.vcard .vloading.hide{opacity:0}
+.vcard .vloading .spinner{width:44px;height:44px;border:3px solid rgba(255,255,255,.15);border-top-color:#25f4ee;border-radius:50%;animation:spin2 .8s linear infinite}
+.vcard .vloading .ltxt{font-size:13px;color:#999;font-weight:500}
+.vcard .local-badge{position:absolute;top:14px;left:14px;z-index:14;background:rgba(254,44,85,.9);color:#fff;font-size:10.5px;font-weight:800;padding:4px 8px;border-radius:6px;letter-spacing:.3px}
+@keyframes spin2{to{transform:rotate(360deg)}}
+@keyframes heartBurst{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}20%{transform:translate(-50%,-50%) scale(1.2);opacity:1}40%{transform:translate(-50%,-50%) scale(1);opacity:1}100%{transform:translate(-50%,-120%) scale(1.4);opacity:0}}
+.top-bar{position:absolute;top:0;left:0;right:0;z-index:22;padding:12px 14px 10px;display:flex;align-items:center;justify-content:space-between;gap:10px;pointer-events:none;transition:background .3s,backdrop-filter .3s,box-shadow .3s}
+.top-bar.scrolled{background:linear-gradient(180deg,rgba(0,0,0,.75) 0%,rgba(0,0,0,.35) 60%,transparent 100%);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 4px 20px rgba(0,0,0,.3)}
+.top-bar>*{pointer-events:auto}
+.icon-btn{width:38px;height:38px;border-radius:50%;background:rgba(18,18,22,.55);border:1px solid rgba(255,255,255,.18);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;flex-shrink:0;transition:transform .15s,background .15s}
+.icon-btn:active{transform:scale(.9);background:rgba(254,44,85,.3);border-color:#fe2c55}
+.live-btn{display:flex;align-items:center;gap:5px;background:none;border:none;color:#fff;font-size:12px;font-weight:800;cursor:pointer;padding:8px 10px;border-radius:8px;letter-spacing:.3px}
+.live-btn-dot{width:8px;height:8px;border-radius:50%;background:#fe2c55;position:relative}
+.live-btn-dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:#fe2c55;animation:livePulseTop 1.5s infinite}
+@keyframes livePulseTop{0%{transform:scale(1);opacity:.9}70%{transform:scale(2.5);opacity:0}100%{transform:scale(1);opacity:0}}
+.live-btn-text{background:linear-gradient(90deg,#fe2c55,#ff6b9d);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.top-tabs{display:flex;gap:20px;flex:1;justify-content:center;position:relative}
+.top-tab{background:none;border:none;color:rgba(255,255,255,.6);font-size:16px;font-weight:700;cursor:pointer;padding:4px 2px 8px;position:relative;transition:color .25s;text-shadow:0 1px 4px rgba(0,0,0,.9);white-space:nowrap}
+.top-tab.active{color:#fff}
+.top-tab.active::after{content:"";position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:30px;height:2.5px;background:#fff;border-radius:2px;box-shadow:0 0 8px rgba(255,255,255,.6)}
+.sidebar{position:absolute;right:10px;bottom:18px;display:flex;flex-direction:column;align-items:center;gap:15px;z-index:15}
+.avatar-follow-wrap{position:relative;width:48px;height:48px;margin-bottom:8px}
+.sidebar-avatar{position:relative;width:50px;height:50px;border-radius:50%;background:#262626;overflow:visible;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;cursor:pointer;color:#fff;box-shadow:0 0 0 2.5px #fff,0 0 12px rgba(37,244,238,.35)}
+.sidebar-avatar::before{content:"";position:absolute;inset:-3px;border-radius:50%;background:conic-gradient(from 0deg,#25f4ee 0%,#fe2c55 50%,#25f4ee 100%);z-index:-1;animation:ringSpin 3s linear infinite}
+.sidebar-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+@keyframes ringSpin{to{transform:rotate(360deg)}}
+.follow-plus{position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);width:22px;height:22px;border-radius:50%;background:#fe2c55;color:#fff;border:1.5px solid #000;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;cursor:pointer}
+.follow-plus.following{background:#fff;color:#fe2c55;font-size:12px}
+.action-btn{display:flex;flex-direction:column;align-items:center;background:none;border:none;color:#fff;cursor:pointer;font-size:12px;gap:4px}
+.icon-circle{width:45px;height:45px;border-radius:50%;background:rgba(30,30,30,.7);display:flex;align-items:center;justify-content:center;font-size:21px}
+.liked .icon-circle{color:#fe2c55}
+.bottom-nav{flex-shrink:0;height:68px;padding-bottom:env(safe-area-inset-bottom,0px);background:#000;border-top:1px solid #222;display:flex;justify-content:space-between;align-items:center;padding:0 6px;z-index:25}
+.nav-item{flex:1;height:100%;background:none;border:none;color:#888;font-size:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;position:relative}
+.nav-item.active{color:#fff;font-weight:700}
+.nav-icon{font-size:24px;line-height:1.1}
+.upload-nav{flex:1;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.upload-btn{width:54px;height:34px;background:linear-gradient(90deg,#25f4ee 0%,#25f4ee 45%,#fe2c55 55%,#fe2c55 100%);border-radius:11px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1.5px solid rgba(255,255,255,.92);box-shadow:0 0 14px rgba(37,244,238,.5),0 0 16px rgba(254,44,85,.5)}
+.upload-btn span{background:#fff;color:#0b0b0e;width:44px;height:26px;border-radius:7.5px;display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:900}
+.upload-nav-label{font-size:10.5px;color:#e4e4ea;font-weight:700}
+.modal{position:absolute;inset:0;background:rgba(0,0,0,.88);z-index:70;display:none;flex-direction:column;justify-content:flex-end}
+.modal.open{display:flex}
+.modal-content{background:#1a1a1a;border-radius:16px 16px 0 0;padding:20px;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));max-height:88%;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.modal-header{display:flex;justify-content:space-between;align-items:center;font-weight:bold;font-size:16px;border-bottom:1px solid #333;padding-bottom:10px}
+.close-btn{background:none;border:none;color:#fff;font-size:24px;cursor:pointer}
+.field-label{font-size:12px;color:#bbb;font-weight:600;margin-top:2px}
+.modal-content input,.modal-content textarea{width:100%;background:#2a2a2a;border:1px solid #444;color:#fff;padding:11px;border-radius:8px;outline:none;font-size:14px;font-family:inherit}
+.primary-btn{background:linear-gradient(135deg,#fe2c55,#e01e48);color:#fff;border:none;padding:12px 16px;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer}
+.primary-btn:disabled{background:#555;cursor:not-allowed}
+.secondary-btn{background:#2a2a2a;color:#fff;border:1px solid #444;padding:10px;border-radius:8px;font-size:13px;cursor:pointer}
+.link-btn{background:none;border:none;color:#25f4ee;font-size:13px;cursor:pointer;padding:4px 0;text-align:left;text-decoration:underline}
+.auth-tabs{display:flex;background:#252525;border-radius:8px;padding:3px}
+.auth-tab{flex:1;background:none;border:none;color:#aaa;padding:8px;border-radius:6px;font-size:13.5px;font-weight:600;cursor:pointer}
+.auth-tab.active{background:#3a3a3a;color:#fff}
+.status-box{font-size:13px;padding:10px;border-radius:8px;display:none;line-height:1.4}
+.status-box.error{display:block;background:rgba(254,44,85,.18);color:#ff6b86;border:1px solid #fe2c55}
+.status-box.success{display:block;background:rgba(37,244,238,.15);color:#5efaf5;border:1px solid #25f4ee}
+.status-box.info{display:block;background:rgba(37,244,238,.10);color:#25f4ee;border:1px solid #25f4ee}
+.plus-menu .modal-content{padding:0;overflow:hidden;border-radius:18px 18px 0 0}
+.plus-menu-header{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid #2a2a2a}
+.plus-menu-header span{font-weight:700;font-size:16px;color:#fff}
+.plus-menu-close{background:none;border:none;color:#fff;font-size:26px;cursor:pointer;padding:0 4px;line-height:1}
+.plus-menu-list{display:flex;flex-direction:column;padding:8px}
+.plus-menu-item{display:flex;align-items:center;gap:14px;padding:14px;background:none;border:none;color:#fff;font-size:15px;font-weight:600;cursor:pointer;border-radius:10px;text-align:left;width:100%}
+.plus-menu-item .menu-icon{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.plus-menu-item .menu-icon.video{background:linear-gradient(135deg,#25f4ee,#00b8d4)}
+.plus-menu-item .menu-icon.live{background:linear-gradient(135deg,#fe2c55,#e01e48)}
+.plus-menu-item .menu-icon.camera{background:linear-gradient(135deg,#face15,#ff9500)}
+.plus-menu-item .menu-text{flex:1;min-width:0}
+.plus-menu-item .menu-title{font-weight:700;font-size:15px;color:#fff;margin-bottom:2px}
+.plus-menu-item .menu-sub{font-size:12px;color:#888;font-weight:400}
+.plus-menu-item .menu-arrow{color:#666;font-size:18px}
+.upload-progress-wrap{display:none;flex-direction:column;gap:6px;margin-top:8px}
+.upload-progress-wrap.show{display:flex}
+.upload-progress-label{display:flex;justify-content:space-between;font-size:12px;color:#25f4ee;font-weight:600}
+.upload-progress-track{width:100%;height:6px;background:#0a0a0a;border-radius:999px;overflow:hidden}
+.upload-progress-fill{height:100%;background:linear-gradient(90deg,#25f4ee,#fe2c55);width:0%;transition:width .2s;border-radius:999px}
+.inbox-screen{background:#0b0b0e;overflow:hidden}
+.inbox-top-bar{background:#0b0b0e;border-bottom:1px solid #1e1e22;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.inbox-top-title{font-size:18px;font-weight:800;color:#fff}
+.inbox-new-btn{background:#25f4ee;color:#050507;border:none;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:800;cursor:pointer}
+.inbox-tabs{display:flex;background:#0b0b0e;border-bottom:1px solid #1e1e22;flex-shrink:0}
+.inbox-tab{flex:1;padding:11px 0;background:none;border:none;color:#777;font-size:13px;font-weight:700;cursor:pointer;position:relative;display:flex;align-items:center;justify-content:center;gap:6px}
+.inbox-tab.active{color:#fff}
+.inbox-tab.active::after{content:"";position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);width:44px;height:2.5px;background:#25f4ee;border-radius:2px}
+.inbox-body{flex:1;overflow-y:auto;padding:10px 12px 20px}
+.inbox-empty{text-align:center;color:#666;padding:60px 20px;font-size:14px;line-height:1.5}
+.notif-item{display:flex;align-items:center;gap:12px;padding:12px;background:#1a1a1f;border-radius:14px;margin-bottom:8px;border:1px solid rgba(255,255,255,.05)}
+.notif-icon{width:44px;height:44px;border-radius:50%;background:#2a2a34;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.notif-text{flex:1;font-size:13.5px;line-height:1.4;color:#ddd}
+.profile-screen{background:#fff;color:#161823;overflow-y:auto}
+.prof-hero{position:relative;width:100%;height:200px;overflow:hidden;background:linear-gradient(135deg,#2b0a14,#6d1828 48%,#c93b2b)}
+.prof-banner{width:100%;height:100%;object-fit:cover;display:block;cursor:pointer}
+.prof-hero-overlay{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.22) 0%,transparent 55%,rgba(255,255,255,.15) 100%);pointer-events:none}
+.prof-top-actions{position:absolute;top:12px;left:12px;right:12px;z-index:6;display:flex;justify-content:space-between}
+.prof-icon-btn{width:36px;height:36px;border-radius:50%;background:rgba(24,24,28,.55);border:1px solid rgba(255,255,255,.16);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px}
+.prof-right-icons{display:flex;gap:8px}
+.prof-body{position:relative;background:#fff;color:#161823;border-radius:16px 16px 0 0;margin-top:-14px;padding:14px 16px 12px;z-index:5}
+.prof-main-row{display:flex;justify-content:space-between;gap:12px}
+.prof-identity{flex:1;min-width:0}
+.prof-name{font-size:22px;font-weight:800;color:#161823;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prof-handle{font-size:13px;color:#545662;font-weight:500;margin-top:2px}
+.prof-avatar-col{position:relative;width:92px;flex-shrink:0;display:flex;flex-direction:column;align-items:center}
+.thought-bubble{align-self:flex-end;max-width:126px;background:#f4f4f6;color:#161823;font-size:11px;font-weight:600;padding:7px 10px;border-radius:14px;margin-bottom:6px;cursor:pointer;text-align:center}
+.avatar-wrap{position:relative;width:84px;height:84px;cursor:pointer}
+.avatar-circle{position:relative;width:84px;height:84px;border-radius:50%;border:3px solid #fff;background:#26262e;color:#fff;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:800;box-shadow:0 2px 10px rgba(0,0,0,.14),0 0 0 2px rgba(37,244,238,.3),0 0 0 4px rgba(254,44,85,.2)}
+.avatar-circle img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.avatar-plus{position:absolute;right:0;bottom:0;width:24px;height:24px;border-radius:50%;background:#20d5ec;color:#fff;border:2.5px solid #fff;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:900;z-index:3}
+.stats-row{display:flex;gap:22px;margin-top:12px}
+.stat-box{display:flex;flex-direction:column}
+.stat-val{font-size:17px;font-weight:800;color:#161823}
+.stat-lbl{font-size:12px;color:#737580;font-weight:500}
+.bio-text{font-size:14px;color:#161823;line-height:1.35;margin-top:12px;font-weight:500}
+.prof-tabs{display:flex;border-bottom:1px solid #ececef;margin-top:12px;background:#fff;position:sticky;top:0;z-index:12}
+.prof-tab{flex:1;height:42px;background:none;border:none;color:#8a8c99;font-size:18px;cursor:pointer;position:relative}
+.prof-tab.active{color:#161823}
+.prof-tab.active::after{content:"";position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:34px;height:2.5px;background:#161823;border-radius:2px}
+.grid{background:#fff;display:grid;grid-template-columns:repeat(3,1fr);gap:1.5px;padding-bottom:24px}
+.grid-item{position:relative;aspect-ratio:3/4;background:#1c1c1c;overflow:hidden;cursor:pointer}
+.grid-item video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;background:#000}
+.grid-item img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;background:#000}
+.grid-views{position:absolute;bottom:5px;left:6px;font-size:11.5px;font-weight:600;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.95);display:flex;align-items:center;gap:3px;z-index:5}
+.grid-local{position:absolute;top:5px;left:5px;font-size:9px;font-weight:800;color:#fff;background:rgba(254,44,85,.9);padding:2px 5px;border-radius:4px;z-index:5;letter-spacing:.3px}
+.grid-del{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;background:rgba(20,20,26,.85);backdrop-filter:blur(8px);border:1.5px solid rgba(255,255,255,.25);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:6;padding:0;font-size:0;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.grid-del::before{content:"";width:14px;height:14px;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><polyline points='3 6 5 6 21 6'/><path d='M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6'/><path d='M10 11v6M14 11v6'/><path d='M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2'/></svg>") center/contain no-repeat}
+.grid-del:active{transform:scale(.88);background:rgba(254,44,85,.9);border-color:#fe2c55}
+.grid-empty{grid-column:1/-1;text-align:center;color:#737580;padding:40px 20px;font-size:13.5px}
+.guest-box{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px;text-align:center;gap:14px;background:#fff;color:#161823}
+.search-overlay{position:absolute;inset:0;background:#fff;color:#161823;z-index:65;display:none;flex-direction:column}
+.search-overlay.open{display:flex}
+.search-header{display:flex;gap:8px;padding:10px 12px;border-bottom:1px solid #ececef;background:#fff}
+.search-input-wrap{flex:1;height:38px;background:#f1f1f3;border-radius:19px;display:flex;align-items:center;padding:0 12px;gap:8px}
+.search-input-wrap input{flex:1;background:none;border:none;color:#161823;font-size:14px;outline:none}
+.search-submit{background:none;border:none;color:#fe2c55;font-size:14.5px;font-weight:700;cursor:pointer}
+.search-body{flex:1;overflow-y:auto;padding:12px}
+.search-result{background:#f8f8fa;border-radius:10px;overflow:hidden;border:1px solid #ececef;margin-bottom:10px;cursor:pointer;display:flex}
+.search-result img{width:120px;height:160px;object-fit:cover;flex-shrink:0}
+.search-result-info{padding:10px;flex:1;min-width:0}
+.search-result-caption{font-size:13px;font-weight:600;margin-bottom:4px}
+.search-result-author{font-size:12px;color:#737580}
+.toast{position:absolute;left:50%;bottom:88px;transform:translateX(-50%) translateY(10px);background:rgba(20,20,26,.94);border:1px solid rgba(37,244,238,.35);color:#fff;font-size:13px;font-weight:600;padding:9px 16px;border-radius:999px;z-index:95;opacity:0;pointer-events:none;transition:opacity .2s,transform .22s;max-width:calc(100% - 32px)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.comments-list{max-height:40vh;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.comment-item{background:#262626;padding:10px;border-radius:8px;font-size:14px}
+.comment-form{display:flex;gap:8px}
+.comment-form input{flex:1}
+.profile-player{position:absolute;inset:0;background:#000;z-index:55;display:none;flex-direction:column}
+.profile-player.open{display:flex}
+.player-header{position:absolute;top:12px;left:12px;right:12px;z-index:60;display:flex;align-items:center;gap:10px}
+.player-back{background:rgba(15,15,20,.6);border:none;color:#fff;width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:20px}
+.player-hint{position:absolute;bottom:80px;left:50%;transform:translateX(-50%);z-index:60;background:rgba(0,0,0,.55);color:#fff;font-size:12px;padding:6px 14px;border-radius:999px;pointer-events:none;animation:hintFade 3s ease forwards}
+@keyframes hintFade{0%,70%{opacity:1}100%{opacity:0}}
+.player-delete-btn{background:rgba(254,44,85,.15);color:#ff859b;border:1.5px solid rgba(254,44,85,.5);padding:7px 14px;border-radius:9px;font-size:12.5px;font-weight:700;cursor:pointer;margin-left:auto}
+.photo-lightbox{position:fixed;inset:0;background:rgba(0,0,0,.95);backdrop-filter:blur(24px);z-index:300;display:none;align-items:center;justify-content:center;padding:24px}
+.photo-lightbox.open{display:flex}
+.photo-lightbox img{max-width:100%;max-height:88vh;border-radius:14px;box-shadow:0 24px 80px rgba(0,0,0,.9)}
+.lightbox-close{position:absolute;top:20px;right:20px;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.14);border:1.5px solid rgba(255,255,255,.28);color:#fff;font-size:26px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.lightbox-caption{position:absolute;bottom:30px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.6);color:#fff;font-size:13px;font-weight:600;padding:8px 16px;border-radius:999px;white-space:nowrap}
+.edit-photo-row{display:flex;gap:8px;margin-bottom:8px}
+.edit-photo-btn{flex:1;background:#2a2a2a;color:#fff;border:1px solid #444;padding:12px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+.edit-photo-btn:active{transform:scale(.97);background:#333}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="splash" id="splash">
+    <div class="holo"><div class="holo-ring"></div><div class="holo-logo">♪</div></div>
+    <div class="splash-title">TikTok</div>
+    <div class="splash-sub">Коснитесь экрана, чтобы войти</div>
+  </div>
+
+  <div class="screen active" id="screen-home">
+    <div class="top-bar" id="homeTopBar">
+      <button class="live-btn" id="homeLiveBtn"><span class="live-btn-dot"></span><span class="live-btn-text">LIVE</span></button>
+      <div class="top-tabs">
+        <button class="top-tab" data-toptab="following">Подписки</button>
+        <button class="top-tab active" data-toptab="foryou">Рекомендации</button>
+      </div>
+      <button class="icon-btn" id="homeSearchBtn">🔍</button>
+      <button class="icon-btn" id="soundBtn">🔊</button>
+    </div>
+    <div class="feed" id="homeFeed"></div>
+  </div>
+
+  <div class="screen" id="screen-friends">
+    <div class="top-bar" id="friendsTopBar" style="justify-content:center">
+      <div class="top-tabs"><button class="top-tab active" data-toptab="friends">Друзья</button></div>
+    </div>
+    <div class="feed" id="friendsFeed"></div>
+  </div>
+
+  <div class="screen inbox-screen" id="screen-inbox">
+    <div class="inbox-top-bar">
+      <div class="inbox-top-title">Входящие</div>
+      <button class="inbox-new-btn" id="inboxNewBtn">✉️ Новое</button>
+    </div>
+    <div class="inbox-tabs">
+      <button class="inbox-tab active" data-inboxtab="sms">СМС</button>
+      <button class="inbox-tab" data-inboxtab="notif">Уведомления</button>
+    </div>
+    <div class="inbox-body" id="inboxBody"></div>
+  </div>
+
+  <div class="screen profile-screen" id="screen-profile">
+    <div class="guest-box" id="guestBox">
+      <div style="width:80px;height:80px;border-radius:50%;background:#1f1f1f;display:flex;align-items:center;justify-content:center;font-size:38px">👤</div>
+      <h3 style="font-size:20px">Войдите в аккаунт</h3>
+      <p style="color:#888;font-size:13.5px;max-width:280px">Зарегистрируйтесь, чтобы публиковать видео, ставить лайки и общаться.</p>
+      <button class="primary-btn" style="width:240px" id="guestLoginBtn">Войти или зарегистрироваться</button>
+    </div>
+    <div id="loggedInProfileBox" style="display:none">
+      <div class="prof-hero">
+        <img class="prof-banner" id="bannerImg" alt="" style="display:none">
+        <div class="prof-hero-overlay"></div>
+        <div class="prof-top-actions">
+          <button class="prof-icon-btn" id="bannerChangeBtn">✎</button>
+          <div class="prof-right-icons">
+            <button class="prof-icon-btn" id="profUploadBtn">＋</button>
+            <button class="prof-icon-btn" id="profLogoutBtn">⎋</button>
+            <button class="prof-icon-btn" id="profSettingsBtn">☰</button>
+          </div>
+        </div>
+      </div>
+      <input type="file" id="bannerFileInput" accept="image/*" style="display:none">
+      <div class="prof-body">
+        <div class="prof-main-row">
+          <div class="prof-identity">
+            <div class="prof-name" id="profName">—</div>
+            <div class="prof-handle" id="profHandle">@—</div>
+            <div class="stats-row">
+              <div class="stat-box"><div class="stat-val" id="statFollowing">0</div><div class="stat-lbl">Подписки</div></div>
+              <div class="stat-box"><div class="stat-val" id="statFollowers">0</div><div class="stat-lbl">Подписчики</div></div>
+              <div class="stat-box"><div class="stat-val" id="statLikes">0</div><div class="stat-lbl">Лайки</div></div>
+            </div>
+          </div>
+          <div class="prof-avatar-col">
+            <div class="thought-bubble" id="thoughtBubble">Что у вас на уме...</div>
+            <div class="avatar-wrap" id="avatarWrap" title="Сменить аватар">
+              <div class="avatar-circle" id="avatarDisplay">♪</div>
+              <div class="avatar-plus">+</div>
+            </div>
+            <input type="file" id="avatarFileInput" accept="image/*" style="display:none">
+          </div>
+        </div>
+        <div class="bio-text" id="profBio">—</div>
+      </div>
+      <div class="prof-tabs">
+        <button class="prof-tab active" id="tabMine">▦</button>
+        <button class="prof-tab" id="tabLiked">♡</button>
+      </div>
+      <div class="grid" id="profileGrid"></div>
+    </div>
+  </div>
+
+  <div class="profile-player" id="profilePlayer">
+    <div class="player-header">
+      <button class="player-back" id="playerBackBtn">←</button>
+      <div style="flex:1;font-size:13px;color:#aaa" id="playerTitle">Видео</div>
+    </div>
+    <div class="feed" id="playerFeed"></div>
+    <div class="player-hint" id="playerHint">↕ Листай вверх/вниз</div>
+  </div>
+
+  <div class="bottom-nav">
+    <button class="nav-item active" data-nav="home"><span class="nav-icon">🏠</span><span>Главная</span></button>
+    <button class="nav-item" data-nav="friends"><span class="nav-icon">👥</span><span>Друзья</span></button>
+    <div class="upload-nav">
+      <button class="upload-btn" id="uploadNavBtn"><span>+</span></button>
+      <span class="upload-nav-label">Загрузка</span>
+    </div>
+    <button class="nav-item" data-nav="inbox"><span class="nav-icon">💬</span><span>Входящие</span></button>
+    <button class="nav-item" data-nav="profile"><span class="nav-icon">👤</span><span>Профиль</span></button>
+  </div>
+
+  <div class="search-overlay" id="searchOverlay">
+    <div class="search-header">
+      <button class="icon-btn" id="searchBackBtn" style="background:#f1f1f3;color:#161823;border:none">←</button>
+      <div class="search-input-wrap"><span style="opacity:.6">🔍</span><input type="text" id="searchInput" placeholder="Поиск видео и авторов..."></div>
+      <button class="search-submit" id="searchSubmitBtn">Поиск</button>
+    </div>
+    <div class="search-body" id="searchBody"></div>
+  </div>
+
+  <div class="modal" id="authModal">
+    <div class="modal-content">
+      <div class="modal-header"><span>Аккаунт</span><button class="close-btn" data-close="authModal">×</button></div>
+      <div class="auth-tabs">
+        <button class="auth-tab active" data-authtab="login">Вход</button>
+        <button class="auth-tab" data-authtab="register">Регистрация</button>
+      </div>
+      <div class="status-box" id="authStatus"></div>
+      <div id="loginForm">
+        <div class="field-label">Email</div>
+        <input type="email" id="loginEmail" placeholder="your@email.com">
+        <div class="field-label" style="margin-top:8px">Пароль</div>
+        <input type="password" id="loginPassword" placeholder="••••••">
+        <button class="primary-btn" style="width:100%;margin-top:12px" id="loginBtn">Войти</button>
+        <button class="link-btn" style="margin-top:8px" id="forgotBtn">Забыли пароль?</button>
+      </div>
+      <div id="registerForm" style="display:none">
+        <div class="field-label">Имя пользователя</div>
+        <input type="text" id="regUsername" placeholder="username" maxlength="20">
+        <div class="field-label" style="margin-top:8px">Email</div>
+        <input type="email" id="regEmail" placeholder="your@email.com">
+        <div class="field-label" style="margin-top:8px">Пароль (минимум 6)</div>
+        <input type="password" id="regPassword" placeholder="••••••">
+        <div class="field-label" style="margin-top:8px">Повторите пароль</div>
+        <input type="password" id="regPassword2" placeholder="••••••">
+        <button class="primary-btn" style="width:100%;margin-top:12px" id="registerBtn">Зарегистрироваться</button>
+      </div>
+      <div id="forgotForm" style="display:none">
+        <div style="font-size:13px;color:#bbb;margin-bottom:8px">Введите email — отправим ссылку для сброса</div>
+        <div class="field-label">Email</div>
+        <input type="email" id="forgotEmail" placeholder="your@email.com">
+        <button class="primary-btn" style="width:100%;margin-top:12px" id="forgotSubmitBtn">Отправить ссылку</button>
+        <button class="link-btn" style="margin-top:8px" id="backToLoginBtn">← Назад ко входу</button>
+      </div>
+      <div id="resetForm" style="display:none">
+        <div style="font-size:13px;color:#25f4ee;margin-bottom:12px;font-weight:600">🔐 Новый пароль</div>
+        <div class="field-label">Пароль</div>
+        <input type="password" id="newPasswordInput" placeholder="••••••">
+        <div class="field-label" style="margin-top:8px">Повторите</div>
+        <input type="password" id="newPasswordInput2" placeholder="••••••">
+        <button class="primary-btn" style="width:100%;margin-top:12px" id="newPasswordBtn">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="uploadModal">
+    <div class="modal-content">
+      <div class="modal-header"><span>Загрузить видео</span><button class="close-btn" data-close="uploadModal">×</button></div>
+      <div class="field-label">Видеофайл (MP4/WebM)</div>
+      <input type="file" id="uploadFileInput" accept="video/*">
+      <video id="uploadPreview" controls muted style="display:none;width:100%;max-height:200px;border-radius:8px;background:#000"></video>
+      <div class="field-label">Описание</div>
+      <textarea id="uploadCaption" rows="3" placeholder="Опишите видео... #хэштег"></textarea>
+      <div class="upload-progress-wrap" id="uploadProgressWrap">
+        <div class="upload-progress-label"><span id="uploadProgressText">Загрузка...</span><span id="uploadProgressPct">0%</span></div>
+        <div class="upload-progress-track"><div class="upload-progress-fill" id="uploadProgressFill"></div></div>
+      </div>
+      <button class="primary-btn" id="uploadSubmitBtn" style="margin-top:8px">Опубликовать</button>
+    </div>
+  </div>
+
+  <div class="modal" id="editProfileModal">
+    <div class="modal-content">
+      <div class="modal-header"><span>Настройки профиля</span><button class="close-btn" data-close="editProfileModal">×</button></div>
+      <div class="edit-photo-row">
+        <button class="edit-photo-btn" id="editChangeAvatarBtn">📷 Аватар</button>
+        <button class="edit-photo-btn" id="editChangeBannerBtn">🖼️ Фон</button>
+      </div>
+      <div class="field-label">Имя</div>
+      <input type="text" id="editNameInput" maxlength="30">
+      <div class="field-label" style="margin-top:8px">Био</div>
+      <textarea id="editBioInput" rows="2" maxlength="150"></textarea>
+      <div class="field-label" style="margin-top:8px">Заметка</div>
+      <input type="text" id="editThoughtInput" maxlength="30" placeholder="Что у вас на уме...">
+      <button class="primary-btn" style="margin-top:12px" id="editSaveBtn">Сохранить</button>
+    </div>
+  </div>
+
+  <div class="modal" id="commentsModal">
+    <div class="modal-content">
+      <div class="modal-header"><span id="commentsTitle">Комментарии</span><button class="close-btn" data-close="commentsModal">×</button></div>
+      <div class="comments-list" id="commentsList"></div>
+      <div class="comment-form">
+        <input type="text" id="commentInput" placeholder="Комментарий...">
+        <button class="primary-btn" id="commentSendBtn">➤</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal plus-menu" id="plusMenuModal">
+    <div class="modal-content">
+      <div class="plus-menu-header">
+        <span>Создать</span>
+        <button class="plus-menu-close" data-close="plusMenuModal">×</button>
+      </div>
+      <div class="plus-menu-list">
+        <button class="plus-menu-item" id="plusMenuUpload">
+          <div class="menu-icon video">📤</div>
+          <div class="menu-text"><div class="menu-title">Загрузить видео</div><div class="menu-sub">Из галереи</div></div>
+          <div class="menu-arrow">›</div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="photo-lightbox" id="photoLightbox">
+    <button class="lightbox-close" id="lightboxClose">×</button>
+    <img id="lightboxImg" src="" alt="">
+    <div class="lightbox-caption" id="lightboxCaption" style="display:none"></div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+"use strict";
+const SB_URL="https://ikgysyopckdiluxolhty.supabase.co";
+const SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlrZ3lzeW9wY2tkaWx1eG9saHR5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3MzQ3ODQsImV4cCI6MjExMjMxMDc4NH0.k9mMan_YMsnjXgEMlX3foGrTmjphH6-3wh9TzGbOMS0";
+let sb=null;
+try{if(window.supabase)sb=window.supabase.createClient(SB_URL,SB_KEY);}catch(e){console.error(e);}
+
+const LocalDB={
+  db:null,
+  async open(){if(this.db)return this.db;return new Promise((res,rej)=>{const r=indexedDB.open("tt_local_media",1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains("blobs"))r.result.createObjectStore("blobs",{keyPath:"id"});};r.onsuccess=()=>{this.db=r.result;res(this.db);};r.onerror=()=>rej(r.error);});},
+  async save(id,blob){const db=await this.open();return new Promise((res,rej)=>{const tx=db.transaction("blobs","readwrite");tx.objectStore("blobs").put({id,blob});tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);});},
+  async get(id){const db=await this.open();return new Promise(res=>{const tx=db.transaction("blobs","readonly");const r=tx.objectStore("blobs").get(id);r.onsuccess=()=>res(r.result?.blob||null);r.onerror=()=>res(null);});},
+  async del(id){const db=await this.open();return new Promise(res=>{const tx=db.transaction("blobs","readwrite");tx.objectStore("blobs").delete(id);tx.oncomplete=()=>res();tx.onerror=()=>res();});}
+};
+
+const S={user:null,profile:null,feed:[],profileVideos:[],currentProfileTab:"mine",currentCommentsVideoId:null,isMuted:false,userHasInteracted:false,inboxTab:"sms",noPosterColumn:false,videoIdType:null,mediaUrlCache:{}};
+let lastSignupEmail=null;
+
+const $=s=>document.querySelector(s);
+const $$=s=>document.querySelectorAll(s);
+const on=(id,ev,fn)=>{const el=document.getElementById(id);if(el)el.addEventListener(ev,fn);};
+const onAll=(sel,ev,fn)=>{document.querySelectorAll(sel).forEach(el=>el.addEventListener(ev,fn));};
+
+function toast(msg){const t=$("#toast");if(!t)return;t.textContent=msg;t.classList.add("show");clearTimeout(t._timer);t._timer=setTimeout(()=>t.classList.remove("show"),3400);}
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
+function fmt(n){n=Number(n)||0;if(n>=1e6)return(n/1e6).toFixed(1)+"M";if(n>=1e3)return(n/1e3).toFixed(1)+"K";return String(n);}
+function openModal(id){const el=document.getElementById(id);if(el)el.classList.add("open");}
+function closeModal(id){const el=document.getElementById(id);if(el)el.classList.remove("open");}
+function isPosterColErr(e){return(e&&(e.message||"")||"").toString().toLowerCase().includes("poster_url");}
+function isBigintIdErr(e){
+  const msg=((e&&(e.message||""))||"").toString().toLowerCase();
+  return msg.includes("bigint")&&(msg.includes("uuid")||msg.includes("invalid input syntax"));
+}
+
+function makeMediaKey(){
+  return(crypto.randomUUID?crypto.randomUUID():"v"+Date.now()+Math.random().toString(36).slice(2,8));
+}
+
+function extractLocalKey(url){
+  if(!url||typeof url!=="string"||!url.startsWith("local:"))return null;
+  const rest=url.slice(6);
+  const slash=rest.indexOf("/");
+  return slash>=0?rest.slice(slash+1):rest;
+}
+
+async function resolveMediaUrl(url){
+  if(!url)return "";
+  if(typeof url!=="string")return url;
+  if(url.startsWith("local:")){
+    const key=extractLocalKey(url);
+    if(!key)return "";
+    if(S.mediaUrlCache[key])return S.mediaUrlCache[key];
+    const blob=await LocalDB.get(key);
+    if(!blob)return "";
+    const u=URL.createObjectURL(blob);
+    S.mediaUrlCache[key]=u;
+    return u;
+  }
+  return url;
+}
+
+function fileToDataURL(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(new Error("read error"));r.readAsDataURL(file);});}
+
+function getFallbackProfile(user){
+  const meta=user.user_metadata||{};
+  let base=meta.username||(user.email?user.email.split("@")[0]:null)||("user_"+user.id.slice(0,8));
+  base=String(base).replace(/[^a-zA-Z0-9_]/g,"_").slice(0,20)||("user_"+user.id.slice(0,6));
+  return{id:user.id,username:base,display_name:meta.display_name||base,bio:meta.bio||"Целуй экран пока онлайн ✓",avatar_url:meta.avatar_url||null,banner_url:meta.banner_url||null,thought:meta.thought||"Что у вас на уме..."};
+}
+
+async function syncProfileWithDB(){
+  if(!S.user||!sb)return null;
+  const fb=S.profile||getFallbackProfile(S.user);
+  try{
+    let{data}=await sb.from("profiles").select("*").eq("id",S.user.id).maybeSingle();
+    if(data){S.profile={...fb,...data};return S.profile;}
+    let ins=await sb.from("profiles").insert({id:S.user.id,username:fb.username,display_name:fb.display_name,bio:fb.bio,thought:fb.thought}).select().maybeSingle();
+    if(ins.data){S.profile={...fb,...ins.data};return S.profile;}
+    let re=await sb.from("profiles").select("*").eq("id",S.user.id).maybeSingle();
+    if(re.data){S.profile={...fb,...re.data};return S.profile;}
+    const alt=fb.username+"_"+S.user.id.slice(0,4);
+    let ins2=await sb.from("profiles").insert({id:S.user.id,username:alt,display_name:fb.display_name,bio:fb.bio,thought:fb.thought}).select().maybeSingle();
+    if(ins2.data){S.profile={...fb,...ins2.data};return S.profile;}
+  }catch(e){console.warn(e);}
+  return S.profile;
+}
+
+function setAuthStatus(msg,type){const el=$("#authStatus");if(!el)return;el.className="status-box"+(type?" "+type:"");el.textContent=msg||"";}
+function setAuthMode(mode){
+  $$("[data-authtab]").forEach(t=>t.classList.toggle("active",t.dataset.authtab===mode));
+  const lf=$("#loginForm"),rf=$("#registerForm"),ff=$("#forgotForm"),rsf=$("#resetForm");
+  if(lf)lf.style.display=mode==="login"?"block":"none";
+  if(rf)rf.style.display=mode==="register"?"block":"none";
+  if(ff)ff.style.display="none";
+  if(rsf)rsf.style.display="none";
+  setAuthStatus("","");
+}
+function showForgot(){const lf=$("#loginForm"),rf=$("#registerForm"),ff=$("#forgotForm"),rsf=$("#resetForm");if(lf)lf.style.display="none";if(rf)rf.style.display="none";if(ff)ff.style.display="block";if(rsf)rsf.style.display="none";setAuthStatus("","");}
+function showResetPasswordForm(){openModal("authModal");const lf=$("#loginForm"),rf=$("#registerForm"),ff=$("#forgotForm"),rsf=$("#resetForm");if(lf)lf.style.display="none";if(rf)rf.style.display="none";if(ff)ff.style.display="none";if(rsf)rsf.style.display="block";setAuthStatus("","");}
+
+async function handleSignup(){
+  if(!sb){setAuthStatus("Supabase не загрузился","error");return;}
+  try{
+    const email=$("#regEmail").value.trim().toLowerCase(),password=$("#regPassword").value,password2=$("#regPassword2").value,username=$("#regUsername").value.trim();
+    if(!/^\S+@\S+\.\S+$/.test(email))throw new Error("Неверный формат email");
+    if(username.length<3)throw new Error("Username минимум 3 символа");
+    if(password.length<6)throw new Error("Пароль минимум 6 символов");
+    if(password!==password2)throw new Error("Пароли не совпадают");
+    const{data:ex}=await sb.from("profiles").select("id").eq("username",username).maybeSingle();
+    if(ex)throw new Error("Username уже занято");
+    const{data,error}=await sb.auth.signUp({email,password,options:{data:{username}}});
+    if(error)throw error;
+    lastSignupEmail=email;
+    if(data.session&&data.session.user){
+      S.user=data.session.user;S.profile=getFallbackProfile(S.user);S.profile.username=username;S.profile.display_name=username;
+      closeModal("authModal");setTimeout(()=>closeModal("authModal"),150);switchScreen("profile");toast("Аккаунт создан! 🎉");
+      onAuthChanged(data.session).catch(console.error);
+    }else if(data.user&&data.user.identities&&data.user.identities.length===0){
+      setAuthStatus("⚠️ Email уже зарегистрирован. Попробуй войти","error");
+    }else{
+      setAuthStatus("📧 Письмо отправлено на "+email+". Отключи «Confirm email» в Supabase для быстрого входа","success");
+    }
+  }catch(e){
+    const msg=e.message||"Ошибка";
+    if(msg.toLowerCase().includes("rate"))setAuthStatus("⏱ Лимит писем. Попробуй позже или отключи Confirm email","error");
+    else setAuthStatus(msg,"error");
+  }
+}
+
+async function handleLogin(){
+  if(!sb){setAuthStatus("Supabase не загрузился","error");return;}
+  try{
+    const email=$("#loginEmail").value.trim().toLowerCase(),password=$("#loginPassword").value;
+    if(!email||!password)throw new Error("Заполни поля");
+    const{data,error}=await sb.auth.signInWithPassword({email,password});
+    if(error)throw error;
+    S.user=data.session.user;S.profile=getFallbackProfile(S.user);
+    closeModal("authModal");setTimeout(()=>closeModal("authModal"),150);switchScreen("profile");toast("Добро пожаловать! 🎉");
+    onAuthChanged(data.session).catch(console.error);
+  }catch(e){
+    const msg=e.message||"Ошибка";
+    if(msg.includes("Email not confirmed"))setAuthStatus("📧 Email не подтверждён. Проверь почту или отключи Confirm email","error");
+    else if(msg.includes("Invalid"))setAuthStatus("Неверный email или пароль","error");
+    else setAuthStatus(msg,"error");
+  }
+}
+
+async function handleLogout(){
+  if(!sb)return;
+  await sb.auth.signOut();
+  S.user=null;S.profile=null;S.profileVideos=[];S.feed=[];
+  renderProfile();refreshAllScreens();toast("Вы вышли");
+}
+
+async function handleForgot(){
+  if(!sb)return;
+  try{
+    const email=$("#forgotEmail").value.trim().toLowerCase();
+    if(!/^\S+@\S+\.\S+$/.test(email))throw new Error("Неверный email");
+    const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+    if(error)throw error;
+    setAuthStatus("📧 Ссылка отправлена. Проверь почту!","success");
+  }catch(e){setAuthStatus(e.message||"Ошибка","error");}
+}
+
+async function handleNewPassword(){
+  if(!sb)return;
+  try{
+    const pw=$("#newPasswordInput").value,pw2=$("#newPasswordInput2").value;
+    if(pw.length<6)throw new Error("Пароль минимум 6");
+    if(pw!==pw2)throw new Error("Пароли не совпадают");
+    const{error}=await sb.auth.updateUser({password:pw});
+    if(error)throw error;
+    closeModal("authModal");toast("✅ Пароль изменён");history.replaceState(null,"",location.pathname);
+  }catch(e){setAuthStatus(e.message||"Ошибка","error");}
+}
+
+async function updateProfile(fields){
+  if(!S.user||!sb)throw new Error("Войдите в аккаунт");
+  const{data,error}=await sb.from("profiles").update(fields).eq("id",S.user.id).select().maybeSingle();
+  if(error)throw new Error("Профиль: "+error.message);
+  if(!data){
+    const fb=getFallbackProfile(S.user);
+    const ins=await sb.from("profiles").upsert({id:S.user.id,username:fb.username,display_name:fb.display_name,bio:fb.bio,thought:fb.thought,...fields},{onConflict:"id"}).select().maybeSingle();
+    if(ins.error)throw new Error("Профиль: "+ins.error.message);
+    S.profile={...(S.profile||fb),...(ins.data||fields)};
+    return S.profile;
+  }
+  S.profile={...(S.profile||getFallbackProfile(S.user)),...data};
+  return S.profile;
+}
+
+async function uploadImageToBucket(bucket,prefix,file){
+  if(!S.user)throw new Error("Войдите");
+  if(!file)throw new Error("Файл не выбран");
+  if(file.size>5*1024*1024)throw new Error("Файл макс 5 МБ");
+  if(!sb)throw new Error("Supabase не загрузился");
+  let ext=(file.name&&file.name.split(".").pop()||"").toLowerCase()||"jpg";
+  if(!/^[a-z0-9]+$/.test(ext))ext="jpg";
+  let type=file.type;if(!type||!type.startsWith("image/"))type="image/jpeg";
+  const path=S.user.id+"/"+prefix+"_"+Date.now()+"."+ext;
+  const{error}=await sb.storage.from(bucket).upload(path,file,{contentType:type,upsert:true});
+  if(error)throw new Error("Storage ("+bucket+"): "+error.message);
+  const{data}=sb.storage.from(bucket).getPublicUrl(path);
+  return data.publicUrl+"?t="+Date.now();
+}
+
+async function uploadAvatar(file){
+  try{
+    toast("📤 Загрузка аватара...");
+    const publicUrl=await uploadImageToBucket("avatars","avatar",file);
+    await updateProfile({avatar_url:publicUrl});
+    await renderProfileFields();
+    toast("✅ Аватар обновлён");
+  }catch(e){
+    console.error(e);
+    toast("Ошибка: "+(e.message||"не удалось сохранить аватар"));
+  }
+}
+
+async function uploadBanner(file){
+  try{
+    toast("📤 Загрузка баннера...");
+    const publicUrl=await uploadImageToBucket("banners","banner",file);
+    await updateProfile({banner_url:publicUrl});
+    await renderProfileFields();
+    toast("✅ Баннер обновлён");
+  }catch(e){
+    console.error(e);
+    toast("Ошибка: "+(e.message||"не удалось сохранить баннер"));
+  }
+}
+
+async function insertVideoRow(payload,uuidId){
+  const insertPayload=uuidId?{id:uuidId,...payload}:payload;
+  let res;
+  if(S.noPosterColumn){
+    const{poster_url,...base}=insertPayload;
+    res=await sb.from("videos").insert(base).select().single();
+  }else{
+    res=await sb.from("videos").insert(insertPayload).select().single();
+    if(res.error&&isPosterColErr(res.error)){
+      S.noPosterColumn=true;
+      const{poster_url,...base}=insertPayload;
+      res=await sb.from("videos").insert(base).select().single();
+    }
+  }
+  return res;
+}
+
+async function uploadVideo(file,caption,posterBlob){
+  if(!S.user)throw new Error("Войдите");
+  if(!sb)throw new Error("Supabase не загрузился");
+  await syncProfileWithDB();
+  const mediaKey=makeMediaKey();
+  let ext=(file.name&&file.name.split(".").pop()||"").toLowerCase()||"mp4";
+  if(!/^[a-z0-9]+$/.test(ext))ext="mp4";
+  let type=file.type;if(!type||!type.startsWith("video/"))type="video/mp4";
+  const vPath=S.user.id+"/"+mediaKey+"."+ext;
+  const{error:vErr}=await sb.storage.from("videos").upload(vPath,file,{contentType:type,upsert:false});
+  if(vErr)throw new Error("Storage (videos): "+vErr.message);
+  const{data:vData}=sb.storage.from("videos").getPublicUrl(vPath);
+  const videoUrl=vData.publicUrl;
+  let posterUrl=null;
+  if(posterBlob&&!S.noPosterColumn){
+    try{
+      const pPath=S.user.id+"/"+mediaKey+"_poster.jpg";
+      const{error:pErr}=await sb.storage.from("posters").upload(pPath,posterBlob,{contentType:"image/jpeg",upsert:true});
+      if(!pErr){
+        const{data:pData}=sb.storage.from("posters").getPublicUrl(pPath);
+        posterUrl=pData.publicUrl;
+      }
+    }catch(e){}
+  }
+  const payload={user_id:S.user.id,caption,video_url:videoUrl,poster_url:posterUrl};
+  let res;
+  if(S.videoIdType==="bigint"){
+    res=await insertVideoRow(payload,null);
+  }else{
+    res=await insertVideoRow(payload,mediaKey);
+    if(res.error&&isBigintIdErr(res.error)){
+      S.videoIdType="bigint";
+      res=await insertVideoRow(payload,null);
+    }else if(!res.error&&!S.videoIdType){
+      S.videoIdType="uuid";
+    }
+  }
+  if(res.error)throw new Error("БД: "+res.error.message);
+  return{data:res.data,savedToCloud:true};
+}
+
+async function loadFeed(type,userId){
+  if(!sb)return[];
+  const qFull="id, user_id, caption, video_url, poster_url, views, created_at, profiles!videos_user_id_fkey(id, username, display_name, avatar_url), likes!likes_video_id_fkey(user_id), comments!comments_video_id_fkey(id)";
+  const qNoP="id, user_id, caption, video_url, views, created_at, profiles!videos_user_id_fkey(id, username, display_name, avatar_url), likes!likes_video_id_fkey(user_id), comments!comments_video_id_fkey(id)";
+  const run=async(q)=>{
+    let query=sb.from("videos").select(q).order("created_at",{ascending:false}).limit(30);
+    if(type==="user"&&userId)query=query.eq("user_id",userId);
+    else if(type==="following"&&userId){
+      const{data:fol}=await sb.from("follows").select("following_id").eq("follower_id",userId);
+      const ids=(fol||[]).map(f=>f.following_id);
+      if(!ids.length)return{data:[],error:null};
+      query=query.in("user_id",ids);
+    }
+    return await query;
+  };
+  let result;
+  if(S.noPosterColumn)result=await run(qNoP);
+  else{
+    result=await run(qFull);
+    if(result.error&&isPosterColErr(result.error)){S.noPosterColumn=true;result=await run(qNoP);}
+  }
+  if(result.error)return[];
+  return result.data||[];
+}
+
+async function deleteVideo(videoId){
+  if(!sb)return;
+  const{data:v}=await sb.from("videos").select("*").eq("id",videoId).single();
+  if(!v)return;
+  if(v.video_url){
+    if(v.video_url.startsWith("local:")){
+      const localKey=extractLocalKey(v.video_url);
+      if(localKey){await LocalDB.del(localKey);delete S.mediaUrlCache[localKey];}
+    }else{
+      const cleanUrl=v.video_url.split("?")[0];
+      const m=cleanUrl.indexOf("/object/public/videos/");
+      if(m>=0)await sb.storage.from("videos").remove([decodeURIComponent(cleanUrl.substring(m+22))]);
+    }
+  }
+  await sb.from("videos").delete().eq("id",videoId);
+  toast("Видео удалено");
+  await refreshAllScreens();
+  if(document.getElementById("screen-profile").classList.contains("active"))renderProfile();
+  closeProfilePlayer();
+}
+
+async function toggleLike(videoId){
+  if(!S.user||!sb)throw new Error("Войдите");
+  const{data:ex}=await sb.from("likes").select("id").eq("user_id",S.user.id).eq("video_id",videoId).maybeSingle();
+  if(ex){await sb.from("likes").delete().eq("id",ex.id);return false;}
+  await sb.from("likes").insert({user_id:S.user.id,video_id:videoId});return true;
+}
+function getLikeCount(v){return(v.likes||[]).length;}
+function getCommentCount(v){return(v.comments||[]).length;}
+function isLikedByMe(v){if(!S.user)return false;return(v.likes||[]).some(l=>l.user_id===S.user.id);}
+async function isFollowing(id){if(!S.user||!id||!sb)return false;const{data}=await sb.from("follows").select("id").eq("follower_id",S.user.id).eq("following_id",id).maybeSingle();return!!data;}
+async function toggleFollow(id){
+  if(!S.user||!sb)throw new Error("Войдите");
+  if(id===S.user.id)return false;
+  const{data:ex}=await sb.from("follows").select("id").eq("follower_id",S.user.id).eq("following_id",id).maybeSingle();
+  if(ex){await sb.from("follows").delete().eq("id",ex.id);return false;}
+  await sb.from("follows").insert({follower_id:S.user.id,following_id:id});return true;
+}
+async function fetchComments(vid){if(!sb)return[];const{data}=await sb.from("comments").select("id, text, created_at, user_id, profiles(username)").eq("video_id",vid).order("created_at",{ascending:false}).limit(50);return data||[];}
+async function addComment(vid,text){if(!S.user||!sb)throw new Error("Войдите");const{error}=await sb.from("comments").insert({user_id:S.user.id,video_id:vid,text});if(error)throw error;}
+async function recordView(vid){
+  if(!sb)return;
+  const viewerId=S.user?S.user.id:"anon_"+localStorage.getItem("tt_anon");
+  if(!localStorage.getItem("tt_anon"))localStorage.setItem("tt_anon","a"+Date.now()+Math.random().toString(36).slice(2,8));
+  const{error}=await sb.from("video_views").insert({video_id:vid,viewer_id:viewerId});
+  if(error)return;
+  await sb.rpc("increment_video_views",{p_video_id:vid});
+  const v=S.feed.find(x=>x.id===vid);if(v)v.views=(v.views||0)+1;
+  const pv=S.profileVideos.find(x=>x.id===vid);if(pv)pv.views=(pv.views||0)+1;
+}
+
+function generatePoster(file){
+  return new Promise(res=>{
+    const v=document.createElement("video");
+    v.preload="metadata";v.muted=true;v.playsInline=true;
+    const url=URL.createObjectURL(file);v.src=url;
+    let done=false;
+    const cl=()=>{if(done)return;done=true;try{URL.revokeObjectURL(url);}catch{}try{v.remove();}catch{}};
+    const to=setTimeout(()=>{cl();res(null);},5000);
+    v.onloadedmetadata=()=>{try{v.currentTime=Math.min(0.1,(v.duration||1)/2);}catch{}};
+    v.onseeked=()=>{
+      try{
+        const vw=v.videoWidth||720,vh=v.videoHeight||1280,ms=400;
+        let w,h;
+        if(vw>=vh){w=ms;h=Math.round(ms*vh/vw);}else{h=ms;w=Math.round(ms*vw/vh);}
+        const c=document.createElement("canvas");c.width=w;c.height=h;
+        c.getContext("2d").drawImage(v,0,0,w,h);
+        c.toBlob(b=>{clearTimeout(to);cl();res(b);},"image/jpeg",0.7);
+      }catch(e){clearTimeout(to);cl();res(null);}
+    };
+    v.onerror=()=>{clearTimeout(to);cl();res(null);};
+  });
+}
+
+async function buildVideoCard(video,index){
+  const author=video.profiles||{};
+  const aName="@"+(author.username||"user");
+  const aAvatar=author.avatar_url;
+  const liked=isLikedByMe(video),likeCount=getLikeCount(video),comments=getCommentCount(video);
+  const isOwn=S.user&&video.user_id===S.user.id;
+  const views=video.views||0;
+  const card=document.createElement("div");
+  card.className="vcard";card.dataset.videoId=video.id;
+  if(index!=null){card.dataset.index=String(index);card.dataset.loaded="1";}
+  const videoSrc=await resolveMediaUrl(video.video_url);
+  const isLocal=video.video_url&&video.video_url.startsWith("local:");
+  if(!videoSrc){
+    card.innerHTML='<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#666;text-align:center;padding:20px"><div style="font-size:60px">🎬</div><div style="font-size:14px;font-weight:600">Видео недоступно</div></div>';
+    return card;
+  }
+  const v=document.createElement("video");
+  v.src=videoSrc;v.loop=true;v.muted=true;v.volume=0;v.playsInline=true;
+  v.setAttribute("playsinline","");v.setAttribute("webkit-playsinline","");v.preload="auto";
+  if(video.poster_url){const ps=await resolveMediaUrl(video.poster_url);if(ps)v.poster=ps;}
+  const playIcon=document.createElement("div");playIcon.className="play-icon";playIcon.textContent="▶";
+  const info=document.createElement("div");info.className="vinfo";
+  info.innerHTML=`<div class="author">${esc(aName)}</div><div class="caption">${esc(video.caption||"")}</div><div class="views-row"><span>👁</span><span class="views-count">${fmt(views)}</span></div>`;
+  const sidebar=document.createElement("div");sidebar.className="sidebar";
+  const avatarSrc=aAvatar?await resolveMediaUrl(aAvatar):"";
+  sidebar.innerHTML=`<div class="avatar-follow-wrap"><div class="sidebar-avatar">${avatarSrc?`<img src="${esc(avatarSrc)}">`:esc((author.username||"?")[0].toUpperCase())}</div>${!isOwn?`<button class="follow-plus" data-action="follow">+</button>`:""}</div><button class="action-btn like-btn ${liked?"liked":""}" data-action="like"><div class="icon-circle">${liked?"❤️":"🤍"}</div><span class="like-count">${fmt(likeCount)}</span></button><button class="action-btn" data-action="comment"><div class="icon-circle">💬</div><span class="comment-count">${fmt(comments)}</span></button><button class="action-btn" data-action="share"><div class="icon-circle">↪️</div><span>Поделиться</span></button>`;
+  const progress=document.createElement("div");progress.className="vprogress";
+  progress.innerHTML='<div class="vptrack"><div class="vpfill"></div></div>';
+  card.append(v);
+  if(isLocal){const b=document.createElement("div");b.className="local-badge";b.textContent="💾 ЛОКАЛЬНОЕ";card.append(b);}
+  card.append(playIcon,info,sidebar,progress);
+  const sidebarAvatar=sidebar.querySelector(".sidebar-avatar");
+  if(sidebarAvatar&&avatarSrc)sidebarAvatar.addEventListener("click",e=>{e.stopPropagation();openLightbox(avatarSrc,"@"+(author.username||"user"));});
+  const followBtn=sidebar.querySelector('[data-action="follow"]');
+  if(followBtn&&video.user_id){
+    isFollowing(video.user_id).then(f=>{followBtn.classList.toggle("following",f);followBtn.textContent=f?"✓":"+";});
+    followBtn.addEventListener("click",async e=>{
+      e.stopPropagation();
+      if(!S.user){openModal("authModal");setAuthMode("login");return;}
+      try{const now=await toggleFollow(video.user_id);followBtn.classList.toggle("following",now);followBtn.textContent=now?"✓":"+";}catch(err){toast(err.message);}
+    });
+  }
+  let viewCounted=false;
+  v.addEventListener("play",()=>{viewCounted=false;});
+  v.addEventListener("timeupdate",()=>{
+    if(v.duration&&isFinite(v.duration))progress.querySelector(".vpfill").style.width=(v.currentTime/v.duration*100)+"%";
+    if(!viewCounted&&v.currentTime>=1.5&&!v.paused){recordView(video.id);viewCounted=true;}
+  });
+  let lastTap=0,pendTimer=null;
+  card.addEventListener("click",async e=>{
+    if(e.target.closest("button")||e.target.closest(".sidebar"))return;
+    S.userHasInteracted=true;
+    const now=Date.now();
+    if(now-lastTap<250){
+      clearTimeout(pendTimer);pendTimer=null;lastTap=0;
+      if(!S.user){openModal("authModal");setAuthMode("login");return;}
+      if(!isLikedByMe(video)){
+        try{
+          await toggleLike(video.id);
+          if(!video.likes)video.likes=[];
+          video.likes.push({user_id:S.user.id});
+          const lb=sidebar.querySelector('[data-action="like"]');
+          if(lb){lb.classList.add("liked");lb.querySelector(".icon-circle").textContent="❤️";lb.querySelector(".like-count").textContent=fmt(getLikeCount(video));}
+        }catch(err){toast(err.message);}
+      }
+      const h=document.createElement("div");h.textContent="❤️";
+      h.style.cssText="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.3);font-size:100px;z-index:30;pointer-events:none;animation:heartBurst .85s forwards";
+      card.appendChild(h);setTimeout(()=>h.remove(),900);return;
+    }
+    lastTap=now;
+    pendTimer=setTimeout(()=>{
+      pendTimer=null;
+      if(v.paused){forcePlay(v,true);card.classList.remove("user-paused");}
+      else{v.pause();card.classList.add("user-paused");}
+    },220);
+  });
+  sidebar.querySelector('[data-action="like"]').addEventListener("click",async e=>{
+    e.stopPropagation();S.userHasInteracted=true;
+    if(!S.user){openModal("authModal");setAuthMode("login");return;}
+    try{
+      const nowLiked=await toggleLike(video.id);
+      const btn=e.currentTarget;
+      btn.classList.toggle("liked",nowLiked);
+      btn.querySelector(".icon-circle").textContent=nowLiked?"❤️":"🤍";
+      if(!video.likes)video.likes=[];
+      if(nowLiked)video.likes.push({user_id:S.user.id});
+      else video.likes=video.likes.filter(l=>l.user_id!==S.user.id);
+      btn.querySelector(".like-count").textContent=fmt(getLikeCount(video));
+    }catch(err){toast(err.message);}
+  });
+  sidebar.querySelector('[data-action="comment"]').addEventListener("click",e=>{e.stopPropagation();S.userHasInteracted=true;openComments(video.id);});
+  sidebar.querySelector('[data-action="share"]').addEventListener("click",async e=>{
+    e.stopPropagation();
+    const text="Смотри это видео: "+(video.caption||"");
+    if(navigator.share){try{await navigator.share({title:"TeleClone",text});}catch{}}
+    else{try{await navigator.clipboard.writeText(text);toast("Скопировано");}catch{toast(text);}}
+  });
+  return card;
+}
+
+async function renderFeed(id,list){
+  const feed=document.getElementById(id);if(!feed)return;
+  feed.innerHTML="";
+  if(!list.length){feed.innerHTML='<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#666;text-align:center;padding:20px;font-size:14px">Пока нет видео 🎬<br>Нажмите + чтобы загрузить первое</div>';return;}
+  list.forEach((video,idx)=>{
+    const ph=document.createElement("div");
+    ph.className="vcard";ph.dataset.videoId=video.id;ph.dataset.index=idx;
+    ph.innerHTML='<div style="position:absolute;inset:0;background:#111;display:flex;align-items:center;justify-content:center;color:#555"><div class="spinner" style="width:40px;height:40px;border:3px solid rgba(255,255,255,.15);border-top-color:#25f4ee;border-radius:50%;animation:spin2 .8s linear infinite"></div></div>';
+    feed.appendChild(ph);
+  });
+  await loadVideoCard(feed,list,0);
+  setupLazyLoading(feed,list);
+}
+
+async function loadVideoCard(feed,list,idx){
+  const ph=feed.querySelector(`.vcard[data-index="${idx}"]`);if(!ph)return;
+  if(ph.dataset.loaded==="1"&&ph.querySelector("video, .local-badge"))return;
+  ph.dataset.loaded="1";
+  const video=list[idx];if(!video)return;
+  try{
+    const card=await buildVideoCard(video,idx);
+    if(ph.parentNode===feed)ph.replaceWith(card);
+    if(idx===0)setTimeout(()=>{const s=feed.closest(".screen");if(s&&s.classList.contains("active"))playVisibleVideos(feed.id);},100);
+  }catch(e){console.error(e);}
+}
+
+function setupLazyLoading(feed,list){
+  if(feed._lo){try{feed._lo.disconnect();}catch{}}
+  const obs=new IntersectionObserver(entries=>{
+    entries.forEach(en=>{
+      if(en.isIntersecting){
+        const t=en.target,idx=parseInt(t.dataset.index,10);
+        if(isNaN(idx)){obs.unobserve(t);return;}
+        loadVideoCard(feed,list,idx);
+        if(list[idx+1])loadVideoCard(feed,list,idx+1);
+        obs.unobserve(t);
+      }
+    });
+  },{root:feed,rootMargin:"50% 0px",threshold:0});
+  feed._lo=obs;
+  feed.querySelectorAll(".vcard").forEach(c=>{if(c.dataset.loaded!=="1")obs.observe(c);});
+}
+
+function stopAllVideos(except){
+  document.querySelectorAll(".vcard video, .profile-player video").forEach(v=>{
+    if(except&&v===except)return;
+    try{v.pause();v.muted=true;v.volume=0;}catch(e){}
+  });
+}
+
+function forcePlay(v,allowSound){
+  if(!v)return Promise.resolve();
+  v.muted=true;v.volume=0;
+  const p=v.play();
+  if(!p){if(allowSound&&S.userHasInteracted&&!S.isMuted){v.muted=false;v.volume=1;}return Promise.resolve();}
+  return p.then(()=>{
+    if(allowSound&&S.userHasInteracted&&!S.isMuted){
+      setTimeout(()=>{
+        if(v.paused||!v.isConnected)return;
+        v.muted=false;v.volume=0;
+        const fade=setInterval(()=>{
+          if(v.paused||!v.isConnected){clearInterval(fade);return;}
+          v.volume=Math.min(1,v.volume+0.05);
+          if(v.volume>=0.99){v.volume=1;clearInterval(fade);}
+        },15);
+      },50);
+    }
+  }).catch(()=>{v.muted=true;v.volume=0;return v.play().catch(()=>{});});
+}
+
+function playVisibleVideos(id){
+  const feed=document.getElementById(id);if(!feed)return;
+  const screen=feed.closest(".screen");
+  if(screen&&!screen.classList.contains("active")){
+    feed.querySelectorAll("video").forEach(v=>{try{v.pause();v.muted=true;v.volume=0;}catch(e){}});
+    return;
+  }
+  const rect=feed.getBoundingClientRect();if(rect.height===0)return;
+  let active=null;const visible=[];
+  feed.querySelectorAll(".vcard").forEach(card=>{
+    const r=card.getBoundingClientRect();
+    const vis=r.top>=rect.top-20&&r.top<rect.bottom-20;
+    const v=card.querySelector("video");if(!v)return;
+    if(vis&&!card.classList.contains("user-paused"))visible.push(v);
+    else{v.pause();v.volume=0;v.muted=true;}
+  });
+  if(visible.length>0)active=visible[0];
+  visible.forEach(v=>{if(v!==active){v.pause();v.volume=0;v.muted=true;}});
+  if(!active)return;
+  stopAllVideos(active);
+  forcePlay(active,true);
+}
+
+function setupFeedScroll(id){
+  const feed=document.getElementById(id);if(!feed)return;
+  let t;
+  feed.addEventListener("scroll",()=>{
+    clearTimeout(t);
+    t=setTimeout(()=>{
+      const s=feed.closest(".screen");
+      if(s&&!s.classList.contains("active"))return;
+      playVisibleVideos(id);
+    },120);
+  },{passive:true});
+}
+
+async function openComments(vid){
+  S.currentCommentsVideoId=vid;
+  const list=document.getElementById("commentsList"),title=document.getElementById("commentsTitle");
+  if(title)title.textContent="Комментарии";
+  if(list)list.innerHTML='<div style="text-align:center;color:#666;padding:30px 10px;font-size:14px">Загрузка...</div>';
+  openModal("commentsModal");
+  const comments=await fetchComments(vid);
+  if(title)title.textContent="Комментарии ("+comments.length+")";
+  if(!comments.length){if(list)list.innerHTML='<div style="text-align:center;color:#666;padding:30px 10px;font-size:14px">Пока нет комментариев 😴<br>Будь первым!</div>';return;}
+  if(list)list.innerHTML=comments.map(c=>{
+    const un=(c.profiles&&c.profiles.username)||"user";
+    return `<div class="comment-item"><div style="font-weight:700;font-size:12.5px;color:#aaa;margin-bottom:4px">@${esc(un)}</div><div>${esc(c.text)}</div></div>`;
+  }).join("");
+}
+
+async function addCommentFromInput(){
+  if(!S.user){closeModal("commentsModal");openModal("authModal");setAuthMode("login");return;}
+  const input=document.getElementById("commentInput");
+  const text=String(input.value||"").trim();
+  if(!text||!S.currentCommentsVideoId)return;
+  try{
+    await addComment(S.currentCommentsVideoId,text);
+    input.value="";
+    await openComments(S.currentCommentsVideoId);
+    toast("Комментарий добавлен");
+  }catch(e){toast(e.message||"Ошибка");}
+}
+
+async function renderProfileFields(){
+  if(!S.profile)return;
+  const pn=$("#profName"),ph=$("#profHandle"),pb=$("#profBio"),tb=$("#thoughtBubble");
+  if(pn)pn.textContent=S.profile.display_name||S.profile.username||"User";
+  if(ph)ph.textContent="@"+(S.profile.username||"user");
+  if(pb)pb.textContent=S.profile.bio||"—";
+  if(tb)tb.textContent=S.profile.thought||"Что у вас на уме...";
+  const av=$("#avatarDisplay");
+  if(av){
+    const avSrc=await resolveMediaUrl(S.profile.avatar_url);
+    if(avSrc)av.innerHTML=`<img src="${esc(avSrc)}" alt="">`;
+    else av.textContent=(S.profile.username||"?")[0].toUpperCase();
+  }
+  const bi=$("#bannerImg");
+  if(bi){
+    const bs=await resolveMediaUrl(S.profile.banner_url);
+    if(bs){bi.src=bs;bi.style.display="block";}
+    else bi.style.display="none";
+  }
+}
+
+async function renderProfile(){
+  const guest=document.getElementById("guestBox"),logged=document.getElementById("loggedInProfileBox");
+  if(!S.user){if(guest)guest.style.display="flex";if(logged)logged.style.display="none";return;}
+  if(!S.profile)S.profile=getFallbackProfile(S.user);
+  if(guest)guest.style.display="none";
+  if(logged)logged.style.display="block";
+  await renderProfileFields();
+  syncProfileWithDB().then(async u=>{if(u)await renderProfileFields();}).catch(()=>{});
+  try{
+    if(sb){
+      const[fR,fgR]=await Promise.all([
+        sb.from("follows").select("*",{count:"exact",head:true}).eq("following_id",S.user.id),
+        sb.from("follows").select("*",{count:"exact",head:true}).eq("follower_id",S.user.id)
+      ]);
+      const sf=$("#statFollowers"),sg=$("#statFollowing");
+      if(sf)sf.textContent=fmt(fR.count||0);
+      if(sg)sg.textContent=fmt(fgR.count||0);
+    }
+  }catch(e){}
+  try{S.profileVideos=await loadFeed("user",S.user.id);}catch(e){S.profileVideos=[];}
+  let total=0;S.profileVideos.forEach(v=>{total+=getLikeCount(v);});
+  const sl=$("#statLikes");if(sl)sl.textContent=fmt(total);
+  await renderProfileGrid();
+}
+
+async function renderProfileGrid(){
+  const grid=document.getElementById("profileGrid");if(!grid||!S.user)return;
+  grid.innerHTML="";
+  let list;
+  if(S.currentProfileTab==="mine")list=S.profileVideos;
+  else{
+    if(!sb)list=[];
+    else{
+      const{data:liked}=await sb.from("likes").select("video_id").eq("user_id",S.user.id);
+      const ids=(liked||[]).map(l=>l.video_id);
+      if(!ids.length){grid.innerHTML='<div class="grid-empty">Вы ещё не лайкнули ни одного видео</div>';return;}
+      const qFull="id, user_id, caption, video_url, poster_url, views, created_at, profiles!videos_user_id_fkey(id, username, display_name, avatar_url), likes!likes_video_id_fkey(user_id), comments!comments_video_id_fkey(id)";
+      const qNoP="id, user_id, caption, video_url, views, created_at, profiles!videos_user_id_fkey(id, username, display_name, avatar_url), likes!likes_video_id_fkey(user_id), comments!comments_video_id_fkey(id)";
+      let r=await sb.from("videos").select(S.noPosterColumn?qNoP:qFull).in("id",ids).order("created_at",{ascending:false});
+      if(r.error&&isPosterColErr(r.error)){S.noPosterColumn=true;r=await sb.from("videos").select(qNoP).in("id",ids).order("created_at",{ascending:false});}
+      list=r.data||[];
+    }
+  }
+  if(!list.length){grid.innerHTML=`<div class="grid-empty">${S.currentProfileTab==="mine"?"Вы ещё не загрузили ни одного видео":"Вы ещё не лайкнули ни одного видео"}</div>`;return;}
+  for(const video of list){
+    const item=document.createElement("div");item.className="grid-item";item.dataset.videoId=video.id;
+    const ps=video.poster_url?await resolveMediaUrl(video.poster_url):"";
+    if(ps){const img=document.createElement("img");img.src=ps;item.appendChild(img);}
+    else{const ph=document.createElement("div");ph.style.cssText="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#1a1a2e;color:#555;font-size:20px";ph.textContent="▶";item.appendChild(ph);}
+    if(video.video_url&&video.video_url.startsWith("local:")){const lb=document.createElement("div");lb.className="grid-local";lb.textContent="LOCAL";item.appendChild(lb);}
+    const vc=document.createElement("div");vc.className="grid-views";vc.innerHTML=`<span>👁</span><span class="views-count">${fmt(video.views||0)}</span>`;item.appendChild(vc);
+    if(video.user_id===S.user.id){
+      const del=document.createElement("button");del.className="grid-del";del.title="Удалить";
+      del.addEventListener("click",async e=>{
+        e.stopPropagation();
+        if(confirm("Удалить это видео?")){del.classList.add("deleting");item.classList.add("deleting");setTimeout(()=>deleteVideo(video.id),320);}
+      });
+      item.appendChild(del);
+    }
+    item.addEventListener("click",()=>openProfilePlayer(video.id,list));
+    grid.appendChild(item);
+  }
+}
+
+async function openProfilePlayer(vid,srcList){
+  stopAllVideos();
+  const list=srcList||S.profileVideos;
+  const startIdx=list.findIndex(v=>v.id===vid);
+  if(startIdx===-1)return;
+  const player=document.getElementById("profilePlayer");player.classList.add("open");
+  const feed=document.getElementById("playerFeed");feed.innerHTML="";feed.scrollTop=0;
+  const isOwn=S.user&&list[0]&&list[0].user_id===S.user.id;
+  const pt=$("#playerTitle");if(pt)pt.textContent=isOwn?"Мои видео":"Видео";
+  list.forEach((v,idx)=>{
+    const ph=document.createElement("div");ph.className="vcard";ph.dataset.videoId=v.id;ph.dataset.index=idx;
+    ph.innerHTML=`<div style="position:absolute;inset:0;background:#111;display:flex;align-items:center;justify-content:center;color:#555"><div class="spinner" style="width:40px;height:40px;border:3px solid rgba(255,255,255,.15);border-top-color:#25f4ee;border-radius:50%;animation:spin2 .8s linear infinite"></div></div>`;
+    feed.appendChild(ph);
+  });
+  requestAnimationFrame(()=>{feed.scrollTop=startIdx*feed.clientHeight;});
+  await loadPlayerCard(feed,list,startIdx);
+  if(list[startIdx+1])loadPlayerCard(feed,list,startIdx+1);
+  if(list[startIdx-1])loadPlayerCard(feed,list,startIdx-1);
+  setupPlayerLazy(feed,list);
+  setTimeout(()=>{feed.scrollTop=startIdx*feed.clientHeight;playVisiblePlayer(feed,startIdx);},100);
+  setTimeout(()=>{feed.scrollTop=startIdx*feed.clientHeight;playVisiblePlayer(feed,startIdx);},300);
+  const oldD=document.getElementById("playerDeleteBtn");if(oldD)oldD.remove();
+  if(isOwn){
+    const dB=document.createElement("button");dB.id="playerDeleteBtn";dB.className="player-delete-btn";dB.textContent="Удалить";
+    const hdr=document.querySelector(".player-header");if(hdr)hdr.appendChild(dB);
+    dB.addEventListener("click",async()=>{if(confirm("Удалить это видео?"))await deleteVideo(vid);});
+  }
+  const hint=document.getElementById("playerHint");
+  if(hint){hint.style.display=list.length>1?"block":"none";}
+  if(player._sc)player._sc();
+  let sy=0,cy=0,down=false;
+  const ts=e=>{sy=e.touches[0].clientY;cy=sy;down=false;};
+  const tm=e=>{cy=e.touches[0].clientY;const d=cy-sy;if(d>10&&sy<100){down=true;player.style.transform=`translateY(${Math.min(d*0.5,100)}px)`;player.style.opacity=1-Math.min(d/300,0.5);}};
+  const te=()=>{if(down&&cy-sy>120)closeProfilePlayer();player.style.transform="";player.style.opacity="";down=false;};
+  player.addEventListener("touchstart",ts,{passive:true});
+  player.addEventListener("touchmove",tm,{passive:true});
+  player.addEventListener("touchend",te,{passive:true});
+  player._sc=()=>{player.removeEventListener("touchstart",ts);player.removeEventListener("touchmove",tm);player.removeEventListener("touchend",te);};
+}
+
+async function loadPlayerCard(feed,list,idx){
+  const ph=feed.querySelector(`.vcard[data-index="${idx}"]`);if(!ph)return;
+  if(ph.dataset.loaded==="1"&&ph.querySelector("video, .local-badge"))return;
+  ph.dataset.loaded="1";
+  const video=list[idx];if(!video)return;
+  try{const card=await buildVideoCard(video,idx);if(ph.parentNode===feed)ph.replaceWith(card);}catch(e){console.error(e);}
+}
+
+function setupPlayerLazy(feed,list){
+  if(feed._plo){try{feed._plo.disconnect();}catch{}}
+  const obs=new IntersectionObserver(entries=>{
+    entries.forEach(en=>{
+      if(en.isIntersecting){
+        const t=en.target,idx=parseInt(t.dataset.index,10);
+        if(isNaN(idx)){obs.unobserve(t);return;}
+        loadPlayerCard(feed,list,idx);
+        if(list[idx+1])loadPlayerCard(feed,list,idx+1);
+        if(list[idx-1])loadPlayerCard(feed,list,idx-1);
+        obs.unobserve(t);
+      }
+    });
+  },{root:feed,rootMargin:"50% 0px",threshold:0});
+  feed._plo=obs;
+  feed.querySelectorAll(".vcard").forEach(c=>{if(c.dataset.loaded!=="1")obs.observe(c);});
+}
+
+function playVisiblePlayer(feed,fb){
+  if(!feed)return;
+  const r=feed.getBoundingClientRect();if(r.height===0)return;
+  let active=null;const cards=[...feed.children];
+  cards.forEach((card,idx)=>{
+    const cr=card.getBoundingClientRect();
+    const vis=cr.top>=r.top-20&&cr.top<r.bottom-20;
+    const v=card.querySelector("video");if(!v)return;
+    if(vis&&!card.classList.contains("user-paused")&&!active)active=v;
+    else{v.pause();v.muted=true;v.volume=0;}
+  });
+  if(!active&&fb!=null&&cards[fb]){const v=cards[fb].querySelector("video");if(v)active=v;}
+  if(active){stopAllVideos(active);forcePlay(active,true);}
+}
+
+function setupPlayerScroll(){
+  const feed=document.getElementById("playerFeed");if(!feed)return;
+  let t;
+  feed.addEventListener("scroll",()=>{
+    clearTimeout(t);
+    t=setTimeout(()=>{
+      const r=feed.getBoundingClientRect();let ci=0;
+      const cards=[...feed.children];
+      cards.forEach((card,idx)=>{const cr=card.getBoundingClientRect();if(cr.top>=r.top-20&&cr.top<r.bottom-20)ci=idx;});
+      playVisiblePlayer(feed,ci);
+    },100);
+  },{passive:true});
+}
+
+function closeProfilePlayer(){
+  stopAllVideos();
+  const p=document.getElementById("profilePlayer");if(!p)return;
+  p.classList.remove("open");p.style.transform="";p.style.opacity="";
+  if(p._sc){p._sc();p._sc=null;}
+  const f=document.getElementById("playerFeed");if(f)f.innerHTML="";
+}
+
+function openUploadModal(){
+  if(!S.user){openModal("authModal");setAuthMode("login");return;}
+  const fi=$("#uploadFileInput"),uc=$("#uploadCaption"),up=$("#uploadPreview");
+  if(fi)fi.value="";if(uc)uc.value="";
+  if(up){up.style.display="none";up.src="";}
+  const pw=$("#uploadProgressWrap");if(pw)pw.classList.remove("show");
+  openModal("uploadModal");
+}
+
+async function handleUpload(){
+  const fi=document.getElementById("uploadFileInput");
+  const caption=document.getElementById("uploadCaption").value.trim();
+  if(!fi.files||!fi.files[0]){toast("Выберите видеофайл");return;}
+  const file=fi.files[0];
+  if(file.size>100*1024*1024){toast("Слишком большой (>100 МБ)");return;}
+  if(!S.user){toast("Войдите");return;}
+  const submitBtn=document.getElementById("uploadSubmitBtn");
+  const pw=document.getElementById("uploadProgressWrap");
+  const pf=document.getElementById("uploadProgressFill");
+  const pt=document.getElementById("uploadProgressText");
+  const pp=document.getElementById("uploadProgressPct");
+  submitBtn.disabled=true;submitBtn.textContent="Обработка...";
+  pw.classList.add("show");
+  const sp=(p,t)=>{pf.style.width=p+"%";pp.textContent=Math.round(p)+"%";if(t)pt.textContent=t;};
+  try{
+    sp(10,"Генерация обложки...");
+    const posterBlob=await generatePoster(file);
+    sp(30,"Загрузка видео...");
+    const result=await uploadVideo(file,caption||"Моё новое видео",posterBlob);
+    sp(100,"Готово!");
+    setTimeout(async()=>{
+      closeModal("uploadModal");pw.classList.remove("show");sp(0,"");
+      toast(result.savedToCloud?"Видео опубликовано! 🎉":"Видео сохранено локально 💾");
+      await refreshAllScreens();switchScreen("home");
+    },400);
+  }catch(e){
+    console.error(e);
+    toast("Ошибка: "+(e.message||"попробуй ещё"));
+    pw.classList.remove("show");sp(0,"");
+  }finally{submitBtn.disabled=false;submitBtn.textContent="Опубликовать";}
+}
+
+function openSearch(){
+  S.userHasInteracted=true;stopAllVideos();
+  const so=document.getElementById("searchOverlay");if(so)so.classList.add("open");
+  const si=document.getElementById("searchInput");if(si)si.value="";
+  renderSearchResults("");
+  setTimeout(()=>{const s=$("#searchInput");if(s)s.focus();},100);
+}
+function closeSearch(){const so=document.getElementById("searchOverlay");if(so)so.classList.remove("open");}
+
+async function renderSearchResults(query){
+  const body=document.getElementById("searchBody");if(!body||!sb)return;
+  const q=String(query||"").trim().toLowerCase();
+  body.innerHTML='<div style="text-align:center;color:#888;padding:40px 20px">Загрузка...</div>';
+  let videos=[];
+  try{
+    const qFull="id, user_id, caption, video_url, poster_url, views, created_at, profiles!videos_user_id_fkey(id, username, display_name, avatar_url), likes!likes_video_id_fkey(user_id), comments!comments_video_id_fkey(id)";
+    const qNoP="id, user_id, caption, video_url, views, created_at, profiles!videos_user_id_fkey(id, username, display_name, avatar_url), likes!likes_video_id_fkey(user_id), comments!comments_video_id_fkey(id)";
+    const build=qstr=>{
+      let sq=sb.from("videos").select(qstr).order("created_at",{ascending:false}).limit(20);
+      if(q)sq=sq.ilike("caption","%"+q+"%");
+      return sq;
+    };
+    let r=await build(S.noPosterColumn?qNoP:qFull);
+    if(r.error&&isPosterColErr(r.error)){S.noPosterColumn=true;r=await build(qNoP);}
+    videos=r.data||[];
+  }catch(e){}
+  if(!videos.length){body.innerHTML='<div style="text-align:center;color:#888;padding:40px 20px">Ничего не найдено</div>';return;}
+  const resolvedPosters=await Promise.all(videos.map(v=>v.poster_url?resolveMediaUrl(v.poster_url):Promise.resolve("")));
+  body.innerHTML=videos.map((v,i)=>{
+    const a=v.profiles||{};
+    const ps=resolvedPosters[i];
+    return `<div class="search-result" data-vid="${esc(v.id)}">${ps?`<img src="${esc(ps)}" alt="">`:'<div style="width:120px;height:160px;background:#111;flex-shrink:0"></div>'}<div class="search-result-info"><div class="search-result-caption">${esc(v.caption||"")}</div><div class="search-result-author">@${esc(a.username||"user")} · 👁 ${fmt(v.views||0)}</div></div></div>`;
+  }).join("");
+  document.querySelectorAll("#searchBody .search-result").forEach(el=>{
+    el.addEventListener("click",()=>{
+      closeSearch();const vid=el.dataset.vid;
+      const v=videos.find(x=>String(x.id)===String(vid));
+      if(v){S.feed=[v];openProfilePlayer(v.id,[v]);}
+    });
+  });
+}
+
+function getNotifs(){try{return JSON.parse(localStorage.getItem("tt_notifs_v2")||"[]");}catch{return[];}}
+function renderInbox(){
+  const body=document.getElementById("inboxBody");if(!body)return;
+  if(S.inboxTab==="notif"){
+    const n=getNotifs();
+    if(!n.length){body.innerHTML='<div class="inbox-empty">🔔<br>Пока нет уведомлений</div>';return;}
+    body.innerHTML=n.map(x=>`<div class="notif-item"><div class="notif-icon">${esc(x.icon)}</div><div class="notif-text">${esc(x.text)}</div></div>`).join("");
+    return;
+  }
+  if(!S.user){body.innerHTML='<div class="inbox-empty">💬<br>Войдите в аккаунт</div>';return;}
+  body.innerHTML='<div class="inbox-empty">✉️<br>СМС пока недоступны</div>';
+}
+
+function openEditProfile(){
+  if(!S.profile)return;
+  const en=$("#editNameInput"),eb=$("#editBioInput"),et=$("#editThoughtInput");
+  if(en)en.value=S.profile.display_name||S.profile.username||"";
+  if(eb)eb.value=S.profile.bio||"";
+  if(et)et.value=S.profile.thought||"";
+  openModal("editProfileModal");
+}
+
+async function saveProfile(){
+  if(!S.user)return;
+  const en=$("#editNameInput"),eb=$("#editBioInput"),et=$("#editThoughtInput");
+  try{
+    await updateProfile({
+      display_name:(en?en.value.trim():"")||(S.profile&&S.profile.username)||"user",
+      bio:eb?eb.value.trim():"",
+      thought:(et?et.value.trim():"")||"Что у вас на уме..."
+    });
+    await renderProfileFields();closeModal("editProfileModal");toast("Профиль сохранён");
+  }catch(e){
+    console.error(e);
+    toast("Ошибка: "+(e.message||"не удалось сохранить профиль"));
+  }
+}
+
+function openLightbox(src,caption){
+  if(!src)return;
+  const lb=document.getElementById("photoLightbox"),img=document.getElementById("lightboxImg"),cap=document.getElementById("lightboxCaption");
+  if(!lb||!img)return;
+  img.src=src;
+  if(cap){if(caption){cap.textContent=caption;cap.style.display="block";}else cap.style.display="none";}
+  lb.classList.add("open");document.body.style.overflow="hidden";
+}
+function closeLightbox(){const lb=document.getElementById("photoLightbox");if(lb)lb.classList.remove("open");document.body.style.overflow="";}
+
+function switchScreen(name,direction){
+  stopAllVideos();
+  document.querySelectorAll(".vcard.user-paused").forEach(c=>c.classList.remove("user-paused"));
+  const ca=document.querySelector(".screen.active");
+  if(ca&&ca.id==="screen-"+name)return;
+  $$(".screen").forEach(s=>s.classList.remove("active","slide-from-right","slide-from-left"));
+  const el=document.getElementById("screen-"+name);
+  if(el){
+    el.classList.add("active");
+    if(direction==="right")el.classList.add("slide-from-right");
+    else if(direction==="left")el.classList.add("slide-from-left");
+  }
+  $$(".nav-item").forEach(n=>n.classList.toggle("active",n.dataset.nav===name));
+  if(name==="profile")renderProfile();
+  if(name==="inbox")renderInbox();
+  if(name==="home"||name==="friends")setTimeout(()=>playVisibleVideos(name==="home"?"homeFeed":"friendsFeed"),150);
+}
+
+async function refreshAllScreens(){
+  await renderHomeFeed();await renderFriendsFeed();
+  if(document.getElementById("screen-profile").classList.contains("active"))renderProfile();
+  if(document.getElementById("screen-inbox").classList.contains("active"))renderInbox();
+}
+async function renderHomeFeed(){S.feed=await loadFeed("home");await renderFeed("homeFeed",S.feed);}
+async function renderFriendsFeed(){if(!S.user){await renderFeed("friendsFeed",[]);return;}const list=await loadFeed("following",S.user.id);await renderFeed("friendsFeed",list);}
+
+function setupTopBarScroll(fid,bid){
+  const f=document.getElementById(fid),b=document.getElementById(bid);if(!f||!b)return;
+  let tk=false;
+  f.addEventListener("scroll",()=>{
+    if(tk)return;tk=true;
+    requestAnimationFrame(()=>{if(f.scrollTop>30)b.classList.add("scrolled");else b.classList.remove("scrolled");tk=false;});
+  },{passive:true});
+}
+
+function toggleSound(){
+  S.userHasInteracted=true;S.isMuted=!S.isMuted;
+  const btn=$("#soundBtn");if(btn)btn.textContent=S.isMuted?"🔇":"🔊";
+  if(S.isMuted){document.querySelectorAll(".vcard video").forEach(v=>{v.muted=true;v.volume=0;});}
+  else{
+    const as=document.querySelector(".screen.active");
+    if(as){
+      const feed=as.querySelector(".feed");
+      if(feed){
+        const rect=feed.getBoundingClientRect();
+        feed.querySelectorAll(".vcard").forEach(card=>{
+          const r=card.getBoundingClientRect();
+          const vis=r.top>=rect.top-20&&r.top<rect.bottom-20;
+          const v=card.querySelector("video");
+          if(v&&vis&&!card.classList.contains("user-paused")){
+            v.muted=false;v.volume=0;
+            const fade=setInterval(()=>{if(v.paused){clearInterval(fade);return;}v.volume=Math.min(1,v.volume+0.05);if(v.volume>=0.99)clearInterval(fade);},15);
+          }
+        });
+      }
+    }
+  }
+  toast(S.isMuted?"Звук выключен":"Звук включён");
+}
+
+function bindEvents(){
+  on("splash","click",()=>{S.userHasInteracted=true;const s=$("#splash");if(s)s.classList.add("hidden");setTimeout(()=>playVisibleVideos("homeFeed"),100);});
+  document.addEventListener("click",()=>{
+    if(!S.userHasInteracted){
+      S.userHasInteracted=true;
+      setTimeout(()=>{
+        const a=document.querySelector(".screen.active");
+        if(a&&(a.id==="screen-home"||a.id==="screen-friends")){
+          const f=a.querySelector(".feed");playVisibleVideos(f?f.id:"homeFeed");
+        }
+      },50);
+    }
+  });
+  onAll(".nav-item","click",e=>switchScreen(e.currentTarget.dataset.nav));
+  on("soundBtn","click",toggleSound);
+  onAll("[data-close]","click",e=>closeModal(e.currentTarget.dataset.close));
+  onAll(".modal","click",e=>{if(e.target.classList.contains("modal"))closeModal(e.target.id);});
+  onAll("[data-authtab]","click",e=>setAuthMode(e.currentTarget.dataset.authtab));
+  on("loginBtn","click",handleLogin);
+  on("registerBtn","click",handleSignup);
+  on("forgotBtn","click",showForgot);
+  on("backToLoginBtn","click",()=>setAuthMode("login"));
+  on("forgotSubmitBtn","click",handleForgot);
+  on("newPasswordBtn","click",handleNewPassword);
+  on("guestLoginBtn","click",()=>{openModal("authModal");setAuthMode("login");});
+  on("profLogoutBtn","click",handleLogout);
+  on("profSettingsBtn","click",openEditProfile);
+  on("profUploadBtn","click",openUploadModal);
+  on("bannerChangeBtn","click",()=>{const el=$("#bannerFileInput");if(el)el.click();});
+  on("avatarWrap","click",e=>{e.stopPropagation();const el=$("#avatarFileInput");if(el)el.click();});
+  on("avatarFileInput","change",e=>{const f=e.target.files[0];if(f)uploadAvatar(f);e.target.value="";});
+  on("bannerFileInput","change",e=>{const f=e.target.files[0];if(f)uploadBanner(f);e.target.value="";});
+  on("editSaveBtn","click",saveProfile);
+  on("editChangeAvatarBtn","click",()=>{closeModal("editProfileModal");setTimeout(()=>{const el=$("#avatarFileInput");if(el)el.click();},150);});
+  on("editChangeBannerBtn","click",()=>{closeModal("editProfileModal");setTimeout(()=>{const el=$("#bannerFileInput");if(el)el.click();},150);});
+  onAll(".prof-tab","click",e=>{
+    document.querySelectorAll(".prof-tab").forEach(x=>x.classList.remove("active"));
+    e.currentTarget.classList.add("active");
+    S.currentProfileTab=e.currentTarget.id==="tabMine"?"mine":"liked";
+    renderProfileGrid();
+  });
+  on("uploadNavBtn","click",()=>{
+    if(!S.user){openModal("authModal");setAuthMode("login");return;}
+    openModal("plusMenuModal");
+  });
+  on("plusMenuUpload","click",()=>{closeModal("plusMenuModal");openUploadModal();});
+  on("uploadFileInput","change",e=>{
+    const f=e.target.files[0];if(!f)return;
+    const p=$("#uploadPreview");if(p){p.src=URL.createObjectURL(f);p.style.display="block";}
+  });
+  on("uploadSubmitBtn","click",handleUpload);
+  on("playerBackBtn","click",closeProfilePlayer);
+  on("homeSearchBtn","click",openSearch);
+  on("searchBackBtn","click",closeSearch);
+  on("searchInput","input",e=>renderSearchResults(e.target.value));
+  on("searchSubmitBtn","click",()=>{const i=$("#searchInput");renderSearchResults(i?i.value:"");});
+  on("commentSendBtn","click",addCommentFromInput);
+  on("commentInput","keydown",e=>{if(e.key==="Enter")addCommentFromInput();});
+  on("loginPassword","keydown",e=>{if(e.key==="Enter"){const b=$("#loginBtn");if(b)b.click();}});
+  on("regPassword2","keydown",e=>{if(e.key==="Enter"){const b=$("#registerBtn");if(b)b.click();}});
+  onAll(".inbox-tab","click",e=>{S.inboxTab=e.currentTarget.dataset.inboxtab;document.querySelectorAll(".inbox-tab").forEach(t=>t.classList.remove("active"));e.currentTarget.classList.add("active");renderInbox();});
+  onAll(".top-tab","click",e=>{
+    const tab=e.currentTarget,name=tab.dataset.toptab;
+    const g=tab.closest(".top-tabs");
+    if(g)g.querySelectorAll(".top-tab").forEach(t=>t.classList.remove("active"));
+    tab.classList.add("active");
+    if(name==="following")renderFriendsFeed();
+    else if(name==="foryou")renderHomeFeed();
+    else if(name==="friends")renderFriendsFeed();
+  });
+  on("lightboxClose","click",closeLightbox);
+  on("photoLightbox","click",e=>{if(e.target.id==="photoLightbox")closeLightbox();});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape")closeLightbox();});
+  on("bannerImg","click",async e=>{
+    e.stopPropagation();
+    const bs=S.profile&&S.profile.banner_url?await resolveMediaUrl(S.profile.banner_url):"";
+    if(bs)openLightbox(bs,"@"+((S.profile&&S.profile.username)||"user"));
+  });
+}
+
+function startAudioGuard(){
+  setInterval(()=>{
+    const all=[...document.querySelectorAll("video")].filter(v=>!v.paused&&v.volume>0.01);
+    if(all.length<=1)return;
+    let w=null,ms=0;
+    all.forEach(v=>{
+      const r=v.getBoundingClientRect();
+      const a=Math.max(0,r.width)*Math.max(0,r.height);
+      const iv=r.bottom>0&&r.top<window.innerHeight&&r.right>0&&r.left<window.innerWidth;
+      const sc=v.closest(".screen");
+      const oa=!sc||sc.classList.contains("active");
+      if(iv&&oa&&a>ms){ms=a;w=v;}
+    });
+    all.forEach(v=>{if(v!==w){v.muted=true;v.volume=0;}});
+  },300);
+}
+
+async function onAuthChanged(session){
+  if(session&&session.user){
+    S.user=session.user;
+    if(!S.profile)S.profile=getFallbackProfile(S.user);
+    await syncProfileWithDB();
+  }else{S.user=null;S.profile=null;}
+  await refreshAllScreens();
+  if(document.getElementById("screen-profile").classList.contains("active"))renderProfile();
+}
+
+async function init(){
+  bindEvents();
+  setupFeedScroll("homeFeed");setupFeedScroll("friendsFeed");
+  setupPlayerScroll();
+  setupTopBarScroll("homeFeed","homeTopBar");
+  setupTopBarScroll("friendsFeed","friendsTopBar");
+  startAudioGuard();
+  try{await LocalDB.open();}catch(e){}
+  if(sb){
+    sb.auth.onAuthStateChange(async(event,session)=>{
+      if(event==="PASSWORD_RECOVERY"){showResetPasswordForm();return;}
+      if(session&&session.user){
+        if(!S.user||S.user.id!==session.user.id){
+          S.user=session.user;
+          S.profile=getFallbackProfile(S.user);
+        }
+        await syncProfileWithDB();
+        await refreshAllScreens();
+        if(document.getElementById("screen-profile").classList.contains("active"))renderProfile();
+      }else if(event==="SIGNED_OUT"){
+        S.user=null;S.profile=null;renderProfile();refreshAllScreens();
+      }
+    });
+    const{data}=await sb.auth.getSession();
+    if(data&&data.session&&data.session.user){
+      S.user=data.session.user;
+      S.profile=getFallbackProfile(S.user);
+      await syncProfileWithDB();
+      await refreshAllScreens();
+    }else{await refreshAllScreens();}
+  }else{await refreshAllScreens();}
+  setTimeout(()=>{if(!S.feed.length)toast("Нажмите + чтобы загрузить первое видео");},1500);
+}
+
+document.addEventListener("DOMContentLoaded",init);
+</script>
+</body>
+</html>
