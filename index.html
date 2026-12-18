@@ -715,7 +715,8 @@ async function uploadImageToBucket(bucket,prefix,file){
 async function uploadAvatar(file){
   try{
     toast("📤 Загрузка аватара...");
-    const publicUrl=await uploadImageToBucket("avatars","avatar",file);
+    // Используем существующий бакет "media" вместо несуществующего "avatars"
+    const publicUrl=await uploadImageToBucket("media","avatar",file);
     await updateProfile({avatar_url:publicUrl});
     S.cacheBust=Date.now();
     await syncProfileWithDB(true);
@@ -730,7 +731,8 @@ async function uploadAvatar(file){
 async function uploadBanner(file){
   try{
     toast("📤 Загрузка баннера...");
-    const publicUrl=await uploadImageToBucket("banners","banner",file);
+    // Используем существующий бакет "media" вместо несуществующего "banners"
+    const publicUrl=await uploadImageToBucket("media","banner",file);
     await updateProfile({banner_url:publicUrl});
     S.cacheBust=Date.now();
     await syncProfileWithDB(true);
@@ -775,10 +777,11 @@ async function uploadVideo(file,caption,posterBlob){
   let posterUrl=null;
   if(posterBlob&&!S.noPosterColumn){
     try{
+      // Используем существующий бакет "media" вместо несуществующего "posters"
       const pPath=S.user.id+"/"+mediaKey+"_poster.jpg";
-      const{error:pErr}=await sb.storage.from("posters").upload(pPath,posterBlob,{contentType:"image/jpeg",upsert:true});
+      const{error:pErr}=await sb.storage.from("media").upload(pPath,posterBlob,{contentType:"image/jpeg",upsert:true});
       if(!pErr){
-        const{data:pData}=sb.storage.from("posters").getPublicUrl(pPath);
+        const{data:pData}=sb.storage.from("media").getPublicUrl(pPath);
         posterUrl=pData.publicUrl;
       }
     }catch(e){}
