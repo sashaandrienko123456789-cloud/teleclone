@@ -483,17 +483,14 @@ function extractLocalKey(url){
 
 function addCacheBust(url){
   if(!url||typeof url!=="string"||url.startsWith("data:")||url.startsWith("blob:")||url.startsWith("local:"))return url;
-  // Remove previous cache-bust params to avoid accumulation
   try{
-    const u=new URL(url, location.origin);
+    const u=new URL(url,location.origin);
     u.searchParams.delete("v");
     u.searchParams.delete("t");
     const clean=u.toString();
-    const sep=clean.includes("?")?"&":"?";
-    return clean+sep+"v="+S.cacheBust;
+    return clean+(clean.includes("?")?"&":"?")+"v="+S.cacheBust;
   }catch(e){
-    const sep=url.includes("?")?"&":"?";
-    return url+sep+"v="+S.cacheBust;
+    return url+(url.includes("?")?"&":"?")+"v="+S.cacheBust;
   }
 }
 
@@ -503,62 +500,14 @@ async function resolveMediaUrl(url){
   if(url.startsWith("local:")){
     const key=extractLocalKey(url);
     if(!key)return "";
-    // Always re-check blob existence; invalidate stale object URLs
-    if(S.mediaUrlCache[key]){
-      try{
-        // Quick validity check is hard; we keep and recreate only on miss
-        return S.mediaUrlCache[key];
-      }catch(e){
-        delete S.mediaUrlCache[key];
-      }
-    }
+    if(S.mediaUrlCache[key])return S.mediaUrlCache[key];
     const blob=await LocalDB.get(key);
-    if(!blob){
-      delete S.mediaUrlCache[key];
-      return "";
-    }
-    // Revoke old if any
-    if(S.mediaUrlCache[key]){
-      try{URL.revokeObjectURL(S.mediaUrlCache[key]);}catch(e){}
-    }
+    if(!blob)return "";
     const u=URL.createObjectURL(blob);
     S.mediaUrlCache[key]=u;
     return u;
   }
   return url;
-}
-
-/** Safe image setter with automatic fallback on error (prevents "disappearing" media) */
-function setSafeImage(imgOrContainer, url, options={}){
-  const {fallbackText="♪", isAvatar=false, onFail=null}=options;
-  if(!imgOrContainer)return;
-  const applyFallback=()=>{
-    if(onFail){onFail();return;}
-    if(imgOrContainer.tagName==="IMG"){
-      imgOrContainer.removeAttribute("src");
-      imgOrContainer.style.display="none";
-      if(imgOrContainer.parentElement && isAvatar){
-        imgOrContainer.parentElement.textContent=fallbackText;
-      }
-    }else{
-      imgOrContainer.innerHTML="";
-      imgOrContainer.textContent=fallbackText;
-    }
-  };
-  if(!url){applyFallback();return;}
-  if(imgOrContainer.tagName==="IMG"){
-    imgOrContainer.onerror=()=>{applyFallback();};
-    imgOrContainer.onload=()=>{imgOrContainer.style.display="block";};
-    imgOrContainer.src=url;
-  }else{
-    const img=document.createElement("img");
-    img.alt="";
-    img.onerror=()=>{applyFallback();};
-    img.onload=()=>{/* ok */};
-    img.src=url;
-    imgOrContainer.innerHTML="";
-    imgOrContainer.appendChild(img);
-  }
 }
 
 function getFallbackProfile(user){
@@ -715,7 +664,6 @@ async function uploadImageToBucket(bucket,prefix,file){
 async function uploadAvatar(file){
   try{
     toast("📤 Загрузка аватара...");
-    // Используем существующий бакет "media" вместо несуществующего "avatars"
     const publicUrl=await uploadImageToBucket("media","avatar",file);
     await updateProfile({avatar_url:publicUrl});
     S.cacheBust=Date.now();
@@ -731,7 +679,6 @@ async function uploadAvatar(file){
 async function uploadBanner(file){
   try{
     toast("📤 Загрузка баннера...");
-    // Используем существующий бакет "media" вместо несуществующего "banners"
     const publicUrl=await uploadImageToBucket("media","banner",file);
     await updateProfile({banner_url:publicUrl});
     S.cacheBust=Date.now();
@@ -777,7 +724,6 @@ async function uploadVideo(file,caption,posterBlob){
   let posterUrl=null;
   if(posterBlob&&!S.noPosterColumn){
     try{
-      // Используем существующий бакет "media" вместо несуществующего "posters"
       const pPath=S.user.id+"/"+mediaKey+"_poster.jpg";
       const{error:pErr}=await sb.storage.from("media").upload(pPath,posterBlob,{contentType:"image/jpeg",upsert:true});
       if(!pErr){
@@ -925,11 +871,10 @@ async function buildVideoCard(video,index){
     const ps=await resolveMediaUrl(video.poster_url);
     if(ps)v.poster=addCacheBust(ps);
   }
-  // Critical: handle video load errors so the card doesn't stay black/empty
   v.addEventListener("error",()=>{
     card.innerHTML='<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#666;text-align:center;padding:20px"><div style="font-size:60px">🎬</div><div style="font-size:14px;font-weight:600">Видео недоступно</div><div style="font-size:12px;color:#555">Файл удалён или нет доступа</div></div>';
   });
-  v.src=videoSrc; // set src after error handler
+  v.src=videoSrc;
 
   const playIcon=document.createElement("div");playIcon.className="play-icon";playIcon.textContent="▶";
   const info=document.createElement("div");info.className="vinfo";
@@ -944,9 +889,7 @@ async function buildVideoCard(video,index){
   if(isLocal){const b=document.createElement("div");b.className="local-badge";b.textContent="💾 ЛОКАЛЬНОЕ";card.append(b);}
   card.append(playIcon,info,sidebar,progress);
   const sidebarAvatar=sidebar.querySelector(".sidebar-avatar");
-  if(sidebarAvatar&&avatarSrc){
-    sidebarAvatar.addEventListener("click",e=>{e.stopPropagation();openLightbox(avatarSrc,"@"+(author.username||"user"));});
-  }
+  if(sidebarAvatar&&avatarSrc)sidebarAvatar.addEventListener("click",e=>{e.stopPropagation();openLightbox(avatarSrc,"@"+(author.username||"user"));});
   const followBtn=sidebar.querySelector('[data-action="follow"]');
   if(followBtn&&video.user_id){
     isFollowing(video.user_id).then(f=>{followBtn.classList.toggle("following",f);followBtn.textContent=f?"✓":"+";});
@@ -1155,38 +1098,28 @@ async function renderProfileFields(){
   if(ph)ph.textContent="@"+(S.profile.username||"user");
   if(pb)pb.textContent=S.profile.bio||"—";
   if(tb)tb.textContent=S.profile.thought||"Что у вас на уме...";
-
   const letter=(S.profile.username||"?")[0].toUpperCase();
   const av=$("#avatarDisplay");
   if(av){
     const rawAv=await resolveMediaUrl(S.profile.avatar_url);
     const avSrc=rawAv?addCacheBust(rawAv):"";
     if(avSrc){
-      // Clear previous content and use safe image with letter fallback
       av.innerHTML="";
       const img=document.createElement("img");
       img.alt="";
-      img.onerror=()=>{
-        img.remove();
-        av.textContent=letter;
-      };
-      img.onload=()=>{/* keep */};
+      img.onerror=()=>{img.remove();av.textContent=letter;};
       img.src=avSrc;
       av.appendChild(img);
     }else{
       av.textContent=letter;
     }
   }
-
   const bi=$("#bannerImg");
   if(bi){
     const rawBs=await resolveMediaUrl(S.profile.banner_url);
     const bs=rawBs?addCacheBust(rawBs):"";
     if(bs){
-      bi.onerror=()=>{
-        bi.style.display="none";
-        bi.removeAttribute("src");
-      };
+      bi.onerror=()=>{bi.style.display="none";bi.removeAttribute("src");};
       bi.onload=()=>{bi.style.display="block";};
       bi.src=bs;
     }else{
@@ -1252,7 +1185,7 @@ async function renderProfileGrid(){
         const ph=document.createElement("div");
         ph.style.cssText="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#1a1a2e;color:#555;font-size:20px";
         ph.textContent="▶";
-        item.insertBefore(ph, item.firstChild);
+        item.insertBefore(ph,item.firstChild);
       };
       item.appendChild(img);
     }else{
@@ -1457,7 +1390,7 @@ async function renderSearchResults(query){
     const a=v.profiles||{};
     const ps=resolvedPosters[i];
     const thumb=ps
-      ? `<img src="${esc(ps)}" alt="" onerror="this.onerror=null;this.src='';this.style.background='#111';this.style.objectFit='none'">`
+      ? `<img src="${esc(ps)}" alt="" onerror="this.onerror=null;this.style.display='none'">`
       : `<div style="width:120px;height:160px;background:#111;flex-shrink:0"></div>`;
     return `<div class="search-result" data-vid="${esc(v.id)}">${thumb}<div class="search-result-info"><div class="search-result-caption">${esc(v.caption||"")}</div><div class="search-result-author">@${esc(a.username||"user")} · 👁 ${fmt(v.views||0)}</div></div></div>`;
   }).join("");
@@ -1688,7 +1621,6 @@ async function onAuthChanged(session){
 }
 
 async function init(){
-  // Force fresh media URLs on every full page load (helps with "disappearing" media)
   S.cacheBust=Date.now();
   bindEvents();
   setupFeedScroll("homeFeed");setupFeedScroll("friendsFeed");
