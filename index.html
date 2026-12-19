@@ -1,0 +1,201 @@
+const STORAGE_BUCKET = 'media'; // Точное имя бакета в Supabase Storage
+
+/**
+ * 1. Надёжное получение URL:
+ * - отсекает временные blob: ссылки
+ * - разворачивает старые /sign/ ссылки Supabase в публичные
+ * - поддерживает local: ключи из IndexedDB (LocalDB)
+ */
+async function resolveMediaUrl(rawPath) {
+  if (!rawPath || typeof rawPath !== 'string') return '';
+
+  if (rawPath.startsWith('blob:')) return '';
+
+  if (rawPath.startsWith('local:')) {
+    const key = extractLocalKey(rawPath);
+    if (!key) return '';
+    if (S.mediaUrlCache[key]) return S.mediaUrlCache[key];
+    const blob = await LocalDB.get(key);
+    if (!blob) return '';
+    const objectUrl = URL.createObjectURL(blob);
+    S.mediaUrlCache[key] = objectUrl;
+    return objectUrl;
+  }
+
+  if (rawPath.startsWith('http://') || rawPath.startsWith('https://')) {
+    const signMatch = rawPath.match(/\/storage\/v1\/object\/sign\/([^/]+)\/(.+?)(\?|$)/);
+    if (signMatch && sb) {
+      const [, bucket, filePath] = signMatch;
+      const { data } = sb.storage.from(bucket).getPublicUrl(decodeURIComponent(filePath));
+      return data?.publicUrl || '';
+    }
+    return rawPath;
+  }
+
+  if (!sb) return '';
+  const cleanPath = rawPath.replace(/^\/+/, '');
+  const { data } = sb.storage.from(STORAGE_BUCKET).getPublicUrl(cleanPath);
+  return data?.publicUrl || '';
+}
+
+/**
+ * Вспомогательная функция загрузки файла в Supabase Storage
+ */
+async function uploadFileToStorage(folder, file, bucket = STORAGE_BUCKET) {
+  if (!S.user) throw new Error('Пользователь не авторизован');
+  if (!sb) throw new Error('Supabase не загрузился');
+
+  const rawExt = (file.name && file.name.split('.').pop() || '').toLowerCase();
+  const ext = /^[a-z0-9]+$/.test(rawExt) ? rawExt : 'bin';
+  const filePath = `${folder}/${S.user.id}_${Date.now()}.${ext}`;
+
+  const { error: uploadError } = await sb.storage
+    .from(bucket)
+    .upload(filePath, file, {
+      cacheControl: '3600',
+      upsert: true,
+      contentType: file.type || 'application/octet-stream'
+    });
+
+  if (uploadError) throw uploadError;
+
+  const { data } = sb.storage.from(bucket).getPublicUrl(filePath);
+  return data.publicUrl;
+}
+
+/**
+ * 2. Загрузка и сохранение АВАТАРКИ
+ */
+async function uploadAvatar(file) {
+  if (!S.user) return;
+  try {
+    toast('Загрузка аватара...');
+    const publicUrl = await uploadFileToStorage('avatars', file, STORAGE_BUCKET);
+
+    await updateProfile({ avatar_url: publicUrl });
+    S.cacheBust = Date.now();
+    await syncProfileWithDB(true);
+    await renderProfileFields();
+    toast('Аватар обновлён!');
+  } catch (err) {
+    console.error('Ошибка загрузки аватара:', err);
+    toast('Не удалось загрузить аватар');
+  }
+}
+
+/**
+ * 3. Загрузка и сохранение БАННЕРА
+ */
+async function uploadBanner(file) {
+  if (!S.user) return;
+  try {
+    toast('Загрузка баннера...');
+    const publicUrl = await uploadFileToStorage('banners', file, STORAGE_BUCKET);
+
+    await updateProfile({ banner_url: publicUrl });
+    S.cacheBust = Date.now();
+    await syncProfileWithDB(true);
+    await renderProfileFields();
+    toast('Баннер обновлён!');
+  } catch (err) {
+    console.error('Ошибка загрузки баннера:', err);
+    toast('Не удалось загрузить баннер');
+  }
+}
+
+/**
+ * 4. Загрузка и публикация ВИДЕО (с постером и прогрессом из index.html)
+ */
+async function handleUpload() {
+  if (!S.user) {
+    openModal('authModal');
+    setAuthMode('login');
+    return;
+  }
+
+  const fileInput = $('#uploadFileInput');
+  const captionInput = $('#uploadCaption');
+  const file = fileInput?.files?.[0];
+
+  if (!file) {
+    toast('Выберите видеофайл');
+    return;
+  }
+  if (file.size > 100 * 1024 * 1024) {
+    toast('Слишком большой (>100 МБ)');
+    return;
+  }
+
+  const btn = $('#uploadSubmitBtn');
+  const pw = $('#uploadProgressWrap');
+  const pf = $('#uploadProgressFill');
+  const pt = $('#uploadProgressText');
+  const pp = $('#uploadProgressPct');
+  const setProgress = (pct, text) => {
+    if (pf) pf.style.width = pct + '%';
+    if (pp) pp.textContent = Math.round(pct) + '%';
+    if (pt && text) pt.textContent = text;
+  };
+
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Обработка...';
+  }
+  if (pw) pw.classList.add('show');
+
+  try {
+    setProgress(10, 'Генерация обложки...');
+    const posterBlob = await generatePoster(file);
+
+    setProgress(35, 'Загрузка видео...');
+    const videoUrl = await uploadFileToStorage('videos', file, 'videos');
+
+    let posterUrl = null;
+    if (posterBlob && !S.noPosterColumn) {
+      try {
+        const posterFile = new File([posterBlob], 'poster.jpg', { type: 'image/jpeg' });
+        posterUrl = await uploadFileToStorage('posters', posterFile, STORAGE_BUCKET);
+      } catch (_) {}
+    }
+
+    setProgress(75, 'Сохранение в базу...');
+    const mediaKey = makeMediaKey();
+    const caption = captionInput ? captionInput.value.trim() || 'Моё новое видео' : 'Моё новое видео';
+    const payload = {
+      user_id: S.user.id,
+      video_url: videoUrl,
+      poster_url: posterUrl,
+      caption
+    };
+
+    let res;
+    if (S.videoIdType === 'bigint') {
+      res = await insertVideoRow(payload, null);
+    } else {
+      res = await insertVideoRow(payload, mediaKey);
+      if (res.error && isBigintIdErr(res.error)) {
+        S.videoIdType = 'bigint';
+        res = await insertVideoRow(payload, null);
+      } else if (!res.error && !S.videoIdType) {
+        S.videoIdType = 'uuid';
+      }
+    }
+    if (res.error) throw res.error;
+
+    setProgress(100, 'Готово!');
+    closeModal('uploadModal');
+    toast('Видео опубликовано!');
+    await refreshAllScreens();
+    switchScreen('home');
+  } catch (err) {
+    console.error('Ошибка загрузки видео:', err);
+    toast('Ошибка при загрузке видео');
+  } finally {
+    if (pw) pw.classList.remove('show');
+    setProgress(0, '');
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Опубликовать';
+    }
+  }
+}
