@@ -71,7 +71,7 @@ html,body{width:100%;height:100dvh;background:#000;color:#fff;overflow:hidden;di
 .action-btn{display:flex;flex-direction:column;align-items:center;background:none;border:none;color:#fff;cursor:pointer;font-size:12px;gap:4px}
 .icon-circle{width:45px;height:45px;border-radius:50%;background:rgba(30,30,30,.7);display:flex;align-items:center;justify-content:center;font-size:21px}
 .liked .icon-circle{color:#fe2c55}
-.bottom-nav{flex-shrink:0;height:68px;padding-bottom:env(safe-area-inset-bottom,0px);background:#000;border-top:1px solid #222;display:flex;justify-content:space-between;align-items:center;padding:0 6px;z-index:25}
+.bottom-nav{flex-shrink:0;height:68px;padding-bottom:env(safe-area-inset-bottom,0px);background:#000;border-top:1px solid #222;display:flex;justify-content:space-between;align-items:center;padding:0 6px;z-index:58;position:relative}
 .nav-item{flex:1;height:100%;background:none;border:none;color:#888;font-size:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;position:relative}
 .nav-item.active{color:#fff;font-weight:700}
 .nav-icon{font-size:24px;line-height:1.1}
@@ -185,7 +185,7 @@ html,body{width:100%;height:100dvh;background:#000;color:#fff;overflow:hidden;di
 .comment-item{background:#262626;padding:10px;border-radius:8px;font-size:14px}
 .comment-form{display:flex;gap:8px}
 .comment-form input{flex:1}
-.profile-player{position:absolute;inset:0;background:#000;z-index:55;display:none;flex-direction:column}
+.profile-player{position:absolute;top:0;left:0;right:0;bottom:calc(68px + env(safe-area-inset-bottom,0px));background:#000;z-index:55;display:none;flex-direction:column}
 .profile-player.open{display:flex}
 .player-header{position:absolute;top:12px;left:12px;right:12px;z-index:60;display:flex;align-items:center;gap:10px}
 .player-back{background:rgba(15,15,20,.6);border:none;color:#fff;width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:20px}
@@ -712,35 +712,77 @@ async function uploadImageToBucket(bucket,prefix,file){
   return data.publicUrl;
 }
 
+function fileToDataUrl(file){
+  return new Promise((res,rej)=>{
+    const r=new FileReader();
+    r.onload=()=>res(r.result);
+    r.onerror=()=>rej(r.error);
+    r.readAsDataURL(file);
+  });
+}
+
 async function uploadAvatar(file){
   try{
     toast("📤 Загрузка аватара...");
-    // Используем существующий бакет "media" вместо несуществующего "avatars"
-    const publicUrl=await uploadImageToBucket("media","avatar",file);
-    await updateProfile({avatar_url:publicUrl});
+    const dataUrl=await fileToDataUrl(file);
+    const av=$("#avatarDisplay");
+    if(av){
+      av.innerHTML="";
+      const img=document.createElement("img");
+      img.alt="";
+      img.src=dataUrl;
+      av.appendChild(img);
+    }
+    // Всегда сохраняем резервную копию локально для этого пользователя
+    try{localStorage.setItem("tt_avatar_"+S.user.id, dataUrl);}catch(e){}
+    let savedUrl=dataUrl;
+    try{
+      const publicUrl=await uploadImageToBucket("media","avatar",file);
+      await updateProfile({avatar_url:publicUrl});
+      savedUrl=publicUrl;
+      toast("✅ Аватар сохранён в облако");
+    }catch(cloudErr){
+      console.warn("uploadAvatar cloud fallback:",cloudErr);
+      try{await updateProfile({avatar_url:dataUrl});}catch(e2){}
+      toast("⚠️ Аватар сохранён локально: "+(cloudErr.message||"нет доступа к media"));
+    }
+    S.profile={...(S.profile||getFallbackProfile(S.user)),avatar_url:savedUrl};
     S.cacheBust=Date.now();
-    await syncProfileWithDB(true);
     await renderProfileFields();
-    toast("✅ Аватар обновлён");
   }catch(e){
-    console.error(e);
-    toast("Ошибка: "+(e.message||"не удалось сохранить аватар"));
+    console.error("uploadAvatar error:",e);
+    toast("Ошибка аватара: "+(e.message||"не удалось сохранить"));
   }
 }
 
 async function uploadBanner(file){
   try{
     toast("📤 Загрузка баннера...");
-    // Используем существующий бакет "media" вместо несуществующего "banners"
-    const publicUrl=await uploadImageToBucket("media","banner",file);
-    await updateProfile({banner_url:publicUrl});
+    const dataUrl=await fileToDataUrl(file);
+    const bi=$("#bannerImg");
+    if(bi){
+      bi.onerror=null;
+      bi.src=dataUrl;
+      bi.style.display="block";
+    }
+    try{localStorage.setItem("tt_banner_"+S.user.id, dataUrl);}catch(e){}
+    let savedUrl=dataUrl;
+    try{
+      const publicUrl=await uploadImageToBucket("media","banner",file);
+      await updateProfile({banner_url:publicUrl});
+      savedUrl=publicUrl;
+      toast("✅ Баннер сохранён в облако");
+    }catch(cloudErr){
+      console.warn("uploadBanner cloud fallback:",cloudErr);
+      try{await updateProfile({banner_url:dataUrl});}catch(e2){}
+      toast("⚠️ Баннер сохранён локально: "+(cloudErr.message||"нет доступа к media"));
+    }
+    S.profile={...(S.profile||getFallbackProfile(S.user)),banner_url:savedUrl};
     S.cacheBust=Date.now();
-    await syncProfileWithDB(true);
     await renderProfileFields();
-    toast("✅ Баннер обновлён");
   }catch(e){
-    console.error(e);
-    toast("Ошибка: "+(e.message||"не удалось сохранить баннер"));
+    console.error("uploadBanner error:",e);
+    toast("Ошибка баннера: "+(e.message||"не удалось сохранить"));
   }
 }
 
@@ -1173,7 +1215,8 @@ async function renderProfileFields(){
   const letter=(S.profile.username||"?")[0].toUpperCase();
   const av=$("#avatarDisplay");
   if(av){
-    const rawAvUrl=S.profile.avatar_url||"";
+    const localAv=(S.user&&localStorage.getItem("tt_avatar_"+S.user.id))||"";
+    const rawAvUrl=S.profile.avatar_url||localAv||"";
     const rawAv=rawAvUrl?await resolveMediaUrl(rawAvUrl):"";
     const avSrc=rawAv?addCacheBust(rawAv):"";
     if(avSrc){
@@ -1204,7 +1247,8 @@ async function renderProfileFields(){
 
   const bi=$("#bannerImg");
   if(bi){
-    const rawBnUrl=S.profile.banner_url||"";
+    const localBn=(S.user&&localStorage.getItem("tt_banner_"+S.user.id))||"";
+    const rawBnUrl=S.profile.banner_url||localBn||"";
     const rawBs=rawBnUrl?await resolveMediaUrl(rawBnUrl):"";
     const bs=rawBs?addCacheBust(rawBs):"";
     if(bs){
@@ -1556,6 +1600,7 @@ function openLightbox(src,caption){
 function closeLightbox(){const lb=document.getElementById("photoLightbox");if(lb)lb.classList.remove("open");document.body.style.overflow="";}
 
 function switchScreen(name,direction){
+  closeProfilePlayer();
   stopAllVideos();
   document.querySelectorAll(".vcard.user-paused").forEach(c=>c.classList.remove("user-paused"));
   const ca=document.querySelector(".screen.active");
