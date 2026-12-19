@@ -770,6 +770,7 @@ async function uploadVideo(file,caption,posterBlob){
   if(!/^[a-z0-9]+$/.test(ext))ext="mp4";
   let type=file.type;if(!type||!type.startsWith("video/"))type="video/mp4";
   const vPath=S.user.id+"/"+mediaKey+"."+ext;
+  try{await LocalDB.save(mediaKey,file);}catch(e){}
   const{error:vErr}=await sb.storage.from("videos").upload(vPath,file,{contentType:type,upsert:false});
   if(vErr)throw new Error("Storage (videos): "+vErr.message);
   const{data:vData}=sb.storage.from("videos").getPublicUrl(vPath);
@@ -807,6 +808,7 @@ async function loadFeed(type,userId){
   if(!sb)return[];
   const qFull="id, user_id, caption, video_url, poster_url, views, created_at, profiles!videos_user_id_fkey(id, username, display_name, avatar_url), likes!likes_video_id_fkey(user_id), comments!comments_video_id_fkey(id)";
   const qNoP="id, user_id, caption, video_url, views, created_at, profiles!videos_user_id_fkey(id, username, display_name, avatar_url), likes!likes_video_id_fkey(user_id), comments!comments_video_id_fkey(id)";
+  const qSimple="*";
   const run=async(q)=>{
     let query=sb.from("videos").select(q).order("created_at",{ascending:false}).limit(30);
     if(type==="user"&&userId)query=query.eq("user_id",userId);
@@ -819,12 +821,24 @@ async function loadFeed(type,userId){
     return await query;
   };
   let result;
-  if(S.noPosterColumn)result=await run(qNoP);
-  else{
+  if(S.simpleVideosQuery){
+    result=await run(qSimple);
+  }else if(S.noPosterColumn){
+    result=await run(qNoP);
+  }else{
     result=await run(qFull);
     if(result.error&&isPosterColErr(result.error)){S.noPosterColumn=true;result=await run(qNoP);}
   }
-  if(result.error){console.warn("loadFeed:",result.error.message);return[];}
+  if(result.error&&!S.simpleVideosQuery){
+    console.warn("loadFeed join fallback:",result.error.message);
+    S.simpleVideosQuery=true;
+    result=await run(qSimple);
+  }
+  if(result.error){
+    console.warn("loadFeed:",result.error.message);
+    if(!S._warnedFeed){S._warnedFeed=true;toast("Ошибка загрузки ленты: "+result.error.message);}
+    return[];
+  }
   return result.data||[];
 }
 
