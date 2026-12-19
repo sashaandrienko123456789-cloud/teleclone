@@ -572,8 +572,12 @@ async function syncProfileWithDB(forceRefresh){
   if(!S.user||!sb)return null;
   const fb=S.profile||getFallbackProfile(S.user);
   try{
+    if(S.noProfilesTable)return S.profile;
     const{data,error}=await sb.from("profiles").select("*").eq("id",S.user.id).maybeSingle();
-    if(error)throw error;
+    if(error){
+      if((error.message||"").toLowerCase().includes("profiles")){S.noProfilesTable=true;return S.profile;}
+      throw error;
+    }
     if(data){
       S.profile=forceRefresh?{...data}:{...fb,...data};
       return S.profile;
@@ -878,10 +882,16 @@ async function loadFeed(type,userId){
   }
   if(result.error){
     console.warn("loadFeed:",result.error.message);
-    if(!S._warnedFeed){S._warnedFeed=true;toast("Ошибка загрузки ленты: "+result.error.message);}
     return[];
   }
-  return result.data||[];
+  const rows=result.data||[];
+  // Attach current user's profile if missing (when public.profiles table doesn't exist yet)
+  rows.forEach(r=>{
+    if(!r.profiles&&S.user&&r.user_id===S.user.id&&S.profile){
+      r.profiles={id:S.user.id,username:S.profile.username,display_name:S.profile.display_name,avatar_url:S.profile.avatar_url};
+    }
+  });
+  return rows;
 }
 
 async function deleteVideo(videoId){
@@ -1008,8 +1018,9 @@ async function buildVideoCard(video,index){
     isFollowing(video.user_id).then(f=>{followBtn.classList.toggle("following",f);followBtn.textContent=f?"✓":"+";});
     followBtn.addEventListener("click",async e=>{
       e.stopPropagation();
+      const btn=e.currentTarget||followBtn;
       if(!S.user){openModal("authModal");setAuthMode("login");return;}
-      try{const now=await toggleFollow(video.user_id);followBtn.classList.toggle("following",now);followBtn.textContent=now?"✓":"+";}catch(err){toast(err.message);}
+      try{const now=await toggleFollow(video.user_id);if(btn){btn.classList.toggle("following",now);btn.textContent=now?"✓":"+";}}catch(err){toast(err.message);}
     });
   }
   let viewCounted=false;
@@ -1544,8 +1555,9 @@ async function renderSearchResults(query){
       if(q)sq=sq.ilike("caption","%"+q+"%");
       return sq;
     };
-    let r=await build(S.noPosterColumn?qNoP:qFull);
-    if(r.error&&isPosterColErr(r.error)){S.noPosterColumn=true;r=await build(qNoP);}
+    let r=await build(S.simpleVideosQuery?"*":(S.noPosterColumn?qNoP:qFull));
+    if(r.error&&isPosterColErr(r.error)){S.noPosterColumn=true;r=await build(S.simpleVideosQuery?"*":qNoP);}
+    if(r.error&&!S.simpleVideosQuery){S.simpleVideosQuery=true;r=await build("*");}
     videos=r.data||[];
   }catch(e){}
   if(!videos.length){body.innerHTML='<div style="text-align:center;color:#888;padding:40px 20px">Ничего не найдено</div>';return;}
