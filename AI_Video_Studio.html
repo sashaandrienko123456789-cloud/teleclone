@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Video Studio — Генератор видео с ИИ</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            studio: {
+              bg: '#090a0f',
+              panel: '#12141c',
+              card: '#181b25',
+              border: 'rgba(255, 255, 255, 0.08)',
+              accent: '#6366f1',
+              accentHover: '#4f46e5',
+              cyan: '#06b6d4',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #090a0f;
+      color: #f3f4f6;
+      background-image: 
+        radial-gradient(circle at 15% 0%, rgba(99, 102, 241, 0.14) 0%, transparent 40%),
+        radial-gradient(circle at 85% 15%, rgba(6, 182, 212, 0.10) 0%, transparent 35%);
+      min-height: 100vh;
+    }
+
+    .glass {
+      background: rgba(18, 20, 28, 0.78);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .glass-card {
+      background: rgba(24, 27, 37, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    /* Тонкий скроллбар */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    /* Анимация свечения кнопки */
+    .btn-glow {
+      background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #06b6d4 100%);
+      background-size: 200% 200%;
+      transition: all 0.3s ease;
+    }
+    .btn-glow:hover:not(:disabled) {
+      background-position: 100% 0%;
+      box-shadow: 0 0 24px rgba(99, 102, 241, 0.45);
+      transform: translateY(-1px);
+    }
+    .btn-glow:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* Анимация для лоадера */
+    @keyframes pulseRing {
+      0% { transform: scale(0.92); opacity: 0.8; }
+      50% { transform: scale(1.06); opacity: 0.35; }
+      100% { transform: scale(0.92); opacity: 0.8; }
+    }
+    .pulse-ring {
+      animation: pulseRing 2.2s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+
+  <!-- Уведомления (Toast) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Верхняя панель навигации -->
+  <header class="sticky top-0 z-30 glass border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+          <i data-lucide="clapperboard" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white leading-tight">AI Video Studio</h1>
+          <p class="text-[11px] text-gray-400 hidden sm:block">Персональная студия генерации видео</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Индикатор текущего режима -->
+        <button onclick="openSettingsModal()" id="mode-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors bg-emerald-500/10 text-emerald-300 border-emerald-500/25 hover:bg-emerald-500/20">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="mode-badge-text">Демо-режим</span>
+        </button>
+
+        <!-- Кнопка настроек API -->
+        <button onclick="openSettingsModal()" class="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-200 transition-colors flex items-center gap-2" title="Настройки и API">
+          <i data-lucide="settings-2" class="w-4 h-4"></i>
+          <span class="text-xs font-medium hidden md:inline">Настройки API</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Основной контент -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- ЛЕВАЯ КОЛОНКА: Панель ввода -->
+      <section class="lg:col-span-5 xl:col-span-4 flex flex-col gap-5 glass rounded-2xl p-5 sm:p-6 shadow-2xl">
+        
+        <!-- Промпт -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label for="prompt-input" class="text-sm font-semibold text-gray-200 flex items-center gap-2">
+              <i data-lucide="sparkles" class="w-4 h-4 text-indigo-400"></i>
+              Описание сцены (Промпт)
+            </label>
+            <button onclick="fillRandomPrompt()" type="button" class="text-xs font-medium text-indigo-300 hover:text-indigo-200 flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/20 transition-colors">
+              <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+              Случайная идея
+            </button>
+          </div>
+          <textarea 
+            id="prompt-input" 
+            rows="4" 
+            placeholder="Например: Ночной киберпанк-город под дождём, неоновые отражения на мокром асфальте, плавный пролёт камеры сквозь переулок, киношное освещение, 4K..."
+            class="w-full rounded-xl bg-black/40 border border-white/10 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 text-sm text-gray-100 placeholder-gray-500 p-3.5 outline-none resize-none transition-all"
+          ></textarea>
+          <div class="flex items-center justify-between mt-1.5">
+            <span class="text-[11px] text-gray-500">Поддерживается русский и английский</span>
+            <span id="char-count" class="text-[11px] text-gray-500">0 симв.</span>
+          </div>
+        </div>
+
+        <!-- Image-to-Video (Опционально) -->
+        <div>
+          <label class="text-sm font-semibold text-gray-200 flex items-center gap-2 mb-2">
+            <i data-lucide="image-plus" class="w-4 h-4 text-cyan-400"></i>
+            Исходный кадр <span class="text-xs font-normal text-gray-500">(опционально)</span>
+          </label>
+          
+          <div id="drop-zone" onclick="document.getElementById('image-input').click()" class="relative border-2 border-dashed border-white/15 hover:border-indigo-400/60 bg-black/25 hover:bg-indigo-500/5 rounded-xl p-4 text-center cursor-pointer transition-all">
+            <input type="file" id="image-input" accept="image/*" class="hidden" />
+            
+            <!-- Состояние без изображения -->
+            <div id="upload-placeholder" class="flex flex-col items-center gap-1.5 py-2">
+              <div class="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-gray-400">
+                <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+              </div>
+              <p class="text-xs font-medium text-gray-300">Нажмите или перетащите фото</p>
+              <p class="text-[11px] text-gray-500">PNG, JPG или WEBP для Image-to-Video</p>
+            </div>
+
+            <!-- Превью загруженного изображения -->
+            <div id="upload-preview-wrapper" class="hidden relative rounded-lg overflow-hidden max-h-40">
+              <img id="upload-preview-img" src="" alt="Превью кадра" class="w-full h-36 object-cover rounded-lg" />
+              <button type="button" onclick="removeUploadedImage(event)" class="absolute top-2 right-2 p-1.5 rounded-lg bg-black/75 hover:bg-rose-600 text-white transition-colors" title="Удалить изображение">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+              <div class="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-black/70 text-[10px] text-gray-200" id="upload-filename">image.png</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Выбор модели -->
+        <div>
+          <label for="model-select" class="text-sm font-semibold text-gray-200 flex items-center gap-2 mb-2">
+            <i data-lucide="cpu" class="w-4 h-4 text-violet-400"></i>
+            Модель ИИ
+          </label>
+          <select id="model-select" class="w-full rounded-xl bg-black/40 border border-white/10 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 text-sm text-gray-100 p-3 outline-none transition-all cursor-pointer">
+            <option value="wan-2.2" class="bg-studio-panel">Wan 2.2 (Быстрая / Эконом)</option>
+            <option value="kling-2.1" class="bg-studio-panel">Kling v2.1 (Киношная)</option>
+            <option value="veo-3" class="bg-studio-panel">Google Veo 3 (Со звуком)</option>
+            <option value="luma-ray-2" class="bg-studio-panel">Luma Ray 2 (Плавная физика)</option>
+          </select>
+        </div>
+
+        <!-- Соотношение сторон -->
+        <div>
+          <label class="text-sm font-semibold text-gray-200 flex items-center gap-2 mb-2">
+            <i data-lucide="ratio" class="w-4 h-4 text-amber-400"></i>
+            Соотношение сторон
+          </label>
+          <div class="grid grid-cols-3 gap-2" id="aspect-group">
+            <button type="button" data-aspect="16:9" class="aspect-btn active py-2.5 px-2 rounded-xl border text-xs font-medium flex flex-col items-center gap-1 transition-all bg-indigo-500/20 border-indigo-500/60 text-white">
+              <span class="w-6 h-3.5 border-2 border-current rounded-[2px]"></span>
+              16:9
+            </button>
+            <button type="button" data-aspect="9:16" class="aspect-btn py-2.5 px-2 rounded-xl border text-xs font-medium flex flex-col items-center gap-1 transition-all bg-black/30 border-white/10 text-gray-400 hover:bg-white/5 hover:text-gray-200">
+              <span class="w-3.5 h-5 border-2 border-current rounded-[2px]"></span>
+              9:16
+            </button>
+            <button type="button" data-aspect="1:1" class="aspect-btn py-2.5 px-2 rounded-xl border text-xs font-medium flex flex-col items-center gap-1 transition-all bg-black/30 border-white/10 text-gray-400 hover:bg-white/5 hover:text-gray-200">
+              <span class="w-4 h-4 border-2 border-current rounded-[2px]"></span>
+              1:1
+            </button>
+          </div>
+        </div>
+
+        <!-- Длительность -->
+        <div>
+          <label class="text-sm font-semibold text-gray-200 flex items-center gap-2 mb-2">
+            <i data-lucide="timer" class="w-4 h-4 text-emerald-400"></i>
+            Длительность ролика
+          </label>
+          <div class="grid grid-cols-4 gap-2" id="duration-group">
+            <button type="button" data-duration="4" class="duration-btn py-2 rounded-xl border text-xs font-semibold transition-all bg-black/30 border-white/10 text-gray-400 hover:bg-white/5 hover:text-gray-200">4 сек</button>
+            <button type="button" data-duration="5" class="duration-btn active py-2 rounded-xl border text-xs font-semibold transition-all bg-indigo-500/20 border-indigo-500/60 text-white">5 сек</button>
+            <button type="button" data-duration="8" class="duration-btn py-2 rounded-xl border text-xs font-semibold transition-all bg-black/30 border-white/10 text-gray-400 hover:bg-white/5 hover:text-gray-200">8 сек</button>
+            <button type="button" data-duration="10" class="duration-btn py-2 rounded-xl border text-xs font-semibold transition-all bg-black/30 border-white/10 text-gray-400 hover:bg-white/5 hover:text-gray-200">10 сек</button>
+          </div>
+        </div>
+
+        <!-- Кнопка генерации -->
+        <button id="generate-btn" onclick="startGeneration()" class="btn-glow w-full py-3.5 px-5 rounded-xl font-semibold text-white text-sm flex items-center justify-center gap-2.5 shadow-lg mt-1">
+          <i data-lucide="wand-2" class="w-4 h-4"></i>
+          <span>Сгенерировать видео</span>
+        </button>
+
+      </section>
+
+      <!-- ПРАВАЯ КОЛОНКА: Превью и История -->
+      <div class="lg:col-span-7 xl:col-span-8 flex flex-col gap-6">
+
+        <!-- Главная сцена (Плеер / Лоадер / Пустое состояние) -->
+        <section class="glass rounded-2xl p-4 sm:p-6 shadow-2xl">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+              <i data-lucide="monitor-play" class="w-4 h-4 text-indigo-400"></i>
+              <h2 class="text-sm font-semibold text-gray-200">Окно предпросмотра</h2>
+            </div>
+            <span id="stage-meta" class="text-[11px] text-gray-400 bg-white/5 px-2.5 py-1 rounded-full border border-white/5">Готово к запуску</span>
+          </div>
+
+          <!-- Контейнер сцены -->
+          <div id="stage-container" class="relative w-full min-h-[320px] sm:min-h-[400px] rounded-xl bg-black/60 border border-white/10 overflow-hidden flex items-center justify-center p-4">
+
+            <!-- 1. Состояние ожидания (Idle) -->
+            <div id="state-idle" class="text-center max-w-md px-4 py-8">
+              <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-indigo-500/20 to-cyan-500/20 border border-white/10 flex items-center justify-center">
+                <i data-lucide="film" class="w-8 h-8 text-indigo-300"></i>
+              </div>
+              <h3 class="text-base sm:text-lg font-semibold text-white mb-2">Ваше видео появится здесь</h3>
+              <p class="text-xs sm:text-sm text-gray-400 leading-relaxed mb-5">
+                Опишите сцену слева или нажмите «Случайная идея», выберите формат и запустите генерацию. В демо-режиме результат создаётся прямо в браузере.
+              </p>
+              <button type="button" onclick="fillRandomPrompt()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-gray-200 transition-colors">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i>
+                Попробовать пример
+              </button>
+            </div>
+
+            <!-- 2. Состояние загрузки (Progress) -->
+            <div id="state-loading" class="hidden w-full max-w-md text-center px-4 py-10">
+              <div class="relative w-20 h-20 mx-auto mb-6 flex items-center justify-center">
+                <div class="absolute inset-0 rounded-full border-2 border-indigo-500/40 pulse-ring"></div>
+                <div class="w-16 h-16 rounded-full border-2 border-t-indigo-400 border-r-cyan-400 border-b-transparent border-l-transparent animate-spin"></div>
+                <i data-lucide="sparkles" class="w-6 h-6 text-white absolute"></i>
+              </div>
+              <h3 id="loading-status" class="text-base font-semibold text-white mb-1.5">Анализ промпта...</h3>
+              <p id="loading-eta" class="text-xs text-gray-400 mb-5">Примерное время: ~6 сек</p>
+              
+              <!-- Прогресс-бар -->
+              <div class="w-full h-2.5 bg-white/10 rounded-full overflow-hidden mb-2">
+                <div id="loading-bar" class="h-full bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-400 rounded-full transition-all duration-300" style="width: 5%"></div>
+              </div>
+              <div class="flex justify-between text-[11px] text-gray-400">
+                <span id="loading-step-text">Подготовка нейросети</span>
+                <span id="loading-percent">5%</span>
+              </div>
+            </div>
+
+            <!-- 3. Готовый результат (Canvas Demo / Real Video) -->
+            <div id="state-result" class="hidden w-full flex flex-col items-center">
+              <div id="media-frame" class="relative w-full max-w-full flex items-center justify-center rounded-xl overflow-hidden bg-black shadow-2xl border border-white/10">
+                <!-- Демо-анимация на Canvas -->
+                <canvas id="demo-canvas" class="hidden max-h-[460px] w-auto max-w-full rounded-xl"></canvas>
+                <!-- Настоящее видео из API -->
+                <video id="real-video" class="hidden max-h-[460px] w-auto max-w-full rounded-xl" controls playsinline loop autoplay muted></video>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Панель действий под плеером (показывается когда есть результат) -->
+          <div id="result-actions" class="hidden mt-4 pt-4 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p id="result-prompt-caption" class="text-xs text-gray-300 line-clamp-2 flex-1"></p>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" onclick="copyCurrentPrompt()" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-gray-200 flex items-center gap-1.5 transition-colors">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                Копировать промпт
+              </button>
+              <button type="button" id="download-btn" onclick="downloadCurrentVideo()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white flex items-center gap-1.5 transition-colors shadow-lg shadow-indigo-600/20">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                <span id="download-btn-text">Скачать</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- История генераций -->
+        <section class="glass rounded-2xl p-5 sm:p-6 shadow-2xl">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+              <i data-lucide="history" class="w-4 h-4 text-cyan-400"></i>
+              <h2 class="text-sm font-semibold text-gray-200">История генераций</h2>
+              <span id="history-count" class="text-[11px] bg-white/10 text-gray-300 px-2 py-0.5 rounded-full">0</span>
+            </div>
+            <button onclick="clearHistory()" id="clear-history-btn" class="hidden text-xs text-gray-400 hover:text-rose-400 flex items-center gap-1 transition-colors">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              Очистить
+            </button>
+          </div>
+
+          <div id="history-empty" class="text-center py-8 border border-dashed border-white/10 rounded-xl">
+            <p class="text-xs text-gray-500">Здесь будут сохраняться ваши сгенерированные ролики (локально в браузере).</p>
+          </div>
+
+          <div id="history-grid" class="hidden grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Модальное окно настроек и API -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="glass w-full max-w-2xl rounded-2xl border border-white/15 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      
+      <!-- Шапка модального окна -->
+      <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="settings-2" class="w-5 h-5 text-indigo-400"></i>
+          <h3 class="text-base font-bold text-white">Режим работы и настройки API</h3>
+        </div>
+        <button onclick="closeSettingsModal()" class="p-1.5 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white transition-colors">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Тело модального окна -->
+      <div class="p-6 overflow-y-auto flex flex-col gap-5 text-sm">
+
+        <!-- Переключатель режимов -->
+        <div class="grid grid-cols-2 gap-3 p-1 bg-black/40 rounded-xl border border-white/10">
+          <button type="button" id="tab-demo" onclick="setModeTab('demo')" class="py-2.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+            <i data-lucide="play-circle" class="w-4 h-4"></i>
+            Демо-режим
+          </button>
+          <button type="button" id="tab-api" onclick="setModeTab('api')" class="py-2.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all text-gray-400 hover:text-gray-200 border border-transparent">
+            <i data-lucide="plug-zap" class="w-4 h-4"></i>
+            Реальный API
+          </button>
+        </div>
+
+        <!-- Описание Демо-режима -->
+        <div id="demo-settings-pane" class="p-4 rounded-xl bg-emerald-500/5 border border-emerald-500/20 text-xs text-gray-300 leading-relaxed">
+          <p class="font-semibold text-emerald-300 mb-1">Работает сразу и бесплатно</p>
+          <p>Интерфейс имитирует работу нейросети: показывает этапы рендера, генерирует уникальную анимированную визуализацию на основе вашего промпта и соотношения сторон, сохраняет результат в историю и позволяет скачать кадр.</p>
+        </div>
+
+        <!-- Настройки Реального API -->
+        <div id="api-settings-pane" class="hidden flex flex-col gap-4">
+          
+          <!-- Предупреждение о безопасности -->
+          <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25 flex items-start gap-3">
+            <i data-lucide="shield-alert" class="w-5 h-5 text-amber-400 shrink-0 mt-0.5"></i>
+            <p class="text-xs text-amber-200/90 leading-relaxed">
+              <strong>Важно для безопасности:</strong> Ключи хранятся только в вашем <code class="bg-black/40 px-1 rounded">localStorage</code>. Если вы публикуете сайт для других пользователей, обязательно используйте серверless-прокси (например, <strong>Netlify Functions</strong> или <strong>Supabase Edge Functions</strong>), чтобы не раскрывать свой API-ключ в браузере.
+            </p>
+          </div>
+
+          <!-- Провайдер -->
+          <div>
+            <label for="api-provider" class="block text-xs font-semibold text-gray-300 mb-1.5">Провайдер API</label>
+            <select id="api-provider" onchange="updateProviderPlaceholder()" class="w-full rounded-xl bg-black/40 border border-white/10 focus:border-indigo-500 text-xs text-gray-100 p-3 outline-none">
+              <option value="custom" class="bg-studio-panel">Свой Backend URL (Netlify / Supabase — рекомендуется)</option>
+              <option value="fal" class="bg-studio-panel">fal.ai (Прямой запрос)</option>
+              <option value="replicate" class="bg-studio-panel">Replicate (Прямой запрос)</option>
+            </select>
+          </div>
+
+          <!-- Endpoint URL -->
+          <div>
+            <label for="api-endpoint" class="block text-xs font-semibold text-gray-300 mb-1.5">Endpoint URL</label>
+            <input id="api-endpoint" type="url" placeholder="https://ваш-сайт.netlify.app/.netlify/functions/generate-video" class="w-full rounded-xl bg-black/40 border border-white/10 focus:border-indigo-500 text-xs text-gray-100 p-3 outline-none" />
+          </div>
+
+          <!-- API Ключ -->
+          <div>
+            <label for="api-key" class="block text-xs font-semibold text-gray-300 mb-1.5">API Ключ <span class="text-gray-500 font-normal">(не нужен, если ключ задан на сервере)</span></label>
+            <input id="api-key" type="password" placeholder="••••••••••••" class="w-full rounded-xl bg-black/40 border border-white/10 focus:border-indigo-500 text-xs text-gray-100 p-3 outline-none" />
+          </div>
+
+          <!-- Сниппет Netlify Function -->
+          <div class="rounded-xl border border-white/10 bg-black/40 overflow-hidden">
+            <div class="px-3.5 py-2.5 bg-white/5 border-b border-white/10 flex items-center justify-between">
+              <span class="text-[11px] font-semibold text-gray-300">netlify/functions/generate-video.js</span>
+              <button type="button" onclick="copyNetlifySnippet()" class="text-[11px] font-medium text-indigo-300 hover:text-indigo-200 flex items-center gap-1.5">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                Копировать код Netlify Function
+              </button>
+            </div>
+            <pre id="netlify-code" class="p-3.5 text-[11px] text-cyan-200/90 overflow-x-auto leading-relaxed font-mono">export async function handler(event) {
+  if (event.httpMethod !== "POST") {
+    return { statusCode: 405, body: "Method Not Allowed" };
+  }
+
+  const { prompt, model, aspectRatio, duration, image } = JSON.parse(event.body || "{}");
+  const FAL_KEY = process.env.FAL_KEY; // Задайте в настройках Netlify
+
+  const res = await fetch("https://queue.fal.run/fal-ai/wan/v2.2-a14b/text-to-video", {
+    method: "POST",
+    headers: {
+      "Authorization": `Key ${FAL_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ prompt, aspect_ratio: aspectRatio, num_frames: duration * 16 }),
+  });
+
+  const data = await res.json();
+  return {
+    statusCode: 200,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ videoUrl: data.video?.url || data.url, raw: data }),
+  };
+}</pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- Подвал модального окна -->
+      <div class="px-6 py-4 border-t border-white/10 flex items-center justify-end gap-3 bg-black/20">
+        <button onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-medium text-gray-300 transition-colors">Отмена</button>
+        <button onclick="saveSettings()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition-colors shadow-lg shadow-indigo-600/20">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Инициализация иконок
+    lucide.createIcons();
+
+    // Список случайных креативных промптов
+    const RANDOM_PROMPTS = [
+      "Ночной киберпанк-город под проливным дождём, неоновые вывески отражаются в мокром асфальте, плавный пролёт дрона сквозь улицу, киношное освещение, 4K.",
+      "Крошечный пушистый кот в скафандре гуляет по поверхности Марса на закате, поднимается золотая пыль, на горизонте видна Земля, реалистичная графика.",
+      "Замедленная съёмка: капля эспрессо падает в прозрачную стеклянную чашку с холодным молоком, красивые вихри и брызги, тёплый студийный свет.",
+      "Фантастический лес с гигантскими светящимися грибами и туманом, светлячки медленно поднимаются вверх, камера мягко движется вперёд, магическая атмосфера.",
+      "Спортивный электрокар едет по горному серпантину вдоль океана на рассвете, лучи солнца пробиваются сквозь облака, динамичная съёмка с вертолёта.",
+      "Старинный парусный корабль плывёт сквозь звёздное небо среди облаков, мягкое сияние луны, эпичная кинематографичная композиция."
+    ];
+
+    // Глобальное состояние приложения
+    const state = {
+      aspect: '16:9',
+      duration: 5,
+      uploadedImage: null,
+      uploadedImageName: '',
+      isGenerating: false,
+      currentResult: null, // { id, prompt, model, aspect, duration, mode, videoUrl, thumbnail, createdAt, seed }
+      canvasAnimId: null,
+      settings: {
+        mode: 'demo', // 'demo' | 'api'
+        provider: 'custom',
+        endpoint: '',
+        apiKey: ''
+      },
+      history: []
+    };
+
+    const STORAGE_KEYS = {
+      settings: 'ai_video_studio_settings_v1',
+      history: 'ai_video_studio_history_v1'
+    };
+
+    // Загрузка сохранённых данных при старте
+    function loadPersistedData() {
+      try {
+        const savedSettings = localStorage.getItem(STORAGE_KEYS.settings);
+        if (savedSettings) {
+          state.settings = { ...state.settings, ...JSON.parse(savedSettings) };
+        }
+        const savedHistory = localStorage.getItem(STORAGE_KEYS.history);
+        if (savedHistory) {
+          state.history = JSON.parse(savedHistory);
+        }
+      } catch (e) {
+        console.warn('Ошибка чтения localStorage:', e);
+      }
+      updateModeBadge();
+      renderHistory();
+    }
+
+    // Показать Toast-уведомление
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-500/20 border-emerald-500/40 text-emerald-200',
+        error: 'bg-rose-500/20 border-rose-500/40 text-rose-200',
+        info: 'bg-indigo-500/20 border-indigo-500/40 text-indigo-100'
+      };
+      const icons = {
+        success: 'check-circle-2',
+        error: 'alert-circle',
+        info: 'info'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto glass flex items-center gap-2.5 px-4 py-3 rounded-xl border text-xs font-medium shadow-xl transition-all duration-300 ${colors[type] || colors.info}`;
+      el.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i><span>${message}</span>`;
+      container.appendChild(el);
+      lucide.createIcons({ nodes: [el] });
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    // Подсчёт символов промпта
+    const promptInput = document.getElementById('prompt-input');
+    promptInput.addEventListener('input', () => {
+      document.getElementById('char-count').textContent = `${promptInput.value.length} симв.`;
+    });
+
+    // Случайный промпт
+    function fillRandomPrompt() {
+      const current = promptInput.value.trim();
+      const pool = RANDOM_PROMPTS.filter(p => p !== current);
+      const picked = pool[Math.floor(Math.random() * pool.length)] || RANDOM_PROMPTS[0];
+      promptInput.value = picked;
+      document.getElementById('char-count').textContent = `${picked.length} симв.`;
+      promptInput.focus();
+      showToast('Заполнена случайная идея!', 'info');
+    }
+
+    // Выбор соотношения сторон
+    document.querySelectorAll('.aspect-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.aspect-btn').forEach(b => {
+          b.className = 'aspect-btn py-2.5 px-2 rounded-xl border text-xs font-medium flex flex-col items-center gap-1 transition-all bg-black/30 border-white/10 text-gray-400 hover:bg-white/5 hover:text-gray-200';
+        });
+        btn.className = 'aspect-btn active py-2.5 px-2 rounded-xl border text-xs font-medium flex flex-col items-center gap-1 transition-all bg-indigo-500/20 border-indigo-500/60 text-white';
+        state.aspect = btn.dataset.aspect;
+      });
+    });
+
+    // Выбор длительности
+    document.querySelectorAll('.duration-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.duration-btn').forEach(b => {
+          b.className = 'duration-btn py-2 rounded-xl border text-xs font-semibold transition-all bg-black/30 border-white/10 text-gray-400 hover:bg-white/5 hover:text-gray-200';
+        });
+        btn.className = 'duration-btn active py-2 rounded-xl border text-xs font-semibold transition-all bg-indigo-500/20 border-indigo-500/60 text-white';
+        state.duration = parseInt(btn.dataset.duration, 10);
+      });
+    });
+
+    // Загрузка изображения (Drag & Drop + Click)
+    const dropZone = document.getElementById('drop-zone');
+    const imageInput = document.getElementById('image-input');
+
+    imageInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) handleImageFile(e.target.files[0]);
+    });
+
+    ['dragenter', 'dragover'].forEach(evt => {
+      dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropZone.classList.add('border-indigo-400', 'bg-indigo-500/10');
+      });
+    });
+    ['dragleave', 'drop'].forEach(evt => {
+      dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('border-indigo-400', 'bg-indigo-500/10');
+      });
+    });
+    dropZone.addEventListener('drop', (e) => {
+      const file = e.dataTransfer?.files?.[0];
+      if (file && file.type.startsWith('image/')) handleImageFile(file);
+    });
+
+    function handleImageFile(file) {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        state.uploadedImage = ev.target.result;
+        state.uploadedImageName = file.name;
+        document.getElementById('upload-preview-img').src = ev.target.result;
+        document.getElementById('upload-filename').textContent = file.name;
+        document.getElementById('upload-placeholder').classList.add('hidden');
+        document.getElementById('upload-preview-wrapper').classList.remove('hidden');
+        showToast('Исходный кадр загружен', 'success');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeUploadedImage(e) {
+      e.stopPropagation();
+      state.uploadedImage = null;
+      state.uploadedImageName = '';
+      imageInput.value = '';
+      document.getElementById('upload-preview-wrapper').classList.add('hidden');
+      document.getElementById('upload-placeholder').classList.remove('hidden');
+    }
+
+    // Управление модальным окном настроек
+    let pendingMode = 'demo';
+
+    function openSettingsModal() {
+      pendingMode = state.settings.mode;
+      setModeTab(pendingMode);
+      document.getElementById('api-provider').value = state.settings.provider || 'custom';
+      document.getElementById('api-endpoint').value = state.settings.endpoint || '';
+      document.getElementById('api-key').value = state.settings.apiKey || '';
+      updateProviderPlaceholder();
+
+      const modal = document.getElementById('settings-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSettingsModal() {
+      const modal = document.getElementById('settings-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function setModeTab(mode) {
+      pendingMode = mode;
+      const tabDemo = document.getElementById('tab-demo');
+      const tabApi = document.getElementById('tab-api');
+      const paneDemo = document.getElementById('demo-settings-pane');
+      const paneApi = document.getElementById('api-settings-pane');
+
+      if (mode === 'demo') {
+        tabDemo.className = 'py-2.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+        tabApi.className = 'py-2.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all text-gray-400 hover:text-gray-200 border border-transparent';
+        paneDemo.classList.remove('hidden');
+        paneApi.classList.add('hidden');
+      } else {
+        tabApi.className = 'py-2.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all bg-indigo-500/20 text-indigo-300 border border-indigo-500/30';
+        tabDemo.className = 'py-2.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all text-gray-400 hover:text-gray-200 border border-transparent';
+        paneDemo.classList.add('hidden');
+        paneApi.classList.remove('hidden');
+      }
+    }
+
+    function updateProviderPlaceholder() {
+      const provider = document.getElementById('api-provider').value;
+      const endpoint = document.getElementById('api-endpoint');
+      if (provider === 'custom') {
+        endpoint.placeholder = 'https://ваш-сайт.netlify.app/.netlify/functions/generate-video';
+      } else if (provider === 'fal') {
+        endpoint.placeholder = 'https://queue.fal.run/fal-ai/wan/v2.2-a14b/text-to-video';
+      } else {
+        endpoint.placeholder = 'https://api.replicate.com/v1/predictions';
+      }
+    }
+
+    function saveSettings() {
+      state.settings = {
+        mode: pendingMode,
+        provider: document.getElementById('api-provider').value,
+        endpoint: document.getElementById('api-endpoint').value.trim(),
+        apiKey: document.getElementById('api-key').value.trim()
+      };
+      localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(state.settings));
+      updateModeBadge();
+      closeSettingsModal();
+      showToast(state.settings.mode === 'demo' ? 'Включён демо-режим' : 'Настройки API сохранены', 'success');
+    }
+
+    function updateModeBadge() {
+      const badge = document.getElementById('mode-badge');
+      const text = document.getElementById('mode-badge-text');
+      if (state.settings.mode === 'demo') {
+        badge.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors bg-emerald-500/10 text-emerald-300 border-emerald-500/25 hover:bg-emerald-500/20';
+        badge.querySelector('span').className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        text.textContent = 'Демо-режим';
+      } else {
+        badge.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors bg-indigo-500/15 text-indigo-300 border-indigo-500/30 hover:bg-indigo-500/25';
+        badge.querySelector('span').className = 'w-2 h-2 rounded-full bg-indigo-400 animate-pulse';
+        text.textContent = 'Реальный API';
+      }
+    }
+
+    // Копирование сниппета Netlify Function (с fallback через execCommand)
+    function copyNetlifySnippet() {
+      const code = document.getElementById('netlify-code').textContent;
+      copyTextSafe(code, 'Код Netlify Function скопирован!');
+    }
+
+    function copyCurrentPrompt() {
+      if (!state.currentResult) return;
+      copyTextSafe(state.currentResult.prompt, 'Промпт скопирован в буфер');
+    }
+
+    function copyTextSafe(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg, 'success');
+      } catch (e) {
+        showToast('Не удалось скопировать текст', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // Переключение состояний сцены
+    function showStageState(name) {
+      document.getElementById('state-idle').classList.add('hidden');
+      document.getElementById('state-loading').classList.add('hidden');
+      document.getElementById('state-result').classList.add('hidden');
+      document.getElementById('result-actions').classList.add('hidden');
+
+      if (name === 'idle') document.getElementById('state-idle').classList.remove('hidden');
+      if (name === 'loading') document.getElementById('state-loading').classList.remove('hidden');
+      if (name === 'result') {
+        document.getElementById('state-result').classList.remove('hidden');
+        document.getElementById('result-actions').classList.remove('hidden');
+      }
+    }
+
+    // Запуск генерации
+    async function startGeneration() {
+      const prompt = promptInput.value.trim();
+      if (!prompt) {
+        showToast('Сначала введите описание сцены (промпт)', 'error');
+        promptInput.focus();
+        return;
+      }
+
+      if (state.isGenerating) return;
+      state.isGenerating = true;
+      stopCanvasAnimation();
+
+      const btn = document.getElementById('generate-btn');
+      btn.disabled = true;
+      btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Генерация...</span>`;
+      lucide.createIcons({ nodes: [btn] });
+
+      const modelSelect = document.getElementById('model-select');
+      const modelValue = modelSelect.value;
+      const modelLabel = modelSelect.options[modelSelect.selectedIndex].text;
+
+      showStageState('loading');
+      document.getElementById('stage-meta').textContent = `${modelLabel} • ${state.aspect} • ${state.duration} сек`;
+
+      try {
+        if (state.settings.mode === 'demo') {
+          await runDemoGeneration(prompt, modelValue, modelLabel);
+        } else {
+          await runRealApiGeneration(prompt, modelValue, modelLabel);
+        }
+      } catch (err) {
+        console.error(err);
+        showToast(`Ошибка генерации: ${err.message}`, 'error');
+        showStageState('idle');
+        document.getElementById('stage-meta').textContent = 'Ошибка';
+      } finally {
+        state.isGenerating = false;
+        btn.disabled = false;
+        btn.innerHTML = `<i data-lucide="wand-2" class="w-4 h-4"></i><span>Сгенерировать видео</span>`;
+        lucide.createIcons({ nodes: [btn] });
+      }
+    }
+
+    // Симуляция прогресса для демо-режима
+    async function runDemoGeneration(prompt, modelValue, modelLabel) {
+      const steps = [
+        { pct: 18, title: 'Анализ промпта...', sub: 'Разбивка на ключевые сцены', eta: 'Примерное время: ~4 сек' },
+        { pct: 46, title: 'Генерация кадров...', sub: 'Построение композиции и света', eta: 'Примерное время: ~3 сек' },
+        { pct: 74, title: 'Интерполяция движения...', sub: 'Плавные переходы между кадрами', eta: 'Примерное время: ~2 сек' },
+        { pct: 95, title: 'Рендер MP4...', sub: 'Финальная цветокоррекция', eta: 'Почти готово...' },
+      ];
+
+      for (const s of steps) {
+        updateLoadingUI(s.pct, s.title, s.sub, s.eta);
+        await delay(950);
+      }
+      updateLoadingUI(100, 'Готово!', 'Открываем предпросмотр', '0 сек');
+      await delay(300);
+
+      const seed = hashString(prompt + Date.now());
+      const item = {
+        id: 'vid_' + Date.now(),
+        prompt,
+        model: modelLabel,
+        modelId: modelValue,
+        aspect: state.aspect,
+        duration: state.duration,
+        mode: 'demo',
+        videoUrl: null,
+        imageOverlay: state.uploadedImage || null,
+        seed,
+        createdAt: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+      };
+
+      // Создаём миниатюру через canvas
+      item.thumbnail = renderCanvasThumbnail(item);
+      state.currentResult = item;
+      saveToHistory(item);
+      displayResult(item);
+      showToast('Демо-видео успешно сгенерировано!', 'success');
+    }
+
+    // Реальный запрос к API / Backend Proxy
+    async function runRealApiGeneration(prompt, modelValue, modelLabel) {
+      const { endpoint, apiKey, provider } = state.settings;
+      if (!endpoint) {
+        openSettingsModal();
+        throw new Error('Укажите Endpoint URL в настройках API');
+      }
+
+      updateLoadingUI(25, 'Отправка запроса в API...', `Провайдер: ${provider}`, 'Ожидаем ответ сервера');
+
+      const headers = { 'Content-Type': 'application/json' };
+      if (apiKey) {
+        headers['Authorization'] = provider === 'fal' ? `Key ${apiKey}` : `Bearer ${apiKey}`;
+      }
+
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          prompt,
+          model: modelValue,
+          aspectRatio: state.aspect,
+          duration: state.duration,
+          image: state.uploadedImage || undefined
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: проверьте URL и CORS`);
+      }
+
+      updateLoadingUI(78, 'Обработка ответа...', 'Загрузка готового MP4', 'Несколько секунд');
+      const data = await response.json();
+      const videoUrl = data.videoUrl || data.video?.url || data.url || data.output?.[0];
+
+      if (!videoUrl) {
+        throw new Error('Сервер не вернул ссылку на видео (videoUrl)');
+      }
+
+      const item = {
+        id: 'api_' + Date.now(),
+        prompt,
+        model: modelLabel,
+        modelId: modelValue,
+        aspect: state.aspect,
+        duration: state.duration,
+        mode: 'api',
+        videoUrl,
+        thumbnail: null,
+        seed: 0,
+        createdAt: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+      };
+
+      state.currentResult = item;
+      saveToHistory(item);
+      displayResult(item);
+      showToast('Видео успешно получено по API!', 'success');
+    }
+
+    function updateLoadingUI(pct, title, sub, eta) {
+      document.getElementById('loading-bar').style.width = `${pct}%`;
+      document.getElementById('loading-percent').textContent = `${pct}%`;
+      document.getElementById('loading-status').textContent = title;
+      document.getElementById('loading-step-text').textContent = sub;
+      document.getElementById('loading-eta').textContent = eta;
+    }
+
+    function delay(ms) {
+      return new Promise(res => setTimeout(res, ms));
+    }
+
+    function hashString(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return Math.abs(h);
+    }
+
+    function getCanvasDims(aspect) {
+      if (aspect === '9:16') return { w: 450, h: 800 };
+      if (aspect === '1:1') return { w: 640, h: 640 };
+      return { w: 800, h: 450 };
+    }
+
+    // Генерация уникальной палитры по seed
+    function getPalette(seed) {
+      const palettes = [
+        ['#1e1b4b', '#4f46e5', '#06b6d4', '#f472b6'],
+        ['#0f172a', '#7c3aed', '#ec4899', '#38bdf8'],
+        ['#064e3b', '#10b981', '#06b6d4', '#a78bfa'],
+        ['#431407', '#f97316', '#e11d48', '#facc15'],
+        ['#172554', '#2563eb', '#22d3ee', '#c084fc']
+      ];
+      return palettes[seed % palettes.length];
+    }
+
+    // Отрисовка миниатюры для истории
+    function renderCanvasThumbnail(item) {
+      const off = document.createElement('canvas');
+      off.width = 320;
+      off.height = 180;
+      const ctx = off.getContext('2d');
+      const [c0, c1, c2, c3] = getPalette(item.seed);
+
+      const grad = ctx.createLinearGradient(0, 0, off.width, off.height);
+      grad.addColorStop(0, c0);
+      grad.addColorStop(0.55, c1);
+      grad.addColorStop(1, c2);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, off.width, off.height);
+
+      ctx.globalAlpha = 0.35;
+      ctx.fillStyle = c3;
+      ctx.beginPath();
+      ctx.arc(off.width * 0.72, off.height * 0.35, 55, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.fillRect(10, off.height - 32, off.width - 20, 22);
+      ctx.fillStyle = '#fff';
+      ctx.font = '600 10px Inter, sans-serif';
+      const label = item.prompt.slice(0, 34) + (item.prompt.length > 34 ? '…' : '');
+      ctx.fillText(label, 16, off.height - 17);
+      return off.toDataURL('image/jpeg', 0.75);
+    }
+
+    // Отображение готового результата (Canvas или <video>)
+    function displayResult(item) {
+      stopCanvasAnimation();
+      showStageState('result');
+
+      const canvas = document.getElementById('demo-canvas');
+      const video = document.getElementById('real-video');
+      const dlText = document.getElementById('download-btn-text');
+
+      document.getElementById('result-prompt-caption').textContent = item.prompt;
+      document.getElementById('stage-meta').textContent = `${item.model} • ${item.aspect} • ${item.duration} сек`;
+
+      if (item.mode === 'api' && item.videoUrl) {
+        canvas.classList.add('hidden');
+        video.classList.remove('hidden');
+        video.src = item.videoUrl;
+        video.play().catch(() => {});
+        dlText.textContent = 'Скачать MP4';
+      } else {
+        video.classList.add('hidden');
+        video.pause();
+        canvas.classList.remove('hidden');
+        startDemoCanvasAnimation(canvas, item);
+        dlText.textContent = 'Скачать кадр (PNG)';
+      }
+    }
+
+    function stopCanvasAnimation() {
+      if (state.canvasAnimId) {
+        cancelAnimationFrame(state.canvasAnimId);
+        state.canvasAnimId = null;
+      }
+    }
+
+    // Живая анимированная демо-сцена на Canvas
+    function startDemoCanvasAnimation(canvas, item) {
+      const { w, h } = getCanvasDims(item.aspect);
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      const [c0, c1, c2, c3] = getPalette(item.seed);
+
+      // Генерация частиц
+      const particles = Array.from({ length: 28 }, (_, i) => ({
+        x: ((item.seed + i * 73) % 100) / 100,
+        y: ((item.seed + i * 41) % 100) / 100,
+        r: 1.5 + (i % 4),
+        speed: 0.04 + (i % 5) * 0.015,
+        phase: i * 0.6
+      }));
+
+      let overlayImg = null;
+      if (item.imageOverlay) {
+        overlayImg = new Image();
+        overlayImg.src = item.imageOverlay;
+      }
+
+      const start = performance.now();
+      const durationMs = item.duration * 1000;
+
+      function frame(now) {
+        const elapsed = (now - start) % durationMs;
+        const progress = elapsed / durationMs;
+        const t = now * 0.001;
+
+        // Фон с градиентом
+        const grad = ctx.createLinearGradient(0, 0, w, h);
+        grad.addColorStop(0, c0);
+        grad.addColorStop(0.5, c1);
+        grad.addColorStop(1, c2);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Если загружено фото — эффект Ken Burns (плавный зум)
+        if (overlayImg && overlayImg.complete && overlayImg.naturalWidth > 0) {
+          const scale = 1.05 + Math.sin(t * 0.6) * 0.05;
+          const dw = w * scale;
+          const dh = h * scale;
+          ctx.globalAlpha = 0.78;
+          ctx.drawImage(overlayImg, (w - dw) / 2, (h - dh) / 2, dw, dh);
+          ctx.globalAlpha = 1;
+        } else {
+          // Плавающие световые орбы
+          for (let i = 0; i < 3; i++) {
+            const ox = w * (0.25 + i * 0.25) + Math.sin(t * (0.5 + i * 0.2) + i) * (w * 0.12);
+            const oy = h * (0.35 + (i % 2) * 0.3) + Math.cos(t * (0.4 + i * 0.15)) * (h * 0.12);
+            const orb = ctx.createRadialGradient(ox, oy, 10, ox, oy, Math.min(w, h) * 0.42);
+            orb.addColorStop(0, i % 2 === 0 ? c3 + 'aa' : c2 + '88');
+            orb.addColorStop(1, 'transparent');
+            ctx.fillStyle = orb;
+            ctx.fillRect(0, 0, w, h);
+          }
+        }
+
+        // Частицы
+        ctx.fillStyle = 'rgba(255,255,255,0.65)';
+        for (const p of particles) {
+          const px = ((p.x + t * p.speed) % 1) * w;
+          const py = ((p.y + Math.sin(t + p.phase) * 0.03 + 1) % 1) * h;
+          ctx.beginPath();
+          ctx.arc(px, py, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Виньетка
+        const vig = ctx.createRadialGradient(w/2, h/2, Math.min(w, h)*0.25, w/2, h/2, Math.max(w, h)*0.75);
+        vig.addColorStop(0, 'transparent');
+        vig.addColorStop(1, 'rgba(0,0,0,0.52)');
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, w, h);
+
+        // Верхний бейдж «ДЕМО»
+        ctx.fillStyle = 'rgba(0,0,0,0.55)';
+        ctx.fillRect(16, 16, 118, 26);
+        ctx.fillStyle = '#34d399';
+        ctx.beginPath();
+        ctx.arc(28, 29, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '600 11px Inter, sans-serif';
+        ctx.fillText('ДЕМО-ПРЕВЬЮ', 39, 33);
+
+        // Подпись промпта внизу
+        ctx.fillStyle = 'rgba(0,0,0,0.58)';
+        ctx.fillRect(16, h - 54, w - 32, 34);
+        ctx.fillStyle = '#f3f4f6';
+        ctx.font = '500 12px Inter, sans-serif';
+        const shortPrompt = item.prompt.length > 62 ? item.prompt.slice(0, 62) + '…' : item.prompt;
+        ctx.fillText(shortPrompt, 26, h - 33);
+
+        // Прогресс-полоска цикла
+        ctx.fillStyle = 'rgba(255,255,255,0.2)';
+        ctx.fillRect(16, h - 14, w - 32, 3);
+        ctx.fillStyle = '#818cf8';
+        ctx.fillRect(16, h - 14, (w - 32) * progress, 3);
+
+        state.canvasAnimId = requestAnimationFrame(frame);
+      }
+      state.canvasAnimId = requestAnimationFrame(frame);
+    }
+
+    // Скачивание текущего результата
+    function downloadCurrentVideo() {
+      if (!state.currentResult) return;
+      const a = document.createElement('a');
+      if (state.currentResult.mode === 'api' && state.currentResult.videoUrl) {
+        a.href = state.currentResult.videoUrl;
+        a.download = `ai-video-${state.currentResult.id}.mp4`;
+        a.target = '_blank';
+        a.click();
+      } else {
+        const canvas = document.getElementById('demo-canvas');
+        a.href = canvas.toDataURL('image/png');
+        a.download = `ai-video-demo-${state.currentResult.id}.png`;
+        a.click();
+        showToast('Кадр сохранён в PNG', 'success');
+      }
+    }
+
+    // История генераций (localStorage)
+    function saveToHistory(item) {
+      state.history.unshift(item);
+      if (state.history.length > 18) state.history = state.history.slice(0, 18);
+      try {
+        localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(state.history));
+      } catch (e) {
+        console.warn('Недостаточно места в localStorage');
+      }
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const grid = document.getElementById('history-grid');
+      const empty = document.getElementById('history-empty');
+      const count = document.getElementById('history-count');
+      const clearBtn = document.getElementById('clear-history-btn');
+
+      count.textContent = state.history.length;
+
+      if (state.history.length === 0) {
+        grid.classList.add('hidden');
+        empty.classList.remove('hidden');
+        clearBtn.classList.add('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      grid.classList.remove('hidden');
+      clearBtn.classList.remove('hidden');
+
+      grid.innerHTML = state.history.map(item => `
+        <div onclick="openHistoryItem('${item.id}')" class="group relative glass-card rounded-xl overflow-hidden cursor-pointer hover:border-indigo-500/50 transition-all">
+          <div class="relative h-28 bg-black/50 overflow-hidden flex items-center justify-center">
+            ${item.thumbnail 
+              ? `<img src="${item.thumbnail}" alt="Превью" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />`
+              : `<div class="w-full h-full bg-gradient-to-br from-indigo-900/60 to-cyan-900/60 flex items-center justify-center"><i data-lucide="play" class="w-7 h-7 text-white/80"></i></div>`
+            }
+            <span class="absolute top-2 left-2 px-2 py-0.5 rounded bg-black/65 text-[10px] font-medium text-gray-200 border border-white/10">
+              ${item.aspect} • ${item.duration}с
+            </span>
+            <button onclick="deleteHistoryItem(event, '${item.id}')" class="absolute top-2 right-2 p-1.5 rounded-lg bg-black/70 hover:bg-rose-600 text-gray-300 hover:text-white opacity-0 group-hover:opacity-100 transition-all" title="Удалить">
+              <i data-lucide="trash-2" class="w-3 h-3"></i>
+            </button>
+          </div>
+          <div class="p-3">
+            <p class="text-xs text-gray-200 line-clamp-2 leading-snug mb-1.5">${escapeHtml(item.prompt)}</p>
+            <div class="flex items-center justify-between text-[10px] text-gray-500">
+              <span class="truncate max-w-[140px]">${item.model}</span>
+              <span>${item.createdAt}</span>
+            </div>
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons({ nodes: [grid] });
+    }
+
+    function escapeHtml(text) {
+      return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function openHistoryItem(id) {
+      const item = state.history.find(x => x.id === id);
+      if (!item) return;
+      state.currentResult = item;
+      promptInput.value = item.prompt;
+      document.getElementById('char-count').textContent = `${item.prompt.length} симв.`;
+      displayResult(item);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function deleteHistoryItem(e, id) {
+      e.stopPropagation();
+      state.history = state.history.filter(x => x.id !== id);
+      localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(state.history));
+      renderHistory();
+      showToast('Запись удалена из истории', 'info');
+    }
+
+    function clearHistory() {
+      state.history = [];
+      localStorage.removeItem(STORAGE_KEYS.history);
+      renderHistory();
+      showToast('История очищена', 'info');
+    }
+
+    // Старт
+    loadPersistedData();
+  </script>
+</body>
+</html>
