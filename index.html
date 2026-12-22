@@ -1,1843 +1,1225 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" class="dark">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>TeleClone</title>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
-*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
-html,body{width:100%;height:100dvh;background:#000;color:#fff;overflow:hidden;display:flex;justify-content:center}
-.app{position:relative;width:100%;max-width:460px;height:100dvh;background:#0b0b0e;display:flex;flex-direction:column;overflow:hidden}
-.splash{position:absolute;inset:0;background:#000;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:opacity .35s,transform .35s}
-.splash.hidden{opacity:0;pointer-events:none;transform:scale(1.06)}
-.holo{position:relative;width:110px;height:110px;display:flex;align-items:center;justify-content:center;margin-bottom:24px}
-.holo-ring{position:absolute;inset:0;border-radius:50%;border:2px solid transparent;border-top-color:#25f4ee;border-bottom-color:#fe2c55;animation:spinRing 1.4s linear infinite}
-.holo-logo{font-size:64px;font-weight:900;color:#fff;text-shadow:-3px -2px 0 #25f4ee,3px 2px 0 #fe2c55}
-.splash-title{font-size:26px;font-weight:800;margin-bottom:10px;background:linear-gradient(90deg,#25f4ee,#fff,#fe2c55);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
-.splash-sub{font-size:13px;color:#aaa;animation:pulseText 1.5s infinite}
-@keyframes spinRing{to{transform:rotate(360deg)}}
-@keyframes pulseText{0%,100%{opacity:.55}50%{opacity:1}}
-.screen{flex:1;width:100%;min-height:0;display:none;flex-direction:column;position:relative}
-.screen.active{display:flex}
-@keyframes slideInRight{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
-@keyframes slideInLeft{from{transform:translateX(-100%);opacity:0}to{transform:translateX(0);opacity:1}}
-.screen.slide-from-right{animation:slideInRight .32s cubic-bezier(.22,1,.36,1)}
-.screen.slide-from-left{animation:slideInLeft .32s cubic-bezier(.22,1,.36,1)}
-.feed{flex:1;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;background:#000;-webkit-overflow-scrolling:touch}
-.feed::-webkit-scrollbar{display:none}
-.vcard{position:relative;width:100%;height:100%;min-height:100%;scroll-snap-align:start;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.vcard video{width:100%;height:100%;object-fit:cover;background:#000;display:block}
-.vcard video::-webkit-media-controls{display:none!important}
-.vcard .play-icon{position:absolute;left:50%;top:50%;width:92px;height:92px;transform:translate(-50%,-50%);border-radius:50%;background:rgba(10,10,15,.82);display:flex;align-items:center;justify-content:center;font-size:36px;pointer-events:none;opacity:0;transition:opacity .2s;z-index:12}
-.vcard.user-paused .play-icon{opacity:1}
-.vcard .vinfo{position:absolute;bottom:18px;left:15px;right:80px;z-index:10;text-shadow:1px 1px 4px rgba(0,0,0,.95);pointer-events:none}
-.vcard .author{font-weight:700;font-size:16px;margin-bottom:6px}
-.vcard .caption{font-size:14px;line-height:1.35}
-.vcard .views-row{display:flex;align-items:center;gap:5px;margin-top:6px;font-size:12px;color:rgba(255,255,255,.82);font-weight:600}
-.vcard .vprogress{position:absolute;left:0;right:0;bottom:0;height:18px;display:flex;align-items:flex-end;z-index:18;cursor:pointer}
-.vcard .vptrack{width:100%;height:3px;background:rgba(255,255,255,.24)}
-.vcard .vpfill{height:100%;width:0%;background:linear-gradient(90deg,#25f4ee,#fe2c55)}
-.vcard .vloading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:linear-gradient(135deg,#1a1a2e,#16213e);z-index:5;pointer-events:none;transition:opacity .3s}
-.vcard .vloading.hide{opacity:0}
-.vcard .vloading .spinner{width:44px;height:44px;border:3px solid rgba(255,255,255,.15);border-top-color:#25f4ee;border-radius:50%;animation:spin2 .8s linear infinite}
-.vcard .vloading .ltxt{font-size:13px;color:#999;font-weight:500}
-.vcard .local-badge{position:absolute;top:14px;left:14px;z-index:14;background:rgba(254,44,85,.9);color:#fff;font-size:10.5px;font-weight:800;padding:4px 8px;border-radius:6px;letter-spacing:.3px}
-@keyframes spin2{to{transform:rotate(360deg)}}
-@keyframes heartBurst{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}20%{transform:translate(-50%,-50%) scale(1.2);opacity:1}40%{transform:translate(-50%,-50%) scale(1);opacity:1}100%{transform:translate(-50%,-120%) scale(1.4);opacity:0}}
-.top-bar{position:absolute;top:0;left:0;right:0;z-index:22;padding:12px 14px 10px;display:flex;align-items:center;justify-content:space-between;gap:10px;pointer-events:none;transition:background .3s,backdrop-filter .3s,box-shadow .3s}
-.top-bar.scrolled{background:linear-gradient(180deg,rgba(0,0,0,.75) 0%,rgba(0,0,0,.35) 60%,transparent 100%);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 4px 20px rgba(0,0,0,.3)}
-.top-bar>*{pointer-events:auto}
-.icon-btn{width:38px;height:38px;border-radius:50%;background:rgba(18,18,22,.55);border:1px solid rgba(255,255,255,.18);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;flex-shrink:0;transition:transform .15s,background .15s}
-.icon-btn:active{transform:scale(.9);background:rgba(254,44,85,.3);border-color:#fe2c55}
-.live-btn{display:flex;align-items:center;gap:5px;background:none;border:none;color:#fff;font-size:12px;font-weight:800;cursor:pointer;padding:8px 10px;border-radius:8px;letter-spacing:.3px}
-.live-btn-dot{width:8px;height:8px;border-radius:50%;background:#fe2c55;position:relative}
-.live-btn-dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:#fe2c55;animation:livePulseTop 1.5s infinite}
-@keyframes livePulseTop{0%{transform:scale(1);opacity:.9}70%{transform:scale(2.5);opacity:0}100%{transform:scale(1);opacity:0}}
-.live-btn-text{background:linear-gradient(90deg,#fe2c55,#ff6b9d);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
-.top-tabs{display:flex;gap:20px;flex:1;justify-content:center;position:relative}
-.top-tab{background:none;border:none;color:rgba(255,255,255,.6);font-size:16px;font-weight:700;cursor:pointer;padding:4px 2px 8px;position:relative;transition:color .25s;text-shadow:0 1px 4px rgba(0,0,0,.9);white-space:nowrap}
-.top-tab.active{color:#fff}
-.top-tab.active::after{content:"";position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:30px;height:2.5px;background:#fff;border-radius:2px;box-shadow:0 0 8px rgba(255,255,255,.6)}
-.sidebar{position:absolute;right:10px;bottom:18px;display:flex;flex-direction:column;align-items:center;gap:15px;z-index:15}
-.avatar-follow-wrap{position:relative;width:48px;height:48px;margin-bottom:8px}
-.sidebar-avatar{position:relative;width:50px;height:50px;border-radius:50%;background:#262626;overflow:visible;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;cursor:pointer;color:#fff;box-shadow:0 0 0 2.5px #fff,0 0 12px rgba(37,244,238,.35)}
-.sidebar-avatar::before{content:"";position:absolute;inset:-3px;border-radius:50%;background:conic-gradient(from 0deg,#25f4ee 0%,#fe2c55 50%,#25f4ee 100%);z-index:-1;animation:ringSpin 3s linear infinite}
-.sidebar-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
-@keyframes ringSpin{to{transform:rotate(360deg)}}
-.follow-plus{position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);width:22px;height:22px;border-radius:50%;background:#fe2c55;color:#fff;border:1.5px solid #000;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;cursor:pointer}
-.follow-plus.following{background:#fff;color:#fe2c55;font-size:12px}
-.action-btn{display:flex;flex-direction:column;align-items:center;background:none;border:none;color:#fff;cursor:pointer;font-size:12px;gap:4px}
-.icon-circle{width:45px;height:45px;border-radius:50%;background:rgba(30,30,30,.7);display:flex;align-items:center;justify-content:center;font-size:21px}
-.liked .icon-circle{color:#fe2c55}
-.bottom-nav{flex-shrink:0;height:68px;padding-bottom:env(safe-area-inset-bottom,0px);background:#000;border-top:1px solid #222;display:flex;justify-content:space-between;align-items:center;padding:0 6px;z-index:58;position:relative}
-.nav-item{flex:1;height:100%;background:none;border:none;color:#888;font-size:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;position:relative}
-.nav-item.active{color:#fff;font-weight:700}
-.nav-icon{font-size:24px;line-height:1.1}
-.upload-nav{flex:1;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
-.upload-btn{width:54px;height:34px;background:linear-gradient(90deg,#25f4ee 0%,#25f4ee 45%,#fe2c55 55%,#fe2c55 100%);border-radius:11px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1.5px solid rgba(255,255,255,.92);box-shadow:0 0 14px rgba(37,244,238,.5),0 0 16px rgba(254,44,85,.5)}
-.upload-btn span{background:#fff;color:#0b0b0e;width:44px;height:26px;border-radius:7.5px;display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:900}
-.upload-nav-label{font-size:10.5px;color:#e4e4ea;font-weight:700}
-.modal{position:absolute;inset:0;background:rgba(0,0,0,.88);z-index:70;display:none;flex-direction:column;justify-content:flex-end}
-.modal.open{display:flex}
-.modal-content{background:#1a1a1a;border-radius:16px 16px 0 0;padding:20px;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));max-height:88%;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
-.modal-header{display:flex;justify-content:space-between;align-items:center;font-weight:bold;font-size:16px;border-bottom:1px solid #333;padding-bottom:10px}
-.close-btn{background:none;border:none;color:#fff;font-size:24px;cursor:pointer}
-.field-label{font-size:12px;color:#bbb;font-weight:600;margin-top:2px}
-.modal-content input,.modal-content textarea{width:100%;background:#2a2a2a;border:1px solid #444;color:#fff;padding:11px;border-radius:8px;outline:none;font-size:14px;font-family:inherit}
-.primary-btn{background:linear-gradient(135deg,#fe2c55,#e01e48);color:#fff;border:none;padding:12px 16px;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer}
-.primary-btn:disabled{background:#555;cursor:not-allowed}
-.secondary-btn{background:#2a2a2a;color:#fff;border:1px solid #444;padding:10px;border-radius:8px;font-size:13px;cursor:pointer}
-.link-btn{background:none;border:none;color:#25f4ee;font-size:13px;cursor:pointer;padding:4px 0;text-align:left;text-decoration:underline}
-.auth-tabs{display:flex;background:#252525;border-radius:8px;padding:3px}
-.auth-tab{flex:1;background:none;border:none;color:#aaa;padding:8px;border-radius:6px;font-size:13.5px;font-weight:600;cursor:pointer}
-.auth-tab.active{background:#3a3a3a;color:#fff}
-.status-box{font-size:13px;padding:10px;border-radius:8px;display:none;line-height:1.4}
-.status-box.error{display:block;background:rgba(254,44,85,.18);color:#ff6b86;border:1px solid #fe2c55}
-.status-box.success{display:block;background:rgba(37,244,238,.15);color:#5efaf5;border:1px solid #25f4ee}
-.status-box.info{display:block;background:rgba(37,244,238,.10);color:#25f4ee;border:1px solid #25f4ee}
-.plus-menu .modal-content{padding:0;overflow:hidden;border-radius:18px 18px 0 0}
-.plus-menu-header{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid #2a2a2a}
-.plus-menu-header span{font-weight:700;font-size:16px;color:#fff}
-.plus-menu-close{background:none;border:none;color:#fff;font-size:26px;cursor:pointer;padding:0 4px;line-height:1}
-.plus-menu-list{display:flex;flex-direction:column;padding:8px}
-.plus-menu-item{display:flex;align-items:center;gap:14px;padding:14px;background:none;border:none;color:#fff;font-size:15px;font-weight:600;cursor:pointer;border-radius:10px;text-align:left;width:100%}
-.plus-menu-item .menu-icon{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
-.plus-menu-item .menu-icon.video{background:linear-gradient(135deg,#25f4ee,#00b8d4)}
-.plus-menu-item .menu-icon.live{background:linear-gradient(135deg,#fe2c55,#e01e48)}
-.plus-menu-item .menu-icon.camera{background:linear-gradient(135deg,#face15,#ff9500)}
-.plus-menu-item .menu-text{flex:1;min-width:0}
-.plus-menu-item .menu-title{font-weight:700;font-size:15px;color:#fff;margin-bottom:2px}
-.plus-menu-item .menu-sub{font-size:12px;color:#888;font-weight:400}
-.plus-menu-item .menu-arrow{color:#666;font-size:18px}
-.upload-progress-wrap{display:none;flex-direction:column;gap:6px;margin-top:8px}
-.upload-progress-wrap.show{display:flex}
-.upload-progress-label{display:flex;justify-content:space-between;font-size:12px;color:#25f4ee;font-weight:600}
-.upload-progress-track{width:100%;height:6px;background:#0a0a0a;border-radius:999px;overflow:hidden}
-.upload-progress-fill{height:100%;background:linear-gradient(90deg,#25f4ee,#fe2c55);width:0%;transition:width .2s;border-radius:999px}
-.inbox-screen{background:#0b0b0e;overflow:hidden}
-.inbox-top-bar{background:#0b0b0e;border-bottom:1px solid #1e1e22;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
-.inbox-top-title{font-size:18px;font-weight:800;color:#fff}
-.inbox-new-btn{background:#25f4ee;color:#050507;border:none;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:800;cursor:pointer}
-.inbox-tabs{display:flex;background:#0b0b0e;border-bottom:1px solid #1e1e22;flex-shrink:0}
-.inbox-tab{flex:1;padding:11px 0;background:none;border:none;color:#777;font-size:13px;font-weight:700;cursor:pointer;position:relative;display:flex;align-items:center;justify-content:center;gap:6px}
-.inbox-tab.active{color:#fff}
-.inbox-tab.active::after{content:"";position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);width:44px;height:2.5px;background:#25f4ee;border-radius:2px}
-.inbox-body{flex:1;overflow-y:auto;padding:10px 12px 20px}
-.inbox-empty{text-align:center;color:#666;padding:60px 20px;font-size:14px;line-height:1.5}
-.notif-item{display:flex;align-items:center;gap:12px;padding:12px;background:#1a1a1f;border-radius:14px;margin-bottom:8px;border:1px solid rgba(255,255,255,.05)}
-.notif-icon{width:44px;height:44px;border-radius:50%;background:#2a2a34;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
-.notif-text{flex:1;font-size:13.5px;line-height:1.4;color:#ddd}
-.profile-screen{background:#fff;color:#161823;overflow-y:auto}
-.prof-hero{position:relative;width:100%;height:200px;overflow:hidden;background:linear-gradient(135deg,#2b0a14,#6d1828 48%,#c93b2b)}
-.prof-banner{width:100%;height:100%;object-fit:cover;display:block;cursor:pointer}
-.prof-hero-overlay{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.22) 0%,transparent 55%,rgba(255,255,255,.15) 100%);pointer-events:none}
-.prof-top-actions{position:absolute;top:12px;left:12px;right:12px;z-index:6;display:flex;justify-content:space-between}
-.prof-icon-btn{width:36px;height:36px;border-radius:50%;background:rgba(24,24,28,.55);border:1px solid rgba(255,255,255,.16);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px}
-.prof-right-icons{display:flex;gap:8px}
-.prof-body{position:relative;background:#fff;color:#161823;border-radius:16px 16px 0 0;margin-top:-14px;padding:14px 16px 12px;z-index:5}
-.prof-main-row{display:flex;justify-content:space-between;gap:12px}
-.prof-identity{flex:1;min-width:0}
-.prof-name{font-size:22px;font-weight:800;color:#161823;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.prof-handle{font-size:13px;color:#545662;font-weight:500;margin-top:2px}
-.prof-avatar-col{position:relative;width:92px;flex-shrink:0;display:flex;flex-direction:column;align-items:center}
-.thought-bubble{align-self:flex-end;max-width:126px;background:#f4f4f6;color:#161823;font-size:11px;font-weight:600;padding:7px 10px;border-radius:14px;margin-bottom:6px;cursor:pointer;text-align:center}
-.avatar-wrap{position:relative;width:84px;height:84px;cursor:pointer}
-.avatar-circle{position:relative;width:84px;height:84px;border-radius:50%;border:3px solid #fff;background:#26262e;color:#fff;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:800;box-shadow:0 2px 10px rgba(0,0,0,.14),0 0 0 2px rgba(37,244,238,.3),0 0 0 4px rgba(254,44,85,.2)}
-.avatar-circle img{width:100%;height:100%;object-fit:cover;border-radius:50%}
-.avatar-plus{position:absolute;right:0;bottom:0;width:24px;height:24px;border-radius:50%;background:#20d5ec;color:#fff;border:2.5px solid #fff;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:900;z-index:3}
-.stats-row{display:flex;gap:22px;margin-top:12px}
-.stat-box{display:flex;flex-direction:column}
-.stat-val{font-size:17px;font-weight:800;color:#161823}
-.stat-lbl{font-size:12px;color:#737580;font-weight:500}
-.bio-text{font-size:14px;color:#161823;line-height:1.35;margin-top:12px;font-weight:500}
-.prof-tabs{display:flex;border-bottom:1px solid #ececef;margin-top:12px;background:#fff;position:sticky;top:0;z-index:12}
-.prof-tab{flex:1;height:42px;background:none;border:none;color:#8a8c99;font-size:18px;cursor:pointer;position:relative}
-.prof-tab.active{color:#161823}
-.prof-tab.active::after{content:"";position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:34px;height:2.5px;background:#161823;border-radius:2px}
-.grid{background:#fff;display:grid;grid-template-columns:repeat(3,1fr);gap:1.5px;padding-bottom:24px}
-.grid-item{position:relative;aspect-ratio:3/4;background:#1c1c1c;overflow:hidden;cursor:pointer}
-.grid-item video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;background:#000}
-.grid-item img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;background:#000}
-.grid-views{position:absolute;bottom:5px;left:6px;font-size:11.5px;font-weight:600;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.95);display:flex;align-items:center;gap:3px;z-index:5}
-.grid-local{position:absolute;top:5px;left:5px;font-size:9px;font-weight:800;color:#fff;background:rgba(254,44,85,.9);padding:2px 5px;border-radius:4px;z-index:5;letter-spacing:.3px}
-.grid-del{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;background:rgba(20,20,26,.85);backdrop-filter:blur(8px);border:1.5px solid rgba(255,255,255,.25);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:6;padding:0;font-size:0;box-shadow:0 2px 8px rgba(0,0,0,.5)}
-.grid-del::before{content:"";width:14px;height:14px;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><polyline points='3 6 5 6 21 6'/><path d='M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6'/><path d='M10 11v6M14 11v6'/><path d='M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2'/></svg>") center/contain no-repeat}
-.grid-del:active{transform:scale(.88);background:rgba(254,44,85,.9);border-color:#fe2c55}
-.grid-empty{grid-column:1/-1;text-align:center;color:#737580;padding:40px 20px;font-size:13.5px}
-.guest-box{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px;text-align:center;gap:14px;background:#fff;color:#161823}
-.search-overlay{position:absolute;inset:0;background:#fff;color:#161823;z-index:65;display:none;flex-direction:column}
-.search-overlay.open{display:flex}
-.search-header{display:flex;gap:8px;padding:10px 12px;border-bottom:1px solid #ececef;background:#fff}
-.search-input-wrap{flex:1;height:38px;background:#f1f1f3;border-radius:19px;display:flex;align-items:center;padding:0 12px;gap:8px}
-.search-input-wrap input{flex:1;background:none;border:none;color:#161823;font-size:14px;outline:none}
-.search-submit{background:none;border:none;color:#fe2c55;font-size:14.5px;font-weight:700;cursor:pointer}
-.search-body{flex:1;overflow-y:auto;padding:12px}
-.search-result{background:#f8f8fa;border-radius:10px;overflow:hidden;border:1px solid #ececef;margin-bottom:10px;cursor:pointer;display:flex}
-.search-result img{width:120px;height:160px;object-fit:cover;flex-shrink:0}
-.search-result-info{padding:10px;flex:1;min-width:0}
-.search-result-caption{font-size:13px;font-weight:600;margin-bottom:4px}
-.search-result-author{font-size:12px;color:#737580}
-.toast{position:absolute;left:50%;bottom:88px;transform:translateX(-50%) translateY(10px);background:rgba(20,20,26,.94);border:1px solid rgba(37,244,238,.35);color:#fff;font-size:13px;font-weight:600;padding:9px 16px;border-radius:999px;z-index:95;opacity:0;pointer-events:none;transition:opacity .2s,transform .22s;max-width:calc(100% - 32px)}
-.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-.comments-list{max-height:40vh;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
-.comment-item{background:#262626;padding:10px;border-radius:8px;font-size:14px}
-.comment-form{display:flex;gap:8px}
-.comment-form input{flex:1}
-.profile-player{position:absolute;top:0;left:0;right:0;bottom:calc(68px + env(safe-area-inset-bottom,0px));background:#000;z-index:55;display:none;flex-direction:column}
-.profile-player.open{display:flex}
-.player-header{position:absolute;top:12px;left:12px;right:12px;z-index:60;display:flex;align-items:center;gap:10px}
-.player-back{background:rgba(15,15,20,.6);border:none;color:#fff;width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:20px}
-.player-hint{position:absolute;bottom:80px;left:50%;transform:translateX(-50%);z-index:60;background:rgba(0,0,0,.55);color:#fff;font-size:12px;padding:6px 14px;border-radius:999px;pointer-events:none;animation:hintFade 3s ease forwards}
-@keyframes hintFade{0%,70%{opacity:1}100%{opacity:0}}
-.player-delete-btn{background:rgba(254,44,85,.15);color:#ff859b;border:1.5px solid rgba(254,44,85,.5);padding:7px 14px;border-radius:9px;font-size:12.5px;font-weight:700;cursor:pointer;margin-left:auto}
-.photo-lightbox{position:fixed;inset:0;background:rgba(0,0,0,.95);backdrop-filter:blur(24px);z-index:300;display:none;align-items:center;justify-content:center;padding:24px}
-.photo-lightbox.open{display:flex}
-.photo-lightbox img{max-width:100%;max-height:88vh;border-radius:14px;box-shadow:0 24px 80px rgba(0,0,0,.9)}
-.lightbox-close{position:absolute;top:20px;right:20px;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.14);border:1.5px solid rgba(255,255,255,.28);color:#fff;font-size:26px;cursor:pointer;display:flex;align-items:center;justify-content:center}
-.lightbox-caption{position:absolute;bottom:30px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.6);color:#fff;font-size:13px;font-weight:600;padding:8px 16px;border-radius:999px;white-space:nowrap}
-.edit-photo-row{display:flex;gap:8px;margin-bottom:8px}
-.edit-photo-btn{flex:1;background:#2a2a2a;color:#fff;border:1px solid #444;padding:12px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
-.edit-photo-btn:active{transform:scale(.97);background:#333}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Video Studio — Генератор видео с ИИ</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            studio: {
+              bg: '#090a0f',
+              panel: '#12141c',
+              card: '#181b25',
+              border: 'rgba(255, 255, 255, 0.08)',
+              accent: '#6366f1',
+              accentHover: '#4f46e5',
+              cyan: '#06b6d4',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #090a0f;
+      color: #f3f4f6;
+      background-image: 
+        radial-gradient(circle at 15% 0%, rgba(99, 102, 241, 0.14) 0%, transparent 40%),
+        radial-gradient(circle at 85% 15%, rgba(6, 182, 212, 0.10) 0%, transparent 35%);
+      min-height: 100vh;
+    }
+
+    .glass {
+      background: rgba(18, 20, 28, 0.78);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .glass-card {
+      background: rgba(24, 27, 37, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    /* Тонкий скроллбар */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    /* Анимация свечения кнопки */
+    .btn-glow {
+      background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #06b6d4 100%);
+      background-size: 200% 200%;
+      transition: all 0.3s ease;
+    }
+    .btn-glow:hover:not(:disabled) {
+      background-position: 100% 0%;
+      box-shadow: 0 0 24px rgba(99, 102, 241, 0.45);
+      transform: translateY(-1px);
+    }
+    .btn-glow:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* Анимация для лоадера */
+    @keyframes pulseRing {
+      0% { transform: scale(0.92); opacity: 0.8; }
+      50% { transform: scale(1.06); opacity: 0.35; }
+      100% { transform: scale(0.92); opacity: 0.8; }
+    }
+    .pulse-ring {
+      animation: pulseRing 2.2s ease-in-out infinite;
+    }
+  </style>
 </head>
-<body>
-<div class="app">
-  <div class="splash" id="splash">
-    <div class="holo"><div class="holo-ring"></div><div class="holo-logo">♪</div></div>
-    <div class="splash-title">TikTok</div>
-    <div class="splash-sub">Коснитесь экрана, чтобы войти</div>
-  </div>
+<body class="font-sans antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
 
-  <div class="screen active" id="screen-home">
-    <div class="top-bar" id="homeTopBar">
-      <button class="live-btn" id="homeLiveBtn"><span class="live-btn-dot"></span><span class="live-btn-text">LIVE</span></button>
-      <div class="top-tabs">
-        <button class="top-tab" data-toptab="following">Подписки</button>
-        <button class="top-tab active" data-toptab="foryou">Рекомендации</button>
-      </div>
-      <button class="icon-btn" id="homeSearchBtn">🔍</button>
-      <button class="icon-btn" id="soundBtn">🔊</button>
-    </div>
-    <div class="feed" id="homeFeed"></div>
-  </div>
+  <!-- Уведомления (Toast) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
-  <div class="screen" id="screen-friends">
-    <div class="top-bar" id="friendsTopBar" style="justify-content:center">
-      <div class="top-tabs"><button class="top-tab active" data-toptab="friends">Друзья</button></div>
-    </div>
-    <div class="feed" id="friendsFeed"></div>
-  </div>
-
-  <div class="screen inbox-screen" id="screen-inbox">
-    <div class="inbox-top-bar">
-      <div class="inbox-top-title">Входящие</div>
-      <button class="inbox-new-btn" id="inboxNewBtn">✉️ Новое</button>
-    </div>
-    <div class="inbox-tabs">
-      <button class="inbox-tab active" data-inboxtab="sms">СМС</button>
-      <button class="inbox-tab" data-inboxtab="notif">Уведомления</button>
-    </div>
-    <div class="inbox-body" id="inboxBody"></div>
-  </div>
-
-  <div class="screen profile-screen" id="screen-profile">
-    <div class="guest-box" id="guestBox">
-      <div style="width:80px;height:80px;border-radius:50%;background:#1f1f1f;display:flex;align-items:center;justify-content:center;font-size:38px">👤</div>
-      <h3 style="font-size:20px">Войдите в аккаунт</h3>
-      <p style="color:#888;font-size:13.5px;max-width:280px">Зарегистрируйтесь, чтобы публиковать видео, ставить лайки и общаться.</p>
-      <button class="primary-btn" style="width:240px" id="guestLoginBtn">Войти или зарегистрироваться</button>
-    </div>
-    <div id="loggedInProfileBox" style="display:none">
-      <div class="prof-hero">
-        <img class="prof-banner" id="bannerImg" alt="" style="display:none">
-        <div class="prof-hero-overlay"></div>
-        <div class="prof-top-actions">
-          <button class="prof-icon-btn" id="bannerChangeBtn">✎</button>
-          <div class="prof-right-icons">
-            <button class="prof-icon-btn" id="profUploadBtn">＋</button>
-            <button class="prof-icon-btn" id="profLogoutBtn">⎋</button>
-            <button class="prof-icon-btn" id="profSettingsBtn">☰</button>
-          </div>
+  <!-- Верхняя панель навигации -->
+  <header class="sticky top-0 z-30 glass border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+          <i data-lucide="clapperboard" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white leading-tight">AI Video Studio</h1>
+          <p class="text-[11px] text-gray-400 hidden sm:block">Персональная студия генерации видео</p>
         </div>
       </div>
-      <input type="file" id="bannerFileInput" accept="image/*" style="display:none">
-      <div class="prof-body">
-        <div class="prof-main-row">
-          <div class="prof-identity">
-            <div class="prof-name" id="profName">—</div>
-            <div class="prof-handle" id="profHandle">@—</div>
-            <div class="stats-row">
-              <div class="stat-box"><div class="stat-val" id="statFollowing">0</div><div class="stat-lbl">Подписки</div></div>
-              <div class="stat-box"><div class="stat-val" id="statFollowers">0</div><div class="stat-lbl">Подписчики</div></div>
-              <div class="stat-box"><div class="stat-val" id="statLikes">0</div><div class="stat-lbl">Лайки</div></div>
-            </div>
-          </div>
-          <div class="prof-avatar-col">
-            <div class="thought-bubble" id="thoughtBubble">Что у вас на уме...</div>
-            <div class="avatar-wrap" id="avatarWrap" title="Сменить аватар">
-              <div class="avatar-circle" id="avatarDisplay">♪</div>
-              <div class="avatar-plus">+</div>
-            </div>
-            <input type="file" id="avatarFileInput" accept="image/*" style="display:none">
-          </div>
-        </div>
-        <div class="bio-text" id="profBio">—</div>
-      </div>
-      <div class="prof-tabs">
-        <button class="prof-tab active" id="tabMine">▦</button>
-        <button class="prof-tab" id="tabLiked">♡</button>
-      </div>
-      <div class="grid" id="profileGrid"></div>
-    </div>
-  </div>
 
-  <div class="profile-player" id="profilePlayer">
-    <div class="player-header">
-      <button class="player-back" id="playerBackBtn">←</button>
-      <div style="flex:1;font-size:13px;color:#aaa" id="playerTitle">Видео</div>
-    </div>
-    <div class="feed" id="playerFeed"></div>
-    <div class="player-hint" id="playerHint">↕ Листай вверх/вниз</div>
-  </div>
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Индикатор текущего режима -->
+        <button onclick="openSettingsModal()" id="mode-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors bg-emerald-500/10 text-emerald-300 border-emerald-500/25 hover:bg-emerald-500/20">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="mode-badge-text">Демо-режим</span>
+        </button>
 
-  <div class="bottom-nav">
-    <button class="nav-item active" data-nav="home"><span class="nav-icon">🏠</span><span>Главная</span></button>
-    <button class="nav-item" data-nav="friends"><span class="nav-icon">👥</span><span>Друзья</span></button>
-    <div class="upload-nav">
-      <button class="upload-btn" id="uploadNavBtn"><span>+</span></button>
-      <span class="upload-nav-label">Загрузка</span>
-    </div>
-    <button class="nav-item" data-nav="inbox"><span class="nav-icon">💬</span><span>Входящие</span></button>
-    <button class="nav-item" data-nav="profile"><span class="nav-icon">👤</span><span>Профиль</span></button>
-  </div>
-
-  <div class="search-overlay" id="searchOverlay">
-    <div class="search-header">
-      <button class="icon-btn" id="searchBackBtn" style="background:#f1f1f3;color:#161823;border:none">←</button>
-      <div class="search-input-wrap"><span style="opacity:.6">🔍</span><input type="text" id="searchInput" placeholder="Поиск видео и авторов..."></div>
-      <button class="search-submit" id="searchSubmitBtn">Поиск</button>
-    </div>
-    <div class="search-body" id="searchBody"></div>
-  </div>
-
-  <div class="modal" id="authModal">
-    <div class="modal-content">
-      <div class="modal-header"><span>Аккаунт</span><button class="close-btn" data-close="authModal">×</button></div>
-      <div class="auth-tabs">
-        <button class="auth-tab active" data-authtab="login">Вход</button>
-        <button class="auth-tab" data-authtab="register">Регистрация</button>
-      </div>
-      <div class="status-box" id="authStatus"></div>
-      <div id="loginForm">
-        <div class="field-label">Email</div>
-        <input type="email" id="loginEmail" placeholder="your@email.com">
-        <div class="field-label" style="margin-top:8px">Пароль</div>
-        <input type="password" id="loginPassword" placeholder="••••••">
-        <button class="primary-btn" style="width:100%;margin-top:12px" id="loginBtn">Войти</button>
-        <button class="link-btn" style="margin-top:8px" id="forgotBtn">Забыли пароль?</button>
-      </div>
-      <div id="registerForm" style="display:none">
-        <div class="field-label">Имя пользователя</div>
-        <input type="text" id="regUsername" placeholder="username" maxlength="20">
-        <div class="field-label" style="margin-top:8px">Email</div>
-        <input type="email" id="regEmail" placeholder="your@email.com">
-        <div class="field-label" style="margin-top:8px">Пароль (минимум 6)</div>
-        <input type="password" id="regPassword" placeholder="••••••">
-        <div class="field-label" style="margin-top:8px">Повторите пароль</div>
-        <input type="password" id="regPassword2" placeholder="••••••">
-        <button class="primary-btn" style="width:100%;margin-top:12px" id="registerBtn">Зарегистрироваться</button>
-      </div>
-      <div id="forgotForm" style="display:none">
-        <div style="font-size:13px;color:#bbb;margin-bottom:8px">Введите email — отправим ссылку для сброса</div>
-        <div class="field-label">Email</div>
-        <input type="email" id="forgotEmail" placeholder="your@email.com">
-        <button class="primary-btn" style="width:100%;margin-top:12px" id="forgotSubmitBtn">Отправить ссылку</button>
-        <button class="link-btn" style="margin-top:8px" id="backToLoginBtn">← Назад ко входу</button>
-      </div>
-      <div id="resetForm" style="display:none">
-        <div style="font-size:13px;color:#25f4ee;margin-bottom:12px;font-weight:600">🔐 Новый пароль</div>
-        <div class="field-label">Пароль</div>
-        <input type="password" id="newPasswordInput" placeholder="••••••">
-        <div class="field-label" style="margin-top:8px">Повторите</div>
-        <input type="password" id="newPasswordInput2" placeholder="••••••">
-        <button class="primary-btn" style="width:100%;margin-top:12px" id="newPasswordBtn">Сохранить</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal" id="uploadModal">
-    <div class="modal-content">
-      <div class="modal-header"><span>Загрузить видео</span><button class="close-btn" data-close="uploadModal">×</button></div>
-      <div class="field-label">Видеофайл (MP4/WebM)</div>
-      <input type="file" id="uploadFileInput" accept="video/*">
-      <video id="uploadPreview" controls muted style="display:none;width:100%;max-height:200px;border-radius:8px;background:#000"></video>
-      <div class="field-label">Описание</div>
-      <textarea id="uploadCaption" rows="3" placeholder="Опишите видео... #хэштег"></textarea>
-      <div class="upload-progress-wrap" id="uploadProgressWrap">
-        <div class="upload-progress-label"><span id="uploadProgressText">Загрузка...</span><span id="uploadProgressPct">0%</span></div>
-        <div class="upload-progress-track"><div class="upload-progress-fill" id="uploadProgressFill"></div></div>
-      </div>
-      <button class="primary-btn" id="uploadSubmitBtn" style="margin-top:8px">Опубликовать</button>
-    </div>
-  </div>
-
-  <div class="modal" id="editProfileModal">
-    <div class="modal-content">
-      <div class="modal-header"><span>Настройки профиля</span><button class="close-btn" data-close="editProfileModal">×</button></div>
-      <div class="edit-photo-row">
-        <button class="edit-photo-btn" id="editChangeAvatarBtn">📷 Аватар</button>
-        <button class="edit-photo-btn" id="editChangeBannerBtn">🖼️ Фон</button>
-      </div>
-      <div class="field-label">Имя</div>
-      <input type="text" id="editNameInput" maxlength="30">
-      <div class="field-label" style="margin-top:8px">Био</div>
-      <textarea id="editBioInput" rows="2" maxlength="150"></textarea>
-      <div class="field-label" style="margin-top:8px">Заметка</div>
-      <input type="text" id="editThoughtInput" maxlength="30" placeholder="Что у вас на уме...">
-      <button class="primary-btn" style="margin-top:12px" id="editSaveBtn">Сохранить</button>
-    </div>
-  </div>
-
-  <div class="modal" id="commentsModal">
-    <div class="modal-content">
-      <div class="modal-header"><span id="commentsTitle">Комментарии</span><button class="close-btn" data-close="commentsModal">×</button></div>
-      <div class="comments-list" id="commentsList"></div>
-      <div class="comment-form">
-        <input type="text" id="commentInput" placeholder="Комментарий...">
-        <button class="primary-btn" id="commentSendBtn">➤</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal plus-menu" id="plusMenuModal">
-    <div class="modal-content">
-      <div class="plus-menu-header">
-        <span>Создать</span>
-        <button class="plus-menu-close" data-close="plusMenuModal">×</button>
-      </div>
-      <div class="plus-menu-list">
-        <button class="plus-menu-item" id="plusMenuUpload">
-          <div class="menu-icon video">📤</div>
-          <div class="menu-text"><div class="menu-title">Загрузить видео</div><div class="menu-sub">Из галереи</div></div>
-          <div class="menu-arrow">›</div>
+        <!-- Кнопка настроек API -->
+        <button onclick="openSettingsModal()" class="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-200 transition-colors flex items-center gap-2" title="Настройки и API">
+          <i data-lucide="settings-2" class="w-4 h-4"></i>
+          <span class="text-xs font-medium hidden md:inline">Настройки API</span>
         </button>
       </div>
     </div>
+  </header>
+
+  <!-- Основной контент -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- ЛЕВАЯ КОЛОНКА: Панель ввода -->
+      <section class="lg:col-span-5 xl:col-span-4 flex flex-col gap-5 glass rounded-2xl p-5 sm:p-6 shadow-2xl">
+        
+        <!-- Промпт -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label for="prompt-input" class="text-sm font-semibold text-gray-200 flex items-center gap-2">
+              <i data-lucide="sparkles" class="w-4 h-4 text-indigo-400"></i>
+              Описание сцены (Промпт)
+            </label>
+            <button onclick="fillRandomPrompt()" type="button" class="text-xs font-medium text-indigo-300 hover:text-indigo-200 flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/20 transition-colors">
+              <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+              Случайная идея
+            </button>
+          </div>
+          <textarea 
+            id="prompt-input" 
+            rows="4" 
+            placeholder="Например: Ночной киберпанк-город под дождём, неоновые отражения на мокром асфальте, плавный пролёт камеры сквозь переулок, киношное освещение, 4K..."
+            class="w-full rounded-xl bg-black/40 border border-white/10 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 text-sm text-gray-100 placeholder-gray-500 p-3.5 outline-none resize-none transition-all"
+          ></textarea>
+          <div class="flex items-center justify-between mt-1.5">
+            <span class="text-[11px] text-gray-500">Поддерживается русский и английский</span>
+            <span id="char-count" class="text-[11px] text-gray-500">0 симв.</span>
+          </div>
+        </div>
+
+        <!-- Image-to-Video (Опционально) -->
+        <div>
+          <label class="text-sm font-semibold text-gray-200 flex items-center gap-2 mb-2">
+            <i data-lucide="image-plus" class="w-4 h-4 text-cyan-400"></i>
+            Исходный кадр <span class="text-xs font-normal text-gray-500">(опционально)</span>
+          </label>
+          
+          <div id="drop-zone" onclick="document.getElementById('image-input').click()" class="relative border-2 border-dashed border-white/15 hover:border-indigo-400/60 bg-black/25 hover:bg-indigo-500/5 rounded-xl p-4 text-center cursor-pointer transition-all">
+            <input type="file" id="image-input" accept="image/*" class="hidden" />
+            
+            <!-- Состояние без изображения -->
+            <div id="upload-placeholder" class="flex flex-col items-center gap-1.5 py-2">
+              <div class="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-gray-400">
+                <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+              </div>
+              <p class="text-xs font-medium text-gray-300">Нажмите или перетащите фото</p>
+              <p class="text-[11px] text-gray-500">PNG, JPG или WEBP для Image-to-Video</p>
+            </div>
+
+            <!-- Превью загруженного изображения -->
+            <div id="upload-preview-wrapper" class="hidden relative rounded-lg overflow-hidden max-h-40">
+              <img id="upload-preview-img" src="" alt="Превью кадра" class="w-full h-36 object-cover rounded-lg" />
+              <button type="button" onclick="removeUploadedImage(event)" class="absolute top-2 right-2 p-1.5 rounded-lg bg-black/75 hover:bg-rose-600 text-white transition-colors" title="Удалить изображение">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+              <div class="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-black/70 text-[10px] text-gray-200" id="upload-filename">image.png</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Выбор модели -->
+        <div>
+          <label for="model-select" class="text-sm font-semibold text-gray-200 flex items-center gap-2 mb-2">
+            <i data-lucide="cpu" class="w-4 h-4 text-violet-400"></i>
+            Модель ИИ
+          </label>
+          <select id="model-select" class="w-full rounded-xl bg-black/40 border border-white/10 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 text-sm text-gray-100 p-3 outline-none transition-all cursor-pointer">
+            <option value="wan-2.2" class="bg-studio-panel">Wan 2.2 (Быстрая / Эконом)</option>
+            <option value="kling-2.1" class="bg-studio-panel">Kling v2.1 (Киношная)</option>
+            <option value="veo-3" class="bg-studio-panel">Google Veo 3 (Со звуком)</option>
+            <option value="luma-ray-2" class="bg-studio-panel">Luma Ray 2 (Плавная физика)</option>
+          </select>
+        </div>
+
+        <!-- Соотношение сторон -->
+        <div>
+          <label class="text-sm font-semibold text-gray-200 flex items-center gap-2 mb-2">
+            <i data-lucide="ratio" class="w-4 h-4 text-amber-400"></i>
+            Соотношение сторон
+          </label>
+          <div class="grid grid-cols-3 gap-2" id="aspect-group">
+            <button type="button" data-aspect="16:9" class="aspect-btn active py-2.5 px-2 rounded-xl border text-xs font-medium flex flex-col items-center gap-1 transition-all bg-indigo-500/20 border-indigo-500/60 text-white">
+              <span class="w-6 h-3.5 border-2 border-current rounded-[2px]"></span>
+              16:9
+            </button>
+            <button type="button" data-aspect="9:16" class="aspect-btn py-2.5 px-2 rounded-xl border text-xs font-medium flex flex-col items-center gap-1 transition-all bg-black/30 border-white/10 text-gray-400 hover:bg-white/5 hover:text-gray-200">
+              <span class="w-3.5 h-5 border-2 border-current rounded-[2px]"></span>
+              9:16
+            </button>
+            <button type="button" data-aspect="1:1" class="aspect-btn py-2.5 px-2 rounded-xl border text-xs font-medium flex flex-col items-center gap-1 transition-all bg-black/30 border-white/10 text-gray-400 hover:bg-white/5 hover:text-gray-200">
+              <span class="w-4 h-4 border-2 border-current rounded-[2px]"></span>
+              1:1
+            </button>
+          </div>
+        </div>
+
+        <!-- Длительность -->
+        <div>
+          <label class="text-sm font-semibold text-gray-200 flex items-center gap-2 mb-2">
+            <i data-lucide="timer" class="w-4 h-4 text-emerald-400"></i>
+            Длительность ролика
+          </label>
+          <div class="grid grid-cols-4 gap-2" id="duration-group">
+            <button type="button" data-duration="4" class="duration-btn py-2 rounded-xl border text-xs font-semibold transition-all bg-black/30 border-white/10 text-gray-400 hover:bg-white/5 hover:text-gray-200">4 сек</button>
+            <button type="button" data-duration="5" class="duration-btn active py-2 rounded-xl border text-xs font-semibold transition-all bg-indigo-500/20 border-indigo-500/60 text-white">5 сек</button>
+            <button type="button" data-duration="8" class="duration-btn py-2 rounded-xl border text-xs font-semibold transition-all bg-black/30 border-white/10 text-gray-400 hover:bg-white/5 hover:text-gray-200">8 сек</button>
+            <button type="button" data-duration="10" class="duration-btn py-2 rounded-xl border text-xs font-semibold transition-all bg-black/30 border-white/10 text-gray-400 hover:bg-white/5 hover:text-gray-200">10 сек</button>
+          </div>
+        </div>
+
+        <!-- Кнопка генерации -->
+        <button id="generate-btn" onclick="startGeneration()" class="btn-glow w-full py-3.5 px-5 rounded-xl font-semibold text-white text-sm flex items-center justify-center gap-2.5 shadow-lg mt-1">
+          <i data-lucide="wand-2" class="w-4 h-4"></i>
+          <span>Сгенерировать видео</span>
+        </button>
+
+      </section>
+
+      <!-- ПРАВАЯ КОЛОНКА: Превью и История -->
+      <div class="lg:col-span-7 xl:col-span-8 flex flex-col gap-6">
+
+        <!-- Главная сцена (Плеер / Лоадер / Пустое состояние) -->
+        <section class="glass rounded-2xl p-4 sm:p-6 shadow-2xl">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+              <i data-lucide="monitor-play" class="w-4 h-4 text-indigo-400"></i>
+              <h2 class="text-sm font-semibold text-gray-200">Окно предпросмотра</h2>
+            </div>
+            <span id="stage-meta" class="text-[11px] text-gray-400 bg-white/5 px-2.5 py-1 rounded-full border border-white/5">Готово к запуску</span>
+          </div>
+
+          <!-- Контейнер сцены -->
+          <div id="stage-container" class="relative w-full min-h-[320px] sm:min-h-[400px] rounded-xl bg-black/60 border border-white/10 overflow-hidden flex items-center justify-center p-4">
+
+            <!-- 1. Состояние ожидания (Idle) -->
+            <div id="state-idle" class="text-center max-w-md px-4 py-8">
+              <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-indigo-500/20 to-cyan-500/20 border border-white/10 flex items-center justify-center">
+                <i data-lucide="film" class="w-8 h-8 text-indigo-300"></i>
+              </div>
+              <h3 class="text-base sm:text-lg font-semibold text-white mb-2">Ваше видео появится здесь</h3>
+              <p class="text-xs sm:text-sm text-gray-400 leading-relaxed mb-5">
+                Опишите сцену слева или нажмите «Случайная идея», выберите формат и запустите генерацию. В демо-режиме результат создаётся прямо в браузере.
+              </p>
+              <button type="button" onclick="fillRandomPrompt()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-gray-200 transition-colors">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i>
+                Попробовать пример
+              </button>
+            </div>
+
+            <!-- 2. Состояние загрузки (Progress) -->
+            <div id="state-loading" class="hidden w-full max-w-md text-center px-4 py-10">
+              <div class="relative w-20 h-20 mx-auto mb-6 flex items-center justify-center">
+                <div class="absolute inset-0 rounded-full border-2 border-indigo-500/40 pulse-ring"></div>
+                <div class="w-16 h-16 rounded-full border-2 border-t-indigo-400 border-r-cyan-400 border-b-transparent border-l-transparent animate-spin"></div>
+                <i data-lucide="sparkles" class="w-6 h-6 text-white absolute"></i>
+              </div>
+              <h3 id="loading-status" class="text-base font-semibold text-white mb-1.5">Анализ промпта...</h3>
+              <p id="loading-eta" class="text-xs text-gray-400 mb-5">Примерное время: ~6 сек</p>
+              
+              <!-- Прогресс-бар -->
+              <div class="w-full h-2.5 bg-white/10 rounded-full overflow-hidden mb-2">
+                <div id="loading-bar" class="h-full bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-400 rounded-full transition-all duration-300" style="width: 5%"></div>
+              </div>
+              <div class="flex justify-between text-[11px] text-gray-400">
+                <span id="loading-step-text">Подготовка нейросети</span>
+                <span id="loading-percent">5%</span>
+              </div>
+            </div>
+
+            <!-- 3. Готовый результат (Canvas Demo / Real Video) -->
+            <div id="state-result" class="hidden w-full flex flex-col items-center">
+              <div id="media-frame" class="relative w-full max-w-full flex items-center justify-center rounded-xl overflow-hidden bg-black shadow-2xl border border-white/10">
+                <!-- Демо-анимация на Canvas -->
+                <canvas id="demo-canvas" class="hidden max-h-[460px] w-auto max-w-full rounded-xl"></canvas>
+                <!-- Настоящее видео из API -->
+                <video id="real-video" class="hidden max-h-[460px] w-auto max-w-full rounded-xl" controls playsinline loop autoplay muted></video>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Панель действий под плеером (показывается когда есть результат) -->
+          <div id="result-actions" class="hidden mt-4 pt-4 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p id="result-prompt-caption" class="text-xs text-gray-300 line-clamp-2 flex-1"></p>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" onclick="copyCurrentPrompt()" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-gray-200 flex items-center gap-1.5 transition-colors">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                Копировать промпт
+              </button>
+              <button type="button" id="download-btn" onclick="downloadCurrentVideo()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white flex items-center gap-1.5 transition-colors shadow-lg shadow-indigo-600/20">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                <span id="download-btn-text">Скачать</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- История генераций -->
+        <section class="glass rounded-2xl p-5 sm:p-6 shadow-2xl">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+              <i data-lucide="history" class="w-4 h-4 text-cyan-400"></i>
+              <h2 class="text-sm font-semibold text-gray-200">История генераций</h2>
+              <span id="history-count" class="text-[11px] bg-white/10 text-gray-300 px-2 py-0.5 rounded-full">0</span>
+            </div>
+            <button onclick="clearHistory()" id="clear-history-btn" class="hidden text-xs text-gray-400 hover:text-rose-400 flex items-center gap-1 transition-colors">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              Очистить
+            </button>
+          </div>
+
+          <div id="history-empty" class="text-center py-8 border border-dashed border-white/10 rounded-xl">
+            <p class="text-xs text-gray-500">Здесь будут сохраняться ваши сгенерированные ролики (локально в браузере).</p>
+          </div>
+
+          <div id="history-grid" class="hidden grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Модальное окно настроек и API -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="glass w-full max-w-2xl rounded-2xl border border-white/15 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      
+      <!-- Шапка модального окна -->
+      <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="settings-2" class="w-5 h-5 text-indigo-400"></i>
+          <h3 class="text-base font-bold text-white">Режим работы и настройки API</h3>
+        </div>
+        <button onclick="closeSettingsModal()" class="p-1.5 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white transition-colors">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Тело модального окна -->
+      <div class="p-6 overflow-y-auto flex flex-col gap-5 text-sm">
+
+        <!-- Переключатель режимов -->
+        <div class="grid grid-cols-2 gap-3 p-1 bg-black/40 rounded-xl border border-white/10">
+          <button type="button" id="tab-demo" onclick="setModeTab('demo')" class="py-2.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+            <i data-lucide="play-circle" class="w-4 h-4"></i>
+            Демо-режим
+          </button>
+          <button type="button" id="tab-api" onclick="setModeTab('api')" class="py-2.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all text-gray-400 hover:text-gray-200 border border-transparent">
+            <i data-lucide="plug-zap" class="w-4 h-4"></i>
+            Реальный API
+          </button>
+        </div>
+
+        <!-- Описание Демо-режима -->
+        <div id="demo-settings-pane" class="p-4 rounded-xl bg-emerald-500/5 border border-emerald-500/20 text-xs text-gray-300 leading-relaxed">
+          <p class="font-semibold text-emerald-300 mb-1">Работает сразу и бесплатно</p>
+          <p>Интерфейс имитирует работу нейросети: показывает этапы рендера, генерирует уникальную анимированную визуализацию на основе вашего промпта и соотношения сторон, сохраняет результат в историю и позволяет скачать кадр.</p>
+        </div>
+
+        <!-- Настройки Реального API -->
+        <div id="api-settings-pane" class="hidden flex flex-col gap-4">
+          
+          <!-- Предупреждение о безопасности -->
+          <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25 flex items-start gap-3">
+            <i data-lucide="shield-alert" class="w-5 h-5 text-amber-400 shrink-0 mt-0.5"></i>
+            <p class="text-xs text-amber-200/90 leading-relaxed">
+              <strong>Важно для безопасности:</strong> Ключи хранятся только в вашем <code class="bg-black/40 px-1 rounded">localStorage</code>. Если вы публикуете сайт для других пользователей, обязательно используйте серверless-прокси (например, <strong>Netlify Functions</strong> или <strong>Supabase Edge Functions</strong>), чтобы не раскрывать свой API-ключ в браузере.
+            </p>
+          </div>
+
+          <!-- Провайдер -->
+          <div>
+            <label for="api-provider" class="block text-xs font-semibold text-gray-300 mb-1.5">Провайдер API</label>
+            <select id="api-provider" onchange="updateProviderPlaceholder()" class="w-full rounded-xl bg-black/40 border border-white/10 focus:border-indigo-500 text-xs text-gray-100 p-3 outline-none">
+              <option value="custom" class="bg-studio-panel">Свой Backend URL (Netlify / Supabase — рекомендуется)</option>
+              <option value="fal" class="bg-studio-panel">fal.ai (Прямой запрос)</option>
+              <option value="replicate" class="bg-studio-panel">Replicate (Прямой запрос)</option>
+            </select>
+          </div>
+
+          <!-- Endpoint URL -->
+          <div>
+            <label for="api-endpoint" class="block text-xs font-semibold text-gray-300 mb-1.5">Endpoint URL</label>
+            <input id="api-endpoint" type="url" placeholder="https://ваш-сайт.netlify.app/.netlify/functions/generate-video" class="w-full rounded-xl bg-black/40 border border-white/10 focus:border-indigo-500 text-xs text-gray-100 p-3 outline-none" />
+          </div>
+
+          <!-- API Ключ -->
+          <div>
+            <label for="api-key" class="block text-xs font-semibold text-gray-300 mb-1.5">API Ключ <span class="text-gray-500 font-normal">(не нужен, если ключ задан на сервере)</span></label>
+            <input id="api-key" type="password" placeholder="••••••••••••" class="w-full rounded-xl bg-black/40 border border-white/10 focus:border-indigo-500 text-xs text-gray-100 p-3 outline-none" />
+          </div>
+
+          <!-- Сниппет Netlify Function -->
+          <div class="rounded-xl border border-white/10 bg-black/40 overflow-hidden">
+            <div class="px-3.5 py-2.5 bg-white/5 border-b border-white/10 flex items-center justify-between">
+              <span class="text-[11px] font-semibold text-gray-300">netlify/functions/generate-video.js</span>
+              <button type="button" onclick="copyNetlifySnippet()" class="text-[11px] font-medium text-indigo-300 hover:text-indigo-200 flex items-center gap-1.5">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                Копировать код Netlify Function
+              </button>
+            </div>
+            <pre id="netlify-code" class="p-3.5 text-[11px] text-cyan-200/90 overflow-x-auto leading-relaxed font-mono">export async function handler(event) {
+  if (event.httpMethod !== "POST") {
+    return { statusCode: 405, body: "Method Not Allowed" };
+  }
+
+  const { prompt, model, aspectRatio, duration, image } = JSON.parse(event.body || "{}");
+  const FAL_KEY = process.env.FAL_KEY; // Задайте в настройках Netlify
+
+  const res = await fetch("https://queue.fal.run/fal-ai/wan/v2.2-a14b/text-to-video", {
+    method: "POST",
+    headers: {
+      "Authorization": `Key ${FAL_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ prompt, aspect_ratio: aspectRatio, num_frames: duration * 16 }),
+  });
+
+  const data = await res.json();
+  return {
+    statusCode: 200,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ videoUrl: data.video?.url || data.url, raw: data }),
+  };
+}</pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- Подвал модального окна -->
+      <div class="px-6 py-4 border-t border-white/10 flex items-center justify-end gap-3 bg-black/20">
+        <button onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-medium text-gray-300 transition-colors">Отмена</button>
+        <button onclick="saveSettings()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition-colors shadow-lg shadow-indigo-600/20">Сохранить</button>
+      </div>
+    </div>
   </div>
 
-  <div class="photo-lightbox" id="photoLightbox">
-    <button class="lightbox-close" id="lightboxClose">×</button>
-    <img id="lightboxImg" src="" alt="">
-    <div class="lightbox-caption" id="lightboxCaption" style="display:none"></div>
-  </div>
+  <script>
+    // Инициализация иконок
+    lucide.createIcons();
 
-  <div class="toast" id="toast"></div>
-</div>
+    // Список случайных креативных промптов
+    const RANDOM_PROMPTS = [
+      "Ночной киберпанк-город под проливным дождём, неоновые вывески отражаются в мокром асфальте, плавный пролёт дрона сквозь улицу, киношное освещение, 4K.",
+      "Крошечный пушистый кот в скафандре гуляет по поверхности Марса на закате, поднимается золотая пыль, на горизонте видна Земля, реалистичная графика.",
+      "Замедленная съёмка: капля эспрессо падает в прозрачную стеклянную чашку с холодным молоком, красивые вихри и брызги, тёплый студийный свет.",
+      "Фантастический лес с гигантскими светящимися грибами и туманом, светлячки медленно поднимаются вверх, камера мягко движется вперёд, магическая атмосфера.",
+      "Спортивный электрокар едет по горному серпантину вдоль океана на рассвете, лучи солнца пробиваются сквозь облака, динамичная съёмка с вертолёта.",
+      "Старинный парусный корабль плывёт сквозь звёздное небо среди облаков, мягкое сияние луны, эпичная кинематографичная композиция."
+    ];
 
-<script>
-"use strict";
-const SB_URL="https://ikgysyopckdiluxolhty.supabase.co";
-const SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlrZ3lzeW9wY2tkaWx1eG9saHR5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3MzQ3ODQsImV4cCI6MjExMjMxMDc4NH0.k9mMan_YMsnjXgEMlX3foGrTmjphH6-3wh9TzGbOMS0";
-let sb=null;
-try{if(window.supabase)sb=window.supabase.createClient(SB_URL,SB_KEY);}catch(e){console.error(e);}
-
-const LocalDB={
-  db:null,
-  async open(){if(this.db)return this.db;return new Promise((res,rej)=>{const r=indexedDB.open("tt_local_media",1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains("blobs"))r.result.createObjectStore("blobs",{keyPath:"id"});};r.onsuccess=()=>{this.db=r.result;res(this.db);};r.onerror=()=>rej(r.error);});},
-  async save(id,blob){const db=await this.open();return new Promise((res,rej)=>{const tx=db.transaction("blobs","readwrite");tx.objectStore("blobs").put({id,blob});tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);});},
-  async get(id){const db=await this.open();return new Promise(res=>{const tx=db.transaction("blobs","readonly");const r=tx.objectStore("blobs").get(id);r.onsuccess=()=>res(r.result?.blob||null);r.onerror=()=>res(null);});},
-  async del(id){const db=await this.open();return new Promise(res=>{const tx=db.transaction("blobs","readwrite");tx.objectStore("blobs").delete(id);tx.oncomplete=()=>res();tx.onerror=()=>res();});}
-};
-
-const S={user:null,profile:null,feed:[],profileVideos:[],currentProfileTab:"mine",currentCommentsVideoId:null,isMuted:false,userHasInteracted:false,inboxTab:"sms",noPosterColumn:false,videoIdType:null,mediaUrlCache:{},cacheBust:Date.now()};
-let lastSignupEmail=null;
-
-const $=s=>document.querySelector(s);
-const $$=s=>document.querySelectorAll(s);
-const on=(id,ev,fn)=>{const el=document.getElementById(id);if(el)el.addEventListener(ev,fn);};
-const onAll=(sel,ev,fn)=>{document.querySelectorAll(sel).forEach(el=>el.addEventListener(ev,fn));};
-
-function toast(msg){const t=$("#toast");if(!t)return;t.textContent=msg;t.classList.add("show");clearTimeout(t._timer);t._timer=setTimeout(()=>t.classList.remove("show"),3400);}
-function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
-function fmt(n){n=Number(n)||0;if(n>=1e6)return(n/1e6).toFixed(1)+"M";if(n>=1e3)return(n/1e3).toFixed(1)+"K";return String(n);}
-function openModal(id){const el=document.getElementById(id);if(el)el.classList.add("open");}
-function closeModal(id){const el=document.getElementById(id);if(el)el.classList.remove("open");}
-function isPosterColErr(e){return(e&&(e.message||"")||"").toString().toLowerCase().includes("poster_url");}
-function isBigintIdErr(e){
-  const msg=((e&&(e.message||""))||"").toString().toLowerCase();
-  return msg.includes("bigint")&&(msg.includes("uuid")||msg.includes("invalid input syntax"));
-}
-
-function makeMediaKey(){
-  return(crypto.randomUUID?crypto.randomUUID():"v"+Date.now()+Math.random().toString(36).slice(2,8));
-}
-
-function extractLocalKey(url){
-  if(!url||typeof url!=="string"||!url.startsWith("local:"))return null;
-  const rest=url.slice(6);
-  const slash=rest.indexOf("/");
-  return slash>=0?rest.slice(slash+1):rest;
-}
-
-function addCacheBust(url){
-  if(!url||typeof url!=="string"||url.startsWith("data:")||url.startsWith("blob:")||url.startsWith("local:"))return url;
-  // Remove previous cache-bust params to avoid accumulation
-  try{
-    const u=new URL(url, location.origin);
-    u.searchParams.delete("v");
-    u.searchParams.delete("t");
-    const clean=u.toString();
-    const sep=clean.includes("?")?"&":"?";
-    return clean+sep+"v="+S.cacheBust;
-  }catch(e){
-    const sep=url.includes("?")?"&":"?";
-    return url+sep+"v="+S.cacheBust;
-  }
-}
-
-async function resolveMediaUrl(url){
-  if(!url)return "";
-  if(typeof url!=="string")return url;
-  if(url.startsWith("local:")){
-    const key=extractLocalKey(url);
-    if(!key)return "";
-    // Always re-check blob existence; invalidate stale object URLs
-    if(S.mediaUrlCache[key]){
-      try{
-        // Quick validity check is hard; we keep and recreate only on miss
-        return S.mediaUrlCache[key];
-      }catch(e){
-        delete S.mediaUrlCache[key];
-      }
-    }
-    const blob=await LocalDB.get(key);
-    if(!blob){
-      delete S.mediaUrlCache[key];
-      return "";
-    }
-    // Revoke old if any
-    if(S.mediaUrlCache[key]){
-      try{URL.revokeObjectURL(S.mediaUrlCache[key]);}catch(e){}
-    }
-    const u=URL.createObjectURL(blob);
-    S.mediaUrlCache[key]=u;
-    return u;
-  }
-  return url;
-}
-
-/** Safe image setter with automatic fallback on error (prevents "disappearing" media) */
-function setSafeImage(imgOrContainer, url, options={}){
-  const {fallbackText="♪", isAvatar=false, onFail=null}=options;
-  if(!imgOrContainer)return;
-  const applyFallback=()=>{
-    if(onFail){onFail();return;}
-    if(imgOrContainer.tagName==="IMG"){
-      imgOrContainer.removeAttribute("src");
-      imgOrContainer.style.display="none";
-      if(imgOrContainer.parentElement && isAvatar){
-        imgOrContainer.parentElement.textContent=fallbackText;
-      }
-    }else{
-      imgOrContainer.innerHTML="";
-      imgOrContainer.textContent=fallbackText;
-    }
-  };
-  if(!url){applyFallback();return;}
-  if(imgOrContainer.tagName==="IMG"){
-    imgOrContainer.onerror=()=>{applyFallback();};
-    imgOrContainer.onload=()=>{imgOrContainer.style.display="block";};
-    imgOrContainer.src=url;
-  }else{
-    const img=document.createElement("img");
-    img.alt="";
-    img.onerror=()=>{applyFallback();};
-    img.onload=()=>{/* ok */};
-    img.src=url;
-    imgOrContainer.innerHTML="";
-    imgOrContainer.appendChild(img);
-  }
-}
-
-function getFallbackProfile(user){
-  const meta=user.user_metadata||{};
-  let base=meta.username||(user.email?user.email.split("@")[0]:null)||("user_"+user.id.slice(0,8));
-  base=String(base).replace(/[^a-zA-Z0-9_]/g,"_").slice(0,20)||("user_"+user.id.slice(0,6));
-  return{id:user.id,username:base,display_name:meta.display_name||base,bio:meta.bio||"Целуй экран пока онлайн ✓",avatar_url:meta.avatar_url||null,banner_url:meta.banner_url||null,thought:meta.thought||"Что у вас на уме..."};
-}
-
-async function syncProfileWithDB(forceRefresh){
-  if(!S.user||!sb)return null;
-  const fb=S.profile||getFallbackProfile(S.user);
-  try{
-    if(S.noProfilesTable)return S.profile;
-    const{data,error}=await sb.from("profiles").select("*").eq("id",S.user.id).maybeSingle();
-    if(error){
-      if((error.message||"").toLowerCase().includes("profiles")){S.noProfilesTable=true;return S.profile;}
-      throw error;
-    }
-    if(data){
-      S.profile=forceRefresh?{...data}:{...fb,...data};
-      return S.profile;
-    }
-    const ins=await sb.from("profiles").upsert({
-      id:S.user.id,
-      username:fb.username,
-      display_name:fb.display_name,
-      bio:fb.bio,
-      thought:fb.thought
-    },{onConflict:"id"}).select().maybeSingle();
-    if(ins.error)throw ins.error;
-    S.profile={...fb,...(ins.data||{})};
-    return S.profile;
-  }catch(e){console.warn("syncProfileWithDB:",e);}
-  return S.profile;
-}
-
-function setAuthStatus(msg,type){const el=$("#authStatus");if(!el)return;el.className="status-box"+(type?" "+type:"");el.textContent=msg||"";}
-function setAuthMode(mode){
-  $$("[data-authtab]").forEach(t=>t.classList.toggle("active",t.dataset.authtab===mode));
-  const lf=$("#loginForm"),rf=$("#registerForm"),ff=$("#forgotForm"),rsf=$("#resetForm");
-  if(lf)lf.style.display=mode==="login"?"block":"none";
-  if(rf)rf.style.display=mode==="register"?"block":"none";
-  if(ff)ff.style.display="none";
-  if(rsf)rsf.style.display="none";
-  setAuthStatus("","");
-}
-function showForgot(){const lf=$("#loginForm"),rf=$("#registerForm"),ff=$("#forgotForm"),rsf=$("#resetForm");if(lf)lf.style.display="none";if(rf)rf.style.display="none";if(ff)ff.style.display="block";if(rsf)rsf.style.display="none";setAuthStatus("","");}
-function showResetPasswordForm(){openModal("authModal");const lf=$("#loginForm"),rf=$("#registerForm"),ff=$("#forgotForm"),rsf=$("#resetForm");if(lf)lf.style.display="none";if(rf)rf.style.display="none";if(ff)ff.style.display="none";if(rsf)rsf.style.display="block";setAuthStatus("","");}
-
-async function handleSignup(){
-  if(!sb){setAuthStatus("Supabase не загрузился","error");return;}
-  try{
-    const email=$("#regEmail").value.trim().toLowerCase(),password=$("#regPassword").value,password2=$("#regPassword2").value,username=$("#regUsername").value.trim();
-    if(!/^\S+@\S+\.\S+$/.test(email))throw new Error("Неверный формат email");
-    if(username.length<3)throw new Error("Username минимум 3 символа");
-    if(password.length<6)throw new Error("Пароль минимум 6 символов");
-    if(password!==password2)throw new Error("Пароли не совпадают");
-    const{data:ex}=await sb.from("profiles").select("id").eq("username",username).maybeSingle();
-    if(ex)throw new Error("Username уже занято");
-    const{data,error}=await sb.auth.signUp({email,password,options:{data:{username}}});
-    if(error)throw error;
-    lastSignupEmail=email;
-    if(data.session&&data.session.user){
-      S.user=data.session.user;S.profile=getFallbackProfile(S.user);S.profile.username=username;S.profile.display_name=username;
-      closeModal("authModal");setTimeout(()=>closeModal("authModal"),150);switchScreen("profile");toast("Аккаунт создан! 🎉");
-      onAuthChanged(data.session).catch(console.error);
-    }else if(data.user&&data.user.identities&&data.user.identities.length===0){
-      setAuthStatus("⚠️ Email уже зарегистрирован. Попробуй войти","error");
-    }else{
-      setAuthStatus("📧 Письмо отправлено на "+email+". Отключи «Confirm email» в Supabase для быстрого входа","success");
-    }
-  }catch(e){
-    const msg=e.message||"Ошибка";
-    if(msg.toLowerCase().includes("rate"))setAuthStatus("⏱ Лимит писем. Попробуй позже или отключи Confirm email","error");
-    else setAuthStatus(msg,"error");
-  }
-}
-
-async function handleLogin(){
-  if(!sb){setAuthStatus("Supabase не загрузился","error");return;}
-  try{
-    const email=$("#loginEmail").value.trim().toLowerCase(),password=$("#loginPassword").value;
-    if(!email||!password)throw new Error("Заполни поля");
-    const{data,error}=await sb.auth.signInWithPassword({email,password});
-    if(error)throw error;
-    S.user=data.session.user;S.profile=getFallbackProfile(S.user);
-    closeModal("authModal");setTimeout(()=>closeModal("authModal"),150);switchScreen("profile");toast("Добро пожаловать! 🎉");
-    onAuthChanged(data.session).catch(console.error);
-  }catch(e){
-    const msg=e.message||"Ошибка";
-    if(msg.includes("Email not confirmed"))setAuthStatus("📧 Email не подтверждён. Проверь почту или отключи Confirm email","error");
-    else if(msg.includes("Invalid"))setAuthStatus("Неверный email или пароль","error");
-    else setAuthStatus(msg,"error");
-  }
-}
-
-async function handleLogout(){
-  if(!sb)return;
-  await sb.auth.signOut();
-  S.user=null;S.profile=null;S.profileVideos=[];S.feed=[];
-  renderProfile();refreshAllScreens();toast("Вы вышли");
-}
-
-async function handleForgot(){
-  if(!sb)return;
-  try{
-    const email=$("#forgotEmail").value.trim().toLowerCase();
-    if(!/^\S+@\S+\.\S+$/.test(email))throw new Error("Неверный email");
-    const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
-    if(error)throw error;
-    setAuthStatus("📧 Ссылка отправлена. Проверь почту!","success");
-  }catch(e){setAuthStatus(e.message||"Ошибка","error");}
-}
-
-async function handleNewPassword(){
-  if(!sb)return;
-  try{
-    const pw=$("#newPasswordInput").value,pw2=$("#newPasswordInput2").value;
-    if(pw.length<6)throw new Error("Пароль минимум 6");
-    if(pw!==pw2)throw new Error("Пароли не совпадают");
-    const{error}=await sb.auth.updateUser({password:pw});
-    if(error)throw error;
-    closeModal("authModal");toast("✅ Пароль изменён");history.replaceState(null,"",location.pathname);
-  }catch(e){setAuthStatus(e.message||"Ошибка","error");}
-}
-
-async function updateProfile(fields){
-  if(!S.user||!sb)throw new Error("Войдите в аккаунт");
-  const{data,error}=await sb.from("profiles").update(fields).eq("id",S.user.id).select().maybeSingle();
-  if(error)throw new Error("Профиль: "+error.message);
-  if(!data){
-    const fb=getFallbackProfile(S.user);
-    const ins=await sb.from("profiles").upsert({id:S.user.id,username:fb.username,display_name:fb.display_name,bio:fb.bio,thought:fb.thought,...fields},{onConflict:"id"}).select().maybeSingle();
-    if(ins.error)throw new Error("Профиль: "+ins.error.message);
-    S.profile={...(S.profile||fb),...(ins.data||fields)};
-    return S.profile;
-  }
-  S.profile={...(S.profile||getFallbackProfile(S.user)),...data};
-  return S.profile;
-}
-
-async function uploadImageToBucket(bucket,prefix,file){
-  if(!S.user)throw new Error("Войдите");
-  if(!file)throw new Error("Файл не выбран");
-  if(file.size>5*1024*1024)throw new Error("Файл макс 5 МБ");
-  if(!sb)throw new Error("Supabase не загрузился");
-  let ext=(file.name&&file.name.split(".").pop()||"").toLowerCase()||"jpg";
-  if(!/^[a-z0-9]+$/.test(ext))ext="jpg";
-  let type=file.type;if(!type||!type.startsWith("image/"))type="image/jpeg";
-  const path=S.user.id+"/"+prefix+"_"+Date.now()+"."+ext;
-  const{error}=await sb.storage.from(bucket).upload(path,file,{contentType:type,upsert:true});
-  if(error)throw new Error("Storage ("+bucket+"): "+error.message);
-  const{data}=sb.storage.from(bucket).getPublicUrl(path);
-  return data.publicUrl;
-}
-
-function fileToDataUrl(file){
-  return new Promise((res,rej)=>{
-    const r=new FileReader();
-    r.onload=()=>res(r.result);
-    r.onerror=()=>rej(r.error);
-    r.readAsDataURL(file);
-  });
-}
-
-async function uploadAvatar(file){
-  try{
-    toast("📤 Загрузка аватара...");
-    const dataUrl=await fileToDataUrl(file);
-    const av=$("#avatarDisplay");
-    if(av){
-      av.innerHTML="";
-      const img=document.createElement("img");
-      img.alt="";
-      img.src=dataUrl;
-      av.appendChild(img);
-    }
-    // Всегда сохраняем резервную копию локально для этого пользователя
-    try{localStorage.setItem("tt_avatar_"+S.user.id, dataUrl);}catch(e){}
-    let savedUrl=dataUrl;
-    try{
-      const publicUrl=await uploadImageToBucket("media","avatar",file);
-      await updateProfile({avatar_url:publicUrl});
-      savedUrl=publicUrl;
-      toast("✅ Аватар сохранён в облако");
-    }catch(cloudErr){
-      console.warn("uploadAvatar cloud fallback:",cloudErr);
-      try{await updateProfile({avatar_url:dataUrl});}catch(e2){}
-      toast("⚠️ Аватар сохранён локально: "+(cloudErr.message||"нет доступа к media"));
-    }
-    S.profile={...(S.profile||getFallbackProfile(S.user)),avatar_url:savedUrl};
-    S.cacheBust=Date.now();
-    await renderProfileFields();
-  }catch(e){
-    console.error("uploadAvatar error:",e);
-    toast("Ошибка аватара: "+(e.message||"не удалось сохранить"));
-  }
-}
-
-async function uploadBanner(file){
-  try{
-    toast("📤 Загрузка баннера...");
-    const dataUrl=await fileToDataUrl(file);
-    const bi=$("#bannerImg");
-    if(bi){
-      bi.onerror=null;
-      bi.src=dataUrl;
-      bi.style.display="block";
-    }
-    try{localStorage.setItem("tt_banner_"+S.user.id, dataUrl);}catch(e){}
-    let savedUrl=dataUrl;
-    try{
-      const publicUrl=await uploadImageToBucket("media","banner",file);
-      await updateProfile({banner_url:publicUrl});
-      savedUrl=publicUrl;
-      toast("✅ Баннер сохранён в облако");
-    }catch(cloudErr){
-      console.warn("uploadBanner cloud fallback:",cloudErr);
-      try{await updateProfile({banner_url:dataUrl});}catch(e2){}
-      toast("⚠️ Баннер сохранён локально: "+(cloudErr.message||"нет доступа к media"));
-    }
-    S.profile={...(S.profile||getFallbackProfile(S.user)),banner_url:savedUrl};
-    S.cacheBust=Date.now();
-    await renderProfileFields();
-  }catch(e){
-    console.error("uploadBanner error:",e);
-    toast("Ошибка баннера: "+(e.message||"не удалось сохранить"));
-  }
-}
-
-async function insertVideoRow(payload,uuidId){
-  const insertPayload=uuidId?{id:uuidId,...payload}:payload;
-  let res;
-  if(S.noPosterColumn){
-    const{poster_url,...base}=insertPayload;
-    res=await sb.from("videos").insert(base).select().single();
-  }else{
-    res=await sb.from("videos").insert(insertPayload).select().single();
-    if(res.error&&isPosterColErr(res.error)){
-      S.noPosterColumn=true;
-      const{poster_url,...base}=insertPayload;
-      res=await sb.from("videos").insert(base).select().single();
-    }
-  }
-  return res;
-}
-
-async function uploadVideo(file,caption,posterBlob){
-  if(!S.user)throw new Error("Войдите");
-  if(!sb)throw new Error("Supabase не загрузился");
-  await syncProfileWithDB(true);
-  const mediaKey=makeMediaKey();
-  let ext=(file.name&&file.name.split(".").pop()||"").toLowerCase()||"mp4";
-  if(!/^[a-z0-9]+$/.test(ext))ext="mp4";
-  let type=file.type;if(!type||!type.startsWith("video/"))type="video/mp4";
-  const vPath=S.user.id+"/"+mediaKey+"."+ext;
-  try{await LocalDB.save(mediaKey,file);}catch(e){}
-  const{error:vErr}=await sb.storage.from("videos").upload(vPath,file,{contentType:type,upsert:false});
-  if(vErr)throw new Error("Storage (videos): "+vErr.message);
-  const{data:vData}=sb.storage.from("videos").getPublicUrl(vPath);
-  const videoUrl=vData.publicUrl;
-  let posterUrl=null;
-  if(posterBlob&&!S.noPosterColumn){
-    try{
-      // Используем существующий бакет "media" вместо несуществующего "posters"
-      const pPath=S.user.id+"/"+mediaKey+"_poster.jpg";
-      const{error:pErr}=await sb.storage.from("media").upload(pPath,posterBlob,{contentType:"image/jpeg",upsert:true});
-      if(!pErr){
-        const{data:pData}=sb.storage.from("media").getPublicUrl(pPath);
-        posterUrl=pData.publicUrl;
-      }
-    }catch(e){}
-  }
-  const payload={user_id:S.user.id,caption,video_url:videoUrl,poster_url:posterUrl};
-  let res;
-  if(S.videoIdType==="bigint"){
-    res=await insertVideoRow(payload,null);
-  }else{
-    res=await insertVideoRow(payload,mediaKey);
-    if(res.error&&isBigintIdErr(res.error)){
-      S.videoIdType="bigint";
-      res=await insertVideoRow(payload,null);
-    }else if(!res.error&&!S.videoIdType){
-      S.videoIdType="uuid";
-    }
-  }
-  if(res.error)throw new Error("БД: "+res.error.message);
-  return{data:res.data,savedToCloud:true};
-}
-
-async function loadFeed(type,userId){
-  if(!sb)return[];
-  const qFull="id, user_id, caption, video_url, poster_url, views, created_at, profiles!videos_user_id_fkey(id, username, display_name, avatar_url), likes!likes_video_id_fkey(user_id), comments!comments_video_id_fkey(id)";
-  const qNoP="id, user_id, caption, video_url, views, created_at, profiles!videos_user_id_fkey(id, username, display_name, avatar_url), likes!likes_video_id_fkey(user_id), comments!comments_video_id_fkey(id)";
-  const qSimple="*";
-  const run=async(q)=>{
-    let query=sb.from("videos").select(q).order("created_at",{ascending:false}).limit(30);
-    if(type==="user"&&userId)query=query.eq("user_id",userId);
-    else if(type==="following"&&userId){
-      const{data:fol}=await sb.from("follows").select("following_id").eq("follower_id",userId);
-      const ids=(fol||[]).map(f=>f.following_id);
-      if(!ids.length)return{data:[],error:null};
-      query=query.in("user_id",ids);
-    }
-    return await query;
-  };
-  let result;
-  if(S.simpleVideosQuery){
-    result=await run(qSimple);
-  }else if(S.noPosterColumn){
-    result=await run(qNoP);
-  }else{
-    result=await run(qFull);
-    if(result.error&&isPosterColErr(result.error)){S.noPosterColumn=true;result=await run(qNoP);}
-  }
-  if(result.error&&!S.simpleVideosQuery){
-    console.warn("loadFeed join fallback:",result.error.message);
-    S.simpleVideosQuery=true;
-    result=await run(qSimple);
-  }
-  if(result.error){
-    console.warn("loadFeed:",result.error.message);
-    return[];
-  }
-  const rows=result.data||[];
-  // Attach current user's profile if missing (when public.profiles table doesn't exist yet)
-  rows.forEach(r=>{
-    if(!r.profiles&&S.user&&r.user_id===S.user.id&&S.profile){
-      r.profiles={id:S.user.id,username:S.profile.username,display_name:S.profile.display_name,avatar_url:S.profile.avatar_url};
-    }
-  });
-  return rows;
-}
-
-async function deleteVideo(videoId){
-  if(!sb)return;
-  const{data:v}=await sb.from("videos").select("*").eq("id",videoId).single();
-  if(!v)return;
-  if(v.video_url){
-    if(v.video_url.startsWith("local:")){
-      const localKey=extractLocalKey(v.video_url);
-      if(localKey){await LocalDB.del(localKey);delete S.mediaUrlCache[localKey];}
-    }else{
-      const cleanUrl=v.video_url.split("?")[0];
-      const m=cleanUrl.indexOf("/object/public/videos/");
-      if(m>=0)await sb.storage.from("videos").remove([decodeURIComponent(cleanUrl.substring(m+22))]);
-    }
-  }
-  await sb.from("videos").delete().eq("id",videoId);
-  toast("Видео удалено");
-  await refreshAllScreens();
-  if(document.getElementById("screen-profile").classList.contains("active"))renderProfile();
-  closeProfilePlayer();
-}
-
-async function toggleLike(videoId){
-  if(!S.user||!sb)throw new Error("Войдите");
-  const{data:ex}=await sb.from("likes").select("id").eq("user_id",S.user.id).eq("video_id",videoId).maybeSingle();
-  if(ex){await sb.from("likes").delete().eq("id",ex.id);return false;}
-  await sb.from("likes").insert({user_id:S.user.id,video_id:videoId});return true;
-}
-function getLikeCount(v){return(v.likes||[]).length;}
-function getCommentCount(v){return(v.comments||[]).length;}
-function isLikedByMe(v){if(!S.user)return false;return(v.likes||[]).some(l=>l.user_id===S.user.id);}
-async function isFollowing(id){if(!S.user||!id||!sb)return false;const{data}=await sb.from("follows").select("id").eq("follower_id",S.user.id).eq("following_id",id).maybeSingle();return!!data;}
-async function toggleFollow(id){
-  if(!S.user||!sb)throw new Error("Войдите");
-  if(id===S.user.id)return false;
-  const{data:ex}=await sb.from("follows").select("id").eq("follower_id",S.user.id).eq("following_id",id).maybeSingle();
-  if(ex){await sb.from("follows").delete().eq("id",ex.id);return false;}
-  await sb.from("follows").insert({follower_id:S.user.id,following_id:id});return true;
-}
-async function fetchComments(vid){if(!sb)return[];const{data}=await sb.from("comments").select("id, text, created_at, user_id, profiles(username)").eq("video_id",vid).order("created_at",{ascending:false}).limit(50);return data||[];}
-async function addComment(vid,text){if(!S.user||!sb)throw new Error("Войдите");const{error}=await sb.from("comments").insert({user_id:S.user.id,video_id:vid,text});if(error)throw error;}
-async function recordView(vid){
-  if(!sb)return;
-  const viewerId=S.user?S.user.id:"anon_"+localStorage.getItem("tt_anon");
-  if(!localStorage.getItem("tt_anon"))localStorage.setItem("tt_anon","a"+Date.now()+Math.random().toString(36).slice(2,8));
-  const{error}=await sb.from("video_views").insert({video_id:vid,viewer_id:viewerId});
-  if(error)return;
-  await sb.rpc("increment_video_views",{p_video_id:vid});
-  const v=S.feed.find(x=>x.id===vid);if(v)v.views=(v.views||0)+1;
-  const pv=S.profileVideos.find(x=>x.id===vid);if(pv)pv.views=(pv.views||0)+1;
-}
-
-function generatePoster(file){
-  return new Promise(res=>{
-    const v=document.createElement("video");
-    v.preload="metadata";v.muted=true;v.playsInline=true;
-    const url=URL.createObjectURL(file);v.src=url;
-    let done=false;
-    const cl=()=>{if(done)return;done=true;try{URL.revokeObjectURL(url);}catch{}try{v.remove();}catch{}};
-    const to=setTimeout(()=>{cl();res(null);},5000);
-    v.onloadedmetadata=()=>{try{v.currentTime=Math.min(0.1,(v.duration||1)/2);}catch{}};
-    v.onseeked=()=>{
-      try{
-        const vw=v.videoWidth||720,vh=v.videoHeight||1280,ms=400;
-        let w,h;
-        if(vw>=vh){w=ms;h=Math.round(ms*vh/vw);}else{h=ms;w=Math.round(ms*vw/vh);}
-        const c=document.createElement("canvas");c.width=w;c.height=h;
-        c.getContext("2d").drawImage(v,0,0,w,h);
-        c.toBlob(b=>{clearTimeout(to);cl();res(b);},"image/jpeg",0.7);
-      }catch(e){clearTimeout(to);cl();res(null);}
+    // Глобальное состояние приложения
+    const state = {
+      aspect: '16:9',
+      duration: 5,
+      uploadedImage: null,
+      uploadedImageName: '',
+      isGenerating: false,
+      currentResult: null, // { id, prompt, model, aspect, duration, mode, videoUrl, thumbnail, createdAt, seed }
+      canvasAnimId: null,
+      settings: {
+        mode: 'demo', // 'demo' | 'api'
+        provider: 'custom',
+        endpoint: '',
+        apiKey: ''
+      },
+      history: []
     };
-    v.onerror=()=>{clearTimeout(to);cl();res(null);};
-  });
-}
 
-async function buildVideoCard(video,index){
-  const author=video.profiles||{};
-  const aName="@"+(author.username||"user");
-  const aAvatar=author.avatar_url;
-  const liked=isLikedByMe(video),likeCount=getLikeCount(video),comments=getCommentCount(video);
-  const isOwn=S.user&&video.user_id===S.user.id;
-  const views=video.views||0;
-  const card=document.createElement("div");
-  card.className="vcard";card.dataset.videoId=video.id;
-  if(index!=null){card.dataset.index=String(index);card.dataset.loaded="1";}
-  const videoSrc=await resolveMediaUrl(video.video_url);
-  const isLocal=video.video_url&&video.video_url.startsWith("local:");
-  if(!videoSrc){
-    card.innerHTML='<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#666;text-align:center;padding:20px"><div style="font-size:60px">🎬</div><div style="font-size:14px;font-weight:600">Видео недоступно</div></div>';
-    return card;
-  }
-  const v=document.createElement("video");
-  v.loop=true;v.muted=true;v.volume=0;v.playsInline=true;
-  v.setAttribute("playsinline","");v.setAttribute("webkit-playsinline","");v.preload="auto";
-  if(video.poster_url){
-    const ps=await resolveMediaUrl(video.poster_url);
-    if(ps)v.poster=addCacheBust(ps);
-  }
-  // Critical: handle video load errors so the card doesn't stay black/empty
-  v.addEventListener("error",()=>{
-    card.innerHTML='<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#666;text-align:center;padding:20px"><div style="font-size:60px">🎬</div><div style="font-size:14px;font-weight:600">Видео недоступно</div><div style="font-size:12px;color:#555">Файл удалён или нет доступа</div></div>';
-  });
-  v.src=videoSrc; // set src after error handler
+    const STORAGE_KEYS = {
+      settings: 'ai_video_studio_settings_v1',
+      history: 'ai_video_studio_history_v1'
+    };
 
-  const playIcon=document.createElement("div");playIcon.className="play-icon";playIcon.textContent="▶";
-  const info=document.createElement("div");info.className="vinfo";
-  info.innerHTML=`<div class="author">${esc(aName)}</div><div class="caption">${esc(video.caption||"")}</div><div class="views-row"><span>👁</span><span class="views-count">${fmt(views)}</span></div>`;
-  const sidebar=document.createElement("div");sidebar.className="sidebar";
-  const avatarSrc=aAvatar?addCacheBust(await resolveMediaUrl(aAvatar)):"";
-  const letter=esc((author.username||"?")[0].toUpperCase());
-  sidebar.innerHTML=`<div class="avatar-follow-wrap"><div class="sidebar-avatar">${avatarSrc?`<img src="${esc(avatarSrc)}" onerror="this.style.display='none';this.parentElement.textContent='${letter}'">`:letter}</div>${!isOwn?`<button class="follow-plus" data-action="follow">+</button>`:""}</div><button class="action-btn like-btn ${liked?"liked":""}" data-action="like"><div class="icon-circle">${liked?"❤️":"🤍"}</div><span class="like-count">${fmt(likeCount)}</span></button><button class="action-btn" data-action="comment"><div class="icon-circle">💬</div><span class="comment-count">${fmt(comments)}</span></button><button class="action-btn" data-action="share"><div class="icon-circle">↪️</div><span>Поделиться</span></button>`;
-  const progress=document.createElement("div");progress.className="vprogress";
-  progress.innerHTML='<div class="vptrack"><div class="vpfill"></div></div>';
-  card.append(v);
-  if(isLocal){const b=document.createElement("div");b.className="local-badge";b.textContent="💾 ЛОКАЛЬНОЕ";card.append(b);}
-  card.append(playIcon,info,sidebar,progress);
-  const sidebarAvatar=sidebar.querySelector(".sidebar-avatar");
-  if(sidebarAvatar&&avatarSrc){
-    sidebarAvatar.addEventListener("click",e=>{e.stopPropagation();openLightbox(avatarSrc,"@"+(author.username||"user"));});
-  }
-  const followBtn=sidebar.querySelector('[data-action="follow"]');
-  if(followBtn&&video.user_id){
-    isFollowing(video.user_id).then(f=>{followBtn.classList.toggle("following",f);followBtn.textContent=f?"✓":"+";});
-    followBtn.addEventListener("click",async e=>{
+    // Загрузка сохранённых данных при старте
+    function loadPersistedData() {
+      try {
+        const savedSettings = localStorage.getItem(STORAGE_KEYS.settings);
+        if (savedSettings) {
+          state.settings = { ...state.settings, ...JSON.parse(savedSettings) };
+        }
+        const savedHistory = localStorage.getItem(STORAGE_KEYS.history);
+        if (savedHistory) {
+          state.history = JSON.parse(savedHistory);
+        }
+      } catch (e) {
+        console.warn('Ошибка чтения localStorage:', e);
+      }
+      updateModeBadge();
+      renderHistory();
+    }
+
+    // Показать Toast-уведомление
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-500/20 border-emerald-500/40 text-emerald-200',
+        error: 'bg-rose-500/20 border-rose-500/40 text-rose-200',
+        info: 'bg-indigo-500/20 border-indigo-500/40 text-indigo-100'
+      };
+      const icons = {
+        success: 'check-circle-2',
+        error: 'alert-circle',
+        info: 'info'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto glass flex items-center gap-2.5 px-4 py-3 rounded-xl border text-xs font-medium shadow-xl transition-all duration-300 ${colors[type] || colors.info}`;
+      el.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i><span>${message}</span>`;
+      container.appendChild(el);
+      lucide.createIcons({ nodes: [el] });
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    // Подсчёт символов промпта
+    const promptInput = document.getElementById('prompt-input');
+    promptInput.addEventListener('input', () => {
+      document.getElementById('char-count').textContent = `${promptInput.value.length} симв.`;
+    });
+
+    // Случайный промпт
+    function fillRandomPrompt() {
+      const current = promptInput.value.trim();
+      const pool = RANDOM_PROMPTS.filter(p => p !== current);
+      const picked = pool[Math.floor(Math.random() * pool.length)] || RANDOM_PROMPTS[0];
+      promptInput.value = picked;
+      document.getElementById('char-count').textContent = `${picked.length} симв.`;
+      promptInput.focus();
+      showToast('Заполнена случайная идея!', 'info');
+    }
+
+    // Выбор соотношения сторон
+    document.querySelectorAll('.aspect-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.aspect-btn').forEach(b => {
+          b.className = 'aspect-btn py-2.5 px-2 rounded-xl border text-xs font-medium flex flex-col items-center gap-1 transition-all bg-black/30 border-white/10 text-gray-400 hover:bg-white/5 hover:text-gray-200';
+        });
+        btn.className = 'aspect-btn active py-2.5 px-2 rounded-xl border text-xs font-medium flex flex-col items-center gap-1 transition-all bg-indigo-500/20 border-indigo-500/60 text-white';
+        state.aspect = btn.dataset.aspect;
+      });
+    });
+
+    // Выбор длительности
+    document.querySelectorAll('.duration-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.duration-btn').forEach(b => {
+          b.className = 'duration-btn py-2 rounded-xl border text-xs font-semibold transition-all bg-black/30 border-white/10 text-gray-400 hover:bg-white/5 hover:text-gray-200';
+        });
+        btn.className = 'duration-btn active py-2 rounded-xl border text-xs font-semibold transition-all bg-indigo-500/20 border-indigo-500/60 text-white';
+        state.duration = parseInt(btn.dataset.duration, 10);
+      });
+    });
+
+    // Загрузка изображения (Drag & Drop + Click)
+    const dropZone = document.getElementById('drop-zone');
+    const imageInput = document.getElementById('image-input');
+
+    imageInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) handleImageFile(e.target.files[0]);
+    });
+
+    ['dragenter', 'dragover'].forEach(evt => {
+      dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropZone.classList.add('border-indigo-400', 'bg-indigo-500/10');
+      });
+    });
+    ['dragleave', 'drop'].forEach(evt => {
+      dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('border-indigo-400', 'bg-indigo-500/10');
+      });
+    });
+    dropZone.addEventListener('drop', (e) => {
+      const file = e.dataTransfer?.files?.[0];
+      if (file && file.type.startsWith('image/')) handleImageFile(file);
+    });
+
+    function handleImageFile(file) {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        state.uploadedImage = ev.target.result;
+        state.uploadedImageName = file.name;
+        document.getElementById('upload-preview-img').src = ev.target.result;
+        document.getElementById('upload-filename').textContent = file.name;
+        document.getElementById('upload-placeholder').classList.add('hidden');
+        document.getElementById('upload-preview-wrapper').classList.remove('hidden');
+        showToast('Исходный кадр загружен', 'success');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeUploadedImage(e) {
       e.stopPropagation();
-      const btn=e.currentTarget||followBtn;
-      if(!S.user){openModal("authModal");setAuthMode("login");return;}
-      try{const now=await toggleFollow(video.user_id);if(btn){btn.classList.toggle("following",now);btn.textContent=now?"✓":"+";}}catch(err){toast(err.message);}
-    });
-  }
-  let viewCounted=false;
-  v.addEventListener("play",()=>{viewCounted=false;});
-  v.addEventListener("timeupdate",()=>{
-    if(v.duration&&isFinite(v.duration))progress.querySelector(".vpfill").style.width=(v.currentTime/v.duration*100)+"%";
-    if(!viewCounted&&v.currentTime>=1.5&&!v.paused){recordView(video.id);viewCounted=true;}
-  });
-  let lastTap=0,pendTimer=null;
-  card.addEventListener("click",async e=>{
-    if(e.target.closest("button")||e.target.closest(".sidebar"))return;
-    S.userHasInteracted=true;
-    const now=Date.now();
-    if(now-lastTap<250){
-      clearTimeout(pendTimer);pendTimer=null;lastTap=0;
-      if(!S.user){openModal("authModal");setAuthMode("login");return;}
-      if(!isLikedByMe(video)){
-        try{
-          await toggleLike(video.id);
-          if(!video.likes)video.likes=[];
-          video.likes.push({user_id:S.user.id});
-          const lb=sidebar.querySelector('[data-action="like"]');
-          if(lb){lb.classList.add("liked");lb.querySelector(".icon-circle").textContent="❤️";lb.querySelector(".like-count").textContent=fmt(getLikeCount(video));}
-        }catch(err){toast(err.message);}
-      }
-      const h=document.createElement("div");h.textContent="❤️";
-      h.style.cssText="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.3);font-size:100px;z-index:30;pointer-events:none;animation:heartBurst .85s forwards";
-      card.appendChild(h);setTimeout(()=>h.remove(),900);return;
+      state.uploadedImage = null;
+      state.uploadedImageName = '';
+      imageInput.value = '';
+      document.getElementById('upload-preview-wrapper').classList.add('hidden');
+      document.getElementById('upload-placeholder').classList.remove('hidden');
     }
-    lastTap=now;
-    pendTimer=setTimeout(()=>{
-      pendTimer=null;
-      if(v.paused){forcePlay(v,true);card.classList.remove("user-paused");}
-      else{v.pause();card.classList.add("user-paused");}
-    },220);
-  });
-  sidebar.querySelector('[data-action="like"]').addEventListener("click",async e=>{
-    e.stopPropagation();S.userHasInteracted=true;
-    if(!S.user){openModal("authModal");setAuthMode("login");return;}
-    try{
-      const nowLiked=await toggleLike(video.id);
-      const btn=e.currentTarget;
-      btn.classList.toggle("liked",nowLiked);
-      btn.querySelector(".icon-circle").textContent=nowLiked?"❤️":"🤍";
-      if(!video.likes)video.likes=[];
-      if(nowLiked)video.likes.push({user_id:S.user.id});
-      else video.likes=video.likes.filter(l=>l.user_id!==S.user.id);
-      btn.querySelector(".like-count").textContent=fmt(getLikeCount(video));
-    }catch(err){toast(err.message);}
-  });
-  sidebar.querySelector('[data-action="comment"]').addEventListener("click",e=>{e.stopPropagation();S.userHasInteracted=true;openComments(video.id);});
-  sidebar.querySelector('[data-action="share"]').addEventListener("click",async e=>{
-    e.stopPropagation();
-    const text="Смотри это видео: "+(video.caption||"");
-    if(navigator.share){try{await navigator.share({title:"TeleClone",text});}catch{}}
-    else{try{await navigator.clipboard.writeText(text);toast("Скопировано");}catch{toast(text);}}
-  });
-  return card;
-}
 
-async function renderFeed(id,list){
-  const feed=document.getElementById(id);if(!feed)return;
-  feed.innerHTML="";
-  if(!list.length){feed.innerHTML='<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#666;text-align:center;padding:20px;font-size:14px">Пока нет видео 🎬<br>Нажмите + чтобы загрузить первое</div>';return;}
-  list.forEach((video,idx)=>{
-    const ph=document.createElement("div");
-    ph.className="vcard";ph.dataset.videoId=video.id;ph.dataset.index=idx;
-    ph.innerHTML='<div style="position:absolute;inset:0;background:#111;display:flex;align-items:center;justify-content:center;color:#555"><div class="spinner" style="width:40px;height:40px;border:3px solid rgba(255,255,255,.15);border-top-color:#25f4ee;border-radius:50%;animation:spin2 .8s linear infinite"></div></div>';
-    feed.appendChild(ph);
-  });
-  await loadVideoCard(feed,list,0);
-  setupLazyLoading(feed,list);
-}
+    // Управление модальным окном настроек
+    let pendingMode = 'demo';
 
-async function loadVideoCard(feed,list,idx){
-  const ph=feed.querySelector(`.vcard[data-index="${idx}"]`);if(!ph)return;
-  if(ph.dataset.loaded==="1"&&ph.querySelector("video, .local-badge"))return;
-  ph.dataset.loaded="1";
-  const video=list[idx];if(!video)return;
-  try{
-    const card=await buildVideoCard(video,idx);
-    if(ph.parentNode===feed)ph.replaceWith(card);
-    if(idx===0)setTimeout(()=>{const s=feed.closest(".screen");if(s&&s.classList.contains("active"))playVisibleVideos(feed.id);},100);
-  }catch(e){console.error(e);}
-}
+    function openSettingsModal() {
+      pendingMode = state.settings.mode;
+      setModeTab(pendingMode);
+      document.getElementById('api-provider').value = state.settings.provider || 'custom';
+      document.getElementById('api-endpoint').value = state.settings.endpoint || '';
+      document.getElementById('api-key').value = state.settings.apiKey || '';
+      updateProviderPlaceholder();
 
-function setupLazyLoading(feed,list){
-  if(feed._lo){try{feed._lo.disconnect();}catch{}}
-  const obs=new IntersectionObserver(entries=>{
-    entries.forEach(en=>{
-      if(en.isIntersecting){
-        const t=en.target,idx=parseInt(t.dataset.index,10);
-        if(isNaN(idx)){obs.unobserve(t);return;}
-        loadVideoCard(feed,list,idx);
-        if(list[idx+1])loadVideoCard(feed,list,idx+1);
-        obs.unobserve(t);
-      }
-    });
-  },{root:feed,rootMargin:"50% 0px",threshold:0});
-  feed._lo=obs;
-  feed.querySelectorAll(".vcard").forEach(c=>{if(c.dataset.loaded!=="1")obs.observe(c);});
-}
-
-function stopAllVideos(except){
-  document.querySelectorAll(".vcard video, .profile-player video").forEach(v=>{
-    if(except&&v===except)return;
-    try{v.pause();v.muted=true;v.volume=0;}catch(e){}
-  });
-}
-
-function forcePlay(v,allowSound){
-  if(!v)return Promise.resolve();
-  v.muted=true;v.volume=0;
-  const p=v.play();
-  if(!p){if(allowSound&&S.userHasInteracted&&!S.isMuted){v.muted=false;v.volume=1;}return Promise.resolve();}
-  return p.then(()=>{
-    if(allowSound&&S.userHasInteracted&&!S.isMuted){
-      setTimeout(()=>{
-        if(v.paused||!v.isConnected)return;
-        v.muted=false;v.volume=0;
-        const fade=setInterval(()=>{
-          if(v.paused||!v.isConnected){clearInterval(fade);return;}
-          v.volume=Math.min(1,v.volume+0.05);
-          if(v.volume>=0.99){v.volume=1;clearInterval(fade);}
-        },15);
-      },50);
+      const modal = document.getElementById('settings-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
     }
-  }).catch(()=>{v.muted=true;v.volume=0;return v.play().catch(()=>{});});
-}
 
-function playVisibleVideos(id){
-  const feed=document.getElementById(id);if(!feed)return;
-  const screen=feed.closest(".screen");
-  if(screen&&!screen.classList.contains("active")){
-    feed.querySelectorAll("video").forEach(v=>{try{v.pause();v.muted=true;v.volume=0;}catch(e){}});
-    return;
-  }
-  const rect=feed.getBoundingClientRect();if(rect.height===0)return;
-  let active=null;const visible=[];
-  feed.querySelectorAll(".vcard").forEach(card=>{
-    const r=card.getBoundingClientRect();
-    const vis=r.top>=rect.top-20&&r.top<rect.bottom-20;
-    const v=card.querySelector("video");if(!v)return;
-    if(vis&&!card.classList.contains("user-paused"))visible.push(v);
-    else{v.pause();v.volume=0;v.muted=true;}
-  });
-  if(visible.length>0)active=visible[0];
-  visible.forEach(v=>{if(v!==active){v.pause();v.volume=0;v.muted=true;}});
-  if(!active)return;
-  stopAllVideos(active);
-  forcePlay(active,true);
-}
+    function closeSettingsModal() {
+      const modal = document.getElementById('settings-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
 
-function setupFeedScroll(id){
-  const feed=document.getElementById(id);if(!feed)return;
-  let t;
-  feed.addEventListener("scroll",()=>{
-    clearTimeout(t);
-    t=setTimeout(()=>{
-      const s=feed.closest(".screen");
-      if(s&&!s.classList.contains("active"))return;
-      playVisibleVideos(id);
-    },120);
-  },{passive:true});
-}
+    function setModeTab(mode) {
+      pendingMode = mode;
+      const tabDemo = document.getElementById('tab-demo');
+      const tabApi = document.getElementById('tab-api');
+      const paneDemo = document.getElementById('demo-settings-pane');
+      const paneApi = document.getElementById('api-settings-pane');
 
-async function openComments(vid){
-  S.currentCommentsVideoId=vid;
-  const list=document.getElementById("commentsList"),title=document.getElementById("commentsTitle");
-  if(title)title.textContent="Комментарии";
-  if(list)list.innerHTML='<div style="text-align:center;color:#666;padding:30px 10px;font-size:14px">Загрузка...</div>';
-  openModal("commentsModal");
-  const comments=await fetchComments(vid);
-  if(title)title.textContent="Комментарии ("+comments.length+")";
-  if(!comments.length){if(list)list.innerHTML='<div style="text-align:center;color:#666;padding:30px 10px;font-size:14px">Пока нет комментариев 😴<br>Будь первым!</div>';return;}
-  if(list)list.innerHTML=comments.map(c=>{
-    const un=(c.profiles&&c.profiles.username)||"user";
-    return `<div class="comment-item"><div style="font-weight:700;font-size:12.5px;color:#aaa;margin-bottom:4px">@${esc(un)}</div><div>${esc(c.text)}</div></div>`;
-  }).join("");
-}
+      if (mode === 'demo') {
+        tabDemo.className = 'py-2.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+        tabApi.className = 'py-2.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all text-gray-400 hover:text-gray-200 border border-transparent';
+        paneDemo.classList.remove('hidden');
+        paneApi.classList.add('hidden');
+      } else {
+        tabApi.className = 'py-2.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all bg-indigo-500/20 text-indigo-300 border border-indigo-500/30';
+        tabDemo.className = 'py-2.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all text-gray-400 hover:text-gray-200 border border-transparent';
+        paneDemo.classList.add('hidden');
+        paneApi.classList.remove('hidden');
+      }
+    }
 
-async function addCommentFromInput(){
-  if(!S.user){closeModal("commentsModal");openModal("authModal");setAuthMode("login");return;}
-  const input=document.getElementById("commentInput");
-  const text=String(input.value||"").trim();
-  if(!text||!S.currentCommentsVideoId)return;
-  try{
-    await addComment(S.currentCommentsVideoId,text);
-    input.value="";
-    await openComments(S.currentCommentsVideoId);
-    toast("Комментарий добавлен");
-  }catch(e){toast(e.message||"Ошибка");}
-}
+    function updateProviderPlaceholder() {
+      const provider = document.getElementById('api-provider').value;
+      const endpoint = document.getElementById('api-endpoint');
+      if (provider === 'custom') {
+        endpoint.placeholder = 'https://ваш-сайт.netlify.app/.netlify/functions/generate-video';
+      } else if (provider === 'fal') {
+        endpoint.placeholder = 'https://queue.fal.run/fal-ai/wan/v2.2-a14b/text-to-video';
+      } else {
+        endpoint.placeholder = 'https://api.replicate.com/v1/predictions';
+      }
+    }
 
-async function renderProfileFields(){
-  if(!S.profile)return;
-  const pn=$("#profName"),ph=$("#profHandle"),pb=$("#profBio"),tb=$("#thoughtBubble");
-  if(pn)pn.textContent=S.profile.display_name||S.profile.username||"User";
-  if(ph)ph.textContent="@"+(S.profile.username||"user");
-  if(pb)pb.textContent=S.profile.bio||"—";
-  if(tb)tb.textContent=S.profile.thought||"Что у вас на уме...";
-
-  const letter=(S.profile.username||"?")[0].toUpperCase();
-  const av=$("#avatarDisplay");
-  if(av){
-    const localAv=(S.user&&localStorage.getItem("tt_avatar_"+S.user.id))||"";
-    const rawAvUrl=S.profile.avatar_url||localAv||"";
-    const rawAv=rawAvUrl?await resolveMediaUrl(rawAvUrl):"";
-    const avSrc=rawAv?addCacheBust(rawAv):"";
-    if(avSrc){
-      av.innerHTML="";
-      const img=document.createElement("img");
-      img.alt="";
-      img.dataset.origUrl=rawAvUrl;
-      img.onerror=()=>{
-        console.warn("Avatar failed to load:", avSrc);
-        img.remove();
-        av.textContent=letter;
-        if(!S._warnedAvatar){
-          S._warnedAvatar=true;
-          toast("Аватар не загрузился — проверьте доступ к бакету media");
-        }
+    function saveSettings() {
+      state.settings = {
+        mode: pendingMode,
+        provider: document.getElementById('api-provider').value,
+        endpoint: document.getElementById('api-endpoint').value.trim(),
+        apiKey: document.getElementById('api-key').value.trim()
       };
-      img.onload=()=>{S._warnedAvatar=false;};
-      img.src=avSrc;
-      av.appendChild(img);
-    }else{
-      av.textContent=letter;
-      if(rawAvUrl.startsWith("local:") && !S._warnedLocalAvatar){
-        S._warnedLocalAvatar=true;
-        toast("Старый локальный аватар недоступен — загрузите его заново");
+      localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(state.settings));
+      updateModeBadge();
+      closeSettingsModal();
+      showToast(state.settings.mode === 'demo' ? 'Включён демо-режим' : 'Настройки API сохранены', 'success');
+    }
+
+    function updateModeBadge() {
+      const badge = document.getElementById('mode-badge');
+      const text = document.getElementById('mode-badge-text');
+      if (state.settings.mode === 'demo') {
+        badge.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors bg-emerald-500/10 text-emerald-300 border-emerald-500/25 hover:bg-emerald-500/20';
+        badge.querySelector('span').className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        text.textContent = 'Демо-режим';
+      } else {
+        badge.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors bg-indigo-500/15 text-indigo-300 border-indigo-500/30 hover:bg-indigo-500/25';
+        badge.querySelector('span').className = 'w-2 h-2 rounded-full bg-indigo-400 animate-pulse';
+        text.textContent = 'Реальный API';
       }
     }
-  }
 
-  const bi=$("#bannerImg");
-  if(bi){
-    const localBn=(S.user&&localStorage.getItem("tt_banner_"+S.user.id))||"";
-    const rawBnUrl=S.profile.banner_url||localBn||"";
-    const rawBs=rawBnUrl?await resolveMediaUrl(rawBnUrl):"";
-    const bs=rawBs?addCacheBust(rawBs):"";
-    if(bs){
-      bi.dataset.origUrl=rawBnUrl;
-      bi.onerror=()=>{
-        console.warn("Banner failed to load:", bs);
-        bi.style.display="none";
-        if(!S._warnedBanner){
-          S._warnedBanner=true;
-          toast("Баннер не загрузился — проверьте, что бакет media Public");
-        }
-      };
-      bi.onload=()=>{
-        S._warnedBanner=false;
-        bi.style.display="block";
-      };
-      bi.src=bs;
-    }else{
-      bi.style.display="none";
-      if(rawBnUrl.startsWith("local:") && !S._warnedLocalBanner){
-        S._warnedLocalBanner=true;
-        toast("Старый локальный баннер недоступен — загрузите его заново");
+    // Копирование сниппета Netlify Function (с fallback через execCommand)
+    function copyNetlifySnippet() {
+      const code = document.getElementById('netlify-code').textContent;
+      copyTextSafe(code, 'Код Netlify Function скопирован!');
+    }
+
+    function copyCurrentPrompt() {
+      if (!state.currentResult) return;
+      copyTextSafe(state.currentResult.prompt, 'Промпт скопирован в буфер');
+    }
+
+    function copyTextSafe(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg, 'success');
+      } catch (e) {
+        showToast('Не удалось скопировать текст', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // Переключение состояний сцены
+    function showStageState(name) {
+      document.getElementById('state-idle').classList.add('hidden');
+      document.getElementById('state-loading').classList.add('hidden');
+      document.getElementById('state-result').classList.add('hidden');
+      document.getElementById('result-actions').classList.add('hidden');
+
+      if (name === 'idle') document.getElementById('state-idle').classList.remove('hidden');
+      if (name === 'loading') document.getElementById('state-loading').classList.remove('hidden');
+      if (name === 'result') {
+        document.getElementById('state-result').classList.remove('hidden');
+        document.getElementById('result-actions').classList.remove('hidden');
       }
     }
-  }
-}
 
-async function renderProfile(){
-  const guest=document.getElementById("guestBox"),logged=document.getElementById("loggedInProfileBox");
-  if(!S.user){if(guest)guest.style.display="flex";if(logged)logged.style.display="none";return;}
-  if(!S.profile)S.profile=getFallbackProfile(S.user);
-  if(guest)guest.style.display="none";
-  if(logged)logged.style.display="block";
-  await syncProfileWithDB(true);
-  await renderProfileFields();
-  try{
-    if(sb){
-      const[fR,fgR]=await Promise.all([
-        sb.from("follows").select("*",{count:"exact",head:true}).eq("following_id",S.user.id),
-        sb.from("follows").select("*",{count:"exact",head:true}).eq("follower_id",S.user.id)
-      ]);
-      const sf=$("#statFollowers"),sg=$("#statFollowing");
-      if(sf)sf.textContent=fmt(fR.count||0);
-      if(sg)sg.textContent=fmt(fgR.count||0);
-    }
-  }catch(e){}
-  try{S.profileVideos=await loadFeed("user",S.user.id);}catch(e){S.profileVideos=[];}
-  let total=0;S.profileVideos.forEach(v=>{total+=getLikeCount(v);});
-  const sl=$("#statLikes");if(sl)sl.textContent=fmt(total);
-  await renderProfileGrid();
-}
-
-async function renderProfileGrid(){
-  const grid=document.getElementById("profileGrid");if(!grid||!S.user)return;
-  grid.innerHTML="";
-  let list;
-  if(S.currentProfileTab==="mine")list=S.profileVideos;
-  else{
-    if(!sb)list=[];
-    else{
-      const{data:liked}=await sb.from("likes").select("video_id").eq("user_id",S.user.id);
-      const ids=(liked||[]).map(l=>l.video_id);
-      if(!ids.length){grid.innerHTML='<div class="grid-empty">Вы ещё не лайкнули ни одного видео</div>';return;}
-      const qFull="id, user_id, caption, video_url, poster_url, views, created_at, profiles!videos_user_id_fkey(id, username, display_name, avatar_url), likes!likes_video_id_fkey(user_id), comments!comments_video_id_fkey(id)";
-      const qNoP="id, user_id, caption, video_url, views, created_at, profiles!videos_user_id_fkey(id, username, display_name, avatar_url), likes!likes_video_id_fkey(user_id), comments!comments_video_id_fkey(id)";
-      let r=await sb.from("videos").select(S.noPosterColumn?qNoP:qFull).in("id",ids).order("created_at",{ascending:false});
-      if(r.error&&isPosterColErr(r.error)){S.noPosterColumn=true;r=await sb.from("videos").select(qNoP).in("id",ids).order("created_at",{ascending:false});}
-      list=r.data||[];
-    }
-  }
-  if(!list.length){grid.innerHTML=`<div class="grid-empty">${S.currentProfileTab==="mine"?"Вы ещё не загрузили ни одного видео":"Вы ещё не лайкнули ни одного видео"}</div>`;return;}
-  for(const video of list){
-    const item=document.createElement("div");item.className="grid-item";item.dataset.videoId=video.id;
-    const psRaw=video.poster_url?await resolveMediaUrl(video.poster_url):"";
-    const ps=psRaw?addCacheBust(psRaw):"";
-    const attachVideoThumb=async()=>{
-      const vSrc=video.video_url?await resolveMediaUrl(video.video_url):"";
-      if(!vSrc){
-        const ph=document.createElement("div");
-        ph.style.cssText="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#1a1a2e;color:#555;font-size:20px";
-        ph.textContent="▶";
-        item.insertBefore(ph, item.firstChild);
+    // Запуск генерации
+    async function startGeneration() {
+      const prompt = promptInput.value.trim();
+      if (!prompt) {
+        showToast('Сначала введите описание сцены (промпт)', 'error');
+        promptInput.focus();
         return;
       }
-      const v=document.createElement("video");
-      v.muted=true;
-      v.playsInline=true;
-      v.setAttribute("playsinline","");
-      v.setAttribute("webkit-playsinline","");
-      v.preload="metadata";
-      v.src=vSrc+(vSrc.includes("#")?"":"#t=0.1");
-      v.style.cssText="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;background:#111";
-      v.onerror=()=>{
-        v.remove();
-        const ph=document.createElement("div");
-        ph.style.cssText="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#1a1a2e;color:#555;font-size:20px";
-        ph.textContent="▶";
-        item.insertBefore(ph, item.firstChild);
-      };
-      item.insertBefore(v, item.firstChild);
-    };
-    if(ps){
-      const img=document.createElement("img");
-      img.src=ps;
-      img.style.cssText="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;background:#111";
-      img.onerror=()=>{
-        img.remove();
-        attachVideoThumb();
-      };
-      item.appendChild(img);
-    }else{
-      await attachVideoThumb();
+
+      if (state.isGenerating) return;
+      state.isGenerating = true;
+      stopCanvasAnimation();
+
+      const btn = document.getElementById('generate-btn');
+      btn.disabled = true;
+      btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Генерация...</span>`;
+      lucide.createIcons({ nodes: [btn] });
+
+      const modelSelect = document.getElementById('model-select');
+      const modelValue = modelSelect.value;
+      const modelLabel = modelSelect.options[modelSelect.selectedIndex].text;
+
+      showStageState('loading');
+      document.getElementById('stage-meta').textContent = `${modelLabel} • ${state.aspect} • ${state.duration} сек`;
+
+      try {
+        if (state.settings.mode === 'demo') {
+          await runDemoGeneration(prompt, modelValue, modelLabel);
+        } else {
+          await runRealApiGeneration(prompt, modelValue, modelLabel);
+        }
+      } catch (err) {
+        console.error(err);
+        showToast(`Ошибка генерации: ${err.message}`, 'error');
+        showStageState('idle');
+        document.getElementById('stage-meta').textContent = 'Ошибка';
+      } finally {
+        state.isGenerating = false;
+        btn.disabled = false;
+        btn.innerHTML = `<i data-lucide="wand-2" class="w-4 h-4"></i><span>Сгенерировать видео</span>`;
+        lucide.createIcons({ nodes: [btn] });
+      }
     }
-    if(video.video_url&&video.video_url.startsWith("local:")){const lb=document.createElement("div");lb.className="grid-local";lb.textContent="LOCAL";item.appendChild(lb);}
-    const vc=document.createElement("div");vc.className="grid-views";vc.innerHTML=`<span>👁</span><span class="views-count">${fmt(video.views||0)}</span>`;item.appendChild(vc);
-    if(video.user_id===S.user.id){
-      const del=document.createElement("button");del.className="grid-del";del.title="Удалить";
-      del.addEventListener("click",async e=>{
-        e.stopPropagation();
-        if(confirm("Удалить это видео?")){del.classList.add("deleting");item.classList.add("deleting");setTimeout(()=>deleteVideo(video.id),320);}
+
+    // Симуляция прогресса для демо-режима
+    async function runDemoGeneration(prompt, modelValue, modelLabel) {
+      const steps = [
+        { pct: 18, title: 'Анализ промпта...', sub: 'Разбивка на ключевые сцены', eta: 'Примерное время: ~4 сек' },
+        { pct: 46, title: 'Генерация кадров...', sub: 'Построение композиции и света', eta: 'Примерное время: ~3 сек' },
+        { pct: 74, title: 'Интерполяция движения...', sub: 'Плавные переходы между кадрами', eta: 'Примерное время: ~2 сек' },
+        { pct: 95, title: 'Рендер MP4...', sub: 'Финальная цветокоррекция', eta: 'Почти готово...' },
+      ];
+
+      for (const s of steps) {
+        updateLoadingUI(s.pct, s.title, s.sub, s.eta);
+        await delay(950);
+      }
+      updateLoadingUI(100, 'Готово!', 'Открываем предпросмотр', '0 сек');
+      await delay(300);
+
+      const seed = hashString(prompt + Date.now());
+      const item = {
+        id: 'vid_' + Date.now(),
+        prompt,
+        model: modelLabel,
+        modelId: modelValue,
+        aspect: state.aspect,
+        duration: state.duration,
+        mode: 'demo',
+        videoUrl: null,
+        imageOverlay: state.uploadedImage || null,
+        seed,
+        createdAt: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+      };
+
+      // Создаём миниатюру через canvas
+      item.thumbnail = renderCanvasThumbnail(item);
+      state.currentResult = item;
+      saveToHistory(item);
+      displayResult(item);
+      showToast('Демо-видео успешно сгенерировано!', 'success');
+    }
+
+    // Реальный запрос к API / Backend Proxy
+    async function runRealApiGeneration(prompt, modelValue, modelLabel) {
+      const { endpoint, apiKey, provider } = state.settings;
+      if (!endpoint) {
+        openSettingsModal();
+        throw new Error('Укажите Endpoint URL в настройках API');
+      }
+
+      updateLoadingUI(25, 'Отправка запроса в API...', `Провайдер: ${provider}`, 'Ожидаем ответ сервера');
+
+      const headers = { 'Content-Type': 'application/json' };
+      if (apiKey) {
+        headers['Authorization'] = provider === 'fal' ? `Key ${apiKey}` : `Bearer ${apiKey}`;
+      }
+
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          prompt,
+          model: modelValue,
+          aspectRatio: state.aspect,
+          duration: state.duration,
+          image: state.uploadedImage || undefined
+        })
       });
-      item.appendChild(del);
-    }
-    item.addEventListener("click",()=>openProfilePlayer(video.id,list));
-    grid.appendChild(item);
-  }
-}
 
-async function openProfilePlayer(vid,srcList){
-  stopAllVideos();
-  const list=srcList||S.profileVideos;
-  const startIdx=list.findIndex(v=>v.id===vid);
-  if(startIdx===-1)return;
-  const player=document.getElementById("profilePlayer");player.classList.add("open");
-  const feed=document.getElementById("playerFeed");feed.innerHTML="";feed.scrollTop=0;
-  const isOwn=S.user&&list[0]&&list[0].user_id===S.user.id;
-  const pt=$("#playerTitle");if(pt)pt.textContent=isOwn?"Мои видео":"Видео";
-  list.forEach((v,idx)=>{
-    const ph=document.createElement("div");ph.className="vcard";ph.dataset.videoId=v.id;ph.dataset.index=idx;
-    ph.innerHTML=`<div style="position:absolute;inset:0;background:#111;display:flex;align-items:center;justify-content:center;color:#555"><div class="spinner" style="width:40px;height:40px;border:3px solid rgba(255,255,255,.15);border-top-color:#25f4ee;border-radius:50%;animation:spin2 .8s linear infinite"></div></div>`;
-    feed.appendChild(ph);
-  });
-  requestAnimationFrame(()=>{feed.scrollTop=startIdx*feed.clientHeight;});
-  await loadPlayerCard(feed,list,startIdx);
-  if(list[startIdx+1])loadPlayerCard(feed,list,startIdx+1);
-  if(list[startIdx-1])loadPlayerCard(feed,list,startIdx-1);
-  setupPlayerLazy(feed,list);
-  setTimeout(()=>{feed.scrollTop=startIdx*feed.clientHeight;playVisiblePlayer(feed,startIdx);},100);
-  setTimeout(()=>{feed.scrollTop=startIdx*feed.clientHeight;playVisiblePlayer(feed,startIdx);},300);
-  const oldD=document.getElementById("playerDeleteBtn");if(oldD)oldD.remove();
-  if(isOwn){
-    const dB=document.createElement("button");dB.id="playerDeleteBtn";dB.className="player-delete-btn";dB.textContent="Удалить";
-    const hdr=document.querySelector(".player-header");if(hdr)hdr.appendChild(dB);
-    dB.addEventListener("click",async()=>{if(confirm("Удалить это видео?"))await deleteVideo(vid);});
-  }
-  const hint=document.getElementById("playerHint");
-  if(hint){hint.style.display=list.length>1?"block":"none";}
-  if(player._sc)player._sc();
-  let sy=0,cy=0,down=false;
-  const ts=e=>{sy=e.touches[0].clientY;cy=sy;down=false;};
-  const tm=e=>{cy=e.touches[0].clientY;const d=cy-sy;if(d>10&&sy<100){down=true;player.style.transform=`translateY(${Math.min(d*0.5,100)}px)`;player.style.opacity=1-Math.min(d/300,0.5);}};
-  const te=()=>{if(down&&cy-sy>120)closeProfilePlayer();player.style.transform="";player.style.opacity="";down=false;};
-  player.addEventListener("touchstart",ts,{passive:true});
-  player.addEventListener("touchmove",tm,{passive:true});
-  player.addEventListener("touchend",te,{passive:true});
-  player._sc=()=>{player.removeEventListener("touchstart",ts);player.removeEventListener("touchmove",tm);player.removeEventListener("touchend",te);};
-}
-
-async function loadPlayerCard(feed,list,idx){
-  const ph=feed.querySelector(`.vcard[data-index="${idx}"]`);if(!ph)return;
-  if(ph.dataset.loaded==="1"&&ph.querySelector("video, .local-badge"))return;
-  ph.dataset.loaded="1";
-  const video=list[idx];if(!video)return;
-  try{const card=await buildVideoCard(video,idx);if(ph.parentNode===feed)ph.replaceWith(card);}catch(e){console.error(e);}
-}
-
-function setupPlayerLazy(feed,list){
-  if(feed._plo){try{feed._plo.disconnect();}catch{}}
-  const obs=new IntersectionObserver(entries=>{
-    entries.forEach(en=>{
-      if(en.isIntersecting){
-        const t=en.target,idx=parseInt(t.dataset.index,10);
-        if(isNaN(idx)){obs.unobserve(t);return;}
-        loadPlayerCard(feed,list,idx);
-        if(list[idx+1])loadPlayerCard(feed,list,idx+1);
-        if(list[idx-1])loadPlayerCard(feed,list,idx-1);
-        obs.unobserve(t);
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: проверьте URL и CORS`);
       }
-    });
-  },{root:feed,rootMargin:"50% 0px",threshold:0});
-  feed._plo=obs;
-  feed.querySelectorAll(".vcard").forEach(c=>{if(c.dataset.loaded!=="1")obs.observe(c);});
-}
 
-function playVisiblePlayer(feed,fb){
-  if(!feed)return;
-  const r=feed.getBoundingClientRect();if(r.height===0)return;
-  let active=null;const cards=[...feed.children];
-  cards.forEach((card,idx)=>{
-    const cr=card.getBoundingClientRect();
-    const vis=cr.top>=r.top-20&&cr.top<r.bottom-20;
-    const v=card.querySelector("video");if(!v)return;
-    if(vis&&!card.classList.contains("user-paused")&&!active)active=v;
-    else{v.pause();v.muted=true;v.volume=0;}
-  });
-  if(!active&&fb!=null&&cards[fb]){const v=cards[fb].querySelector("video");if(v)active=v;}
-  if(active){stopAllVideos(active);forcePlay(active,true);}
-}
+      updateLoadingUI(78, 'Обработка ответа...', 'Загрузка готового MP4', 'Несколько секунд');
+      const data = await response.json();
+      const videoUrl = data.videoUrl || data.video?.url || data.url || data.output?.[0];
 
-function setupPlayerScroll(){
-  const feed=document.getElementById("playerFeed");if(!feed)return;
-  let t;
-  feed.addEventListener("scroll",()=>{
-    clearTimeout(t);
-    t=setTimeout(()=>{
-      const r=feed.getBoundingClientRect();let ci=0;
-      const cards=[...feed.children];
-      cards.forEach((card,idx)=>{const cr=card.getBoundingClientRect();if(cr.top>=r.top-20&&cr.top<r.bottom-20)ci=idx;});
-      playVisiblePlayer(feed,ci);
-    },100);
-  },{passive:true});
-}
+      if (!videoUrl) {
+        throw new Error('Сервер не вернул ссылку на видео (videoUrl)');
+      }
 
-function closeProfilePlayer(){
-  stopAllVideos();
-  const p=document.getElementById("profilePlayer");if(!p)return;
-  p.classList.remove("open");p.style.transform="";p.style.opacity="";
-  if(p._sc){p._sc();p._sc=null;}
-  const f=document.getElementById("playerFeed");if(f)f.innerHTML="";
-}
+      const item = {
+        id: 'api_' + Date.now(),
+        prompt,
+        model: modelLabel,
+        modelId: modelValue,
+        aspect: state.aspect,
+        duration: state.duration,
+        mode: 'api',
+        videoUrl,
+        thumbnail: null,
+        seed: 0,
+        createdAt: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+      };
 
-function openUploadModal(){
-  if(!S.user){openModal("authModal");setAuthMode("login");return;}
-  const fi=$("#uploadFileInput"),uc=$("#uploadCaption"),up=$("#uploadPreview");
-  if(fi)fi.value="";if(uc)uc.value="";
-  if(up){up.style.display="none";up.src="";}
-  const pw=$("#uploadProgressWrap");if(pw)pw.classList.remove("show");
-  openModal("uploadModal");
-}
+      state.currentResult = item;
+      saveToHistory(item);
+      displayResult(item);
+      showToast('Видео успешно получено по API!', 'success');
+    }
 
-async function handleUpload(){
-  const fi=document.getElementById("uploadFileInput");
-  const caption=document.getElementById("uploadCaption").value.trim();
-  if(!fi.files||!fi.files[0]){toast("Выберите видеофайл");return;}
-  const file=fi.files[0];
-  if(file.size>100*1024*1024){toast("Слишком большой (>100 МБ)");return;}
-  if(!S.user){toast("Войдите");return;}
-  const submitBtn=document.getElementById("uploadSubmitBtn");
-  const pw=document.getElementById("uploadProgressWrap");
-  const pf=document.getElementById("uploadProgressFill");
-  const pt=document.getElementById("uploadProgressText");
-  const pp=document.getElementById("uploadProgressPct");
-  submitBtn.disabled=true;submitBtn.textContent="Обработка...";
-  pw.classList.add("show");
-  const sp=(p,t)=>{pf.style.width=p+"%";pp.textContent=Math.round(p)+"%";if(t)pt.textContent=t;};
-  try{
-    sp(10,"Генерация обложки...");
-    const posterBlob=await generatePoster(file);
-    sp(30,"Загрузка видео...");
-    const result=await uploadVideo(file,caption||"Моё новое видео",posterBlob);
-    sp(100,"Готово!");
-    setTimeout(async()=>{
-      closeModal("uploadModal");pw.classList.remove("show");sp(0,"");
-      toast(result.savedToCloud?"Видео опубликовано! 🎉":"Видео сохранено локально 💾");
-      await refreshAllScreens();switchScreen("home");
-    },400);
-  }catch(e){
-    console.error(e);
-    toast("Ошибка: "+(e.message||"попробуй ещё"));
-    pw.classList.remove("show");sp(0,"");
-  }finally{submitBtn.disabled=false;submitBtn.textContent="Опубликовать";}
-}
+    function updateLoadingUI(pct, title, sub, eta) {
+      document.getElementById('loading-bar').style.width = `${pct}%`;
+      document.getElementById('loading-percent').textContent = `${pct}%`;
+      document.getElementById('loading-status').textContent = title;
+      document.getElementById('loading-step-text').textContent = sub;
+      document.getElementById('loading-eta').textContent = eta;
+    }
 
-function openSearch(){
-  S.userHasInteracted=true;stopAllVideos();
-  const so=document.getElementById("searchOverlay");if(so)so.classList.add("open");
-  const si=document.getElementById("searchInput");if(si)si.value="";
-  renderSearchResults("");
-  setTimeout(()=>{const s=$("#searchInput");if(s)s.focus();},100);
-}
-function closeSearch(){const so=document.getElementById("searchOverlay");if(so)so.classList.remove("open");}
+    function delay(ms) {
+      return new Promise(res => setTimeout(res, ms));
+    }
 
-async function renderSearchResults(query){
-  const body=document.getElementById("searchBody");if(!body||!sb)return;
-  const q=String(query||"").trim().toLowerCase();
-  body.innerHTML='<div style="text-align:center;color:#888;padding:40px 20px">Загрузка...</div>';
-  let videos=[];
-  try{
-    const qFull="id, user_id, caption, video_url, poster_url, views, created_at, profiles!videos_user_id_fkey(id, username, display_name, avatar_url), likes!likes_video_id_fkey(user_id), comments!comments_video_id_fkey(id)";
-    const qNoP="id, user_id, caption, video_url, views, created_at, profiles!videos_user_id_fkey(id, username, display_name, avatar_url), likes!likes_video_id_fkey(user_id), comments!comments_video_id_fkey(id)";
-    const build=qstr=>{
-      let sq=sb.from("videos").select(qstr).order("created_at",{ascending:false}).limit(20);
-      if(q)sq=sq.ilike("caption","%"+q+"%");
-      return sq;
-    };
-    let r=await build(S.simpleVideosQuery?"*":(S.noPosterColumn?qNoP:qFull));
-    if(r.error&&isPosterColErr(r.error)){S.noPosterColumn=true;r=await build(S.simpleVideosQuery?"*":qNoP);}
-    if(r.error&&!S.simpleVideosQuery){S.simpleVideosQuery=true;r=await build("*");}
-    videos=r.data||[];
-  }catch(e){}
-  if(!videos.length){body.innerHTML='<div style="text-align:center;color:#888;padding:40px 20px">Ничего не найдено</div>';return;}
-  const resolvedPosters=await Promise.all(videos.map(async v=>{
-    if(!v.poster_url)return "";
-    const raw=await resolveMediaUrl(v.poster_url);
-    return raw?addCacheBust(raw):"";
-  }));
-  body.innerHTML=videos.map((v,i)=>{
-    const a=v.profiles||{};
-    const ps=resolvedPosters[i];
-    const thumb=ps
-      ? `<img src="${esc(ps)}" alt="" onerror="this.onerror=null;this.src='';this.style.background='#111';this.style.objectFit='none'">`
-      : `<div style="width:120px;height:160px;background:#111;flex-shrink:0"></div>`;
-    return `<div class="search-result" data-vid="${esc(v.id)}">${thumb}<div class="search-result-info"><div class="search-result-caption">${esc(v.caption||"")}</div><div class="search-result-author">@${esc(a.username||"user")} · 👁 ${fmt(v.views||0)}</div></div></div>`;
-  }).join("");
-  document.querySelectorAll("#searchBody .search-result").forEach(el=>{
-    el.addEventListener("click",()=>{
-      closeSearch();const vid=el.dataset.vid;
-      const v=videos.find(x=>String(x.id)===String(vid));
-      if(v){S.feed=[v];openProfilePlayer(v.id,[v]);}
-    });
-  });
-}
+    function hashString(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return Math.abs(h);
+    }
 
-function getNotifs(){try{return JSON.parse(localStorage.getItem("tt_notifs_v2")||"[]");}catch{return[];}}
-function renderInbox(){
-  const body=document.getElementById("inboxBody");if(!body)return;
-  if(S.inboxTab==="notif"){
-    const n=getNotifs();
-    if(!n.length){body.innerHTML='<div class="inbox-empty">🔔<br>Пока нет уведомлений</div>';return;}
-    body.innerHTML=n.map(x=>`<div class="notif-item"><div class="notif-icon">${esc(x.icon)}</div><div class="notif-text">${esc(x.text)}</div></div>`).join("");
-    return;
-  }
-  if(!S.user){body.innerHTML='<div class="inbox-empty">💬<br>Войдите в аккаунт</div>';return;}
-  body.innerHTML='<div class="inbox-empty">✉️<br>СМС пока недоступны</div>';
-}
+    function getCanvasDims(aspect) {
+      if (aspect === '9:16') return { w: 450, h: 800 };
+      if (aspect === '1:1') return { w: 640, h: 640 };
+      return { w: 800, h: 450 };
+    }
 
-function openEditProfile(){
-  if(!S.profile)return;
-  const en=$("#editNameInput"),eb=$("#editBioInput"),et=$("#editThoughtInput");
-  if(en)en.value=S.profile.display_name||S.profile.username||"";
-  if(eb)eb.value=S.profile.bio||"";
-  if(et)et.value=S.profile.thought||"";
-  openModal("editProfileModal");
-}
+    // Генерация уникальной палитры по seed
+    function getPalette(seed) {
+      const palettes = [
+        ['#1e1b4b', '#4f46e5', '#06b6d4', '#f472b6'],
+        ['#0f172a', '#7c3aed', '#ec4899', '#38bdf8'],
+        ['#064e3b', '#10b981', '#06b6d4', '#a78bfa'],
+        ['#431407', '#f97316', '#e11d48', '#facc15'],
+        ['#172554', '#2563eb', '#22d3ee', '#c084fc']
+      ];
+      return palettes[seed % palettes.length];
+    }
 
-async function saveProfile(){
-  if(!S.user)return;
-  const en=$("#editNameInput"),eb=$("#editBioInput"),et=$("#editThoughtInput");
-  try{
-    await updateProfile({
-      display_name:(en?en.value.trim():"")||(S.profile&&S.profile.username)||"user",
-      bio:eb?eb.value.trim():"",
-      thought:(et?et.value.trim():"")||"Что у вас на уме..."
-    });
-    await syncProfileWithDB(true);
-    await renderProfileFields();closeModal("editProfileModal");toast("Профиль сохранён");
-  }catch(e){
-    console.error(e);
-    toast("Ошибка: "+(e.message||"не удалось сохранить профиль"));
-  }
-}
+    // Отрисовка миниатюры для истории
+    function renderCanvasThumbnail(item) {
+      const off = document.createElement('canvas');
+      off.width = 320;
+      off.height = 180;
+      const ctx = off.getContext('2d');
+      const [c0, c1, c2, c3] = getPalette(item.seed);
 
-function openLightbox(src,caption){
-  if(!src)return;
-  const lb=document.getElementById("photoLightbox"),img=document.getElementById("lightboxImg"),cap=document.getElementById("lightboxCaption");
-  if(!lb||!img)return;
-  img.src=src;
-  if(cap){if(caption){cap.textContent=caption;cap.style.display="block";}else cap.style.display="none";}
-  lb.classList.add("open");document.body.style.overflow="hidden";
-}
-function closeLightbox(){const lb=document.getElementById("photoLightbox");if(lb)lb.classList.remove("open");document.body.style.overflow="";}
+      const grad = ctx.createLinearGradient(0, 0, off.width, off.height);
+      grad.addColorStop(0, c0);
+      grad.addColorStop(0.55, c1);
+      grad.addColorStop(1, c2);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, off.width, off.height);
 
-function switchScreen(name,direction){
-  closeProfilePlayer();
-  stopAllVideos();
-  document.querySelectorAll(".vcard.user-paused").forEach(c=>c.classList.remove("user-paused"));
-  const ca=document.querySelector(".screen.active");
-  if(ca&&ca.id==="screen-"+name)return;
-  $$(".screen").forEach(s=>s.classList.remove("active","slide-from-right","slide-from-left"));
-  const el=document.getElementById("screen-"+name);
-  if(el){
-    el.classList.add("active");
-    if(direction==="right")el.classList.add("slide-from-right");
-    else if(direction==="left")el.classList.add("slide-from-left");
-  }
-  $$(".nav-item").forEach(n=>n.classList.toggle("active",n.dataset.nav===name));
-  if(name==="profile")renderProfile();
-  if(name==="inbox")renderInbox();
-  if(name==="home"||name==="friends")setTimeout(()=>playVisibleVideos(name==="home"?"homeFeed":"friendsFeed"),150);
-}
+      ctx.globalAlpha = 0.35;
+      ctx.fillStyle = c3;
+      ctx.beginPath();
+      ctx.arc(off.width * 0.72, off.height * 0.35, 55, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
 
-async function refreshAllScreens(){
-  await renderHomeFeed();await renderFriendsFeed();
-  if(document.getElementById("screen-profile").classList.contains("active"))renderProfile();
-  if(document.getElementById("screen-inbox").classList.contains("active"))renderInbox();
-}
-async function renderHomeFeed(){S.feed=await loadFeed("home");await renderFeed("homeFeed",S.feed);}
-async function renderFriendsFeed(){if(!S.user){await renderFeed("friendsFeed",[]);return;}const list=await loadFeed("following",S.user.id);await renderFeed("friendsFeed",list);}
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.fillRect(10, off.height - 32, off.width - 20, 22);
+      ctx.fillStyle = '#fff';
+      ctx.font = '600 10px Inter, sans-serif';
+      const label = item.prompt.slice(0, 34) + (item.prompt.length > 34 ? '…' : '');
+      ctx.fillText(label, 16, off.height - 17);
+      return off.toDataURL('image/jpeg', 0.75);
+    }
 
-function setupTopBarScroll(fid,bid){
-  const f=document.getElementById(fid),b=document.getElementById(bid);if(!f||!b)return;
-  let tk=false;
-  f.addEventListener("scroll",()=>{
-    if(tk)return;tk=true;
-    requestAnimationFrame(()=>{if(f.scrollTop>30)b.classList.add("scrolled");else b.classList.remove("scrolled");tk=false;});
-  },{passive:true});
-}
+    // Отображение готового результата (Canvas или <video>)
+    function displayResult(item) {
+      stopCanvasAnimation();
+      showStageState('result');
 
-function toggleSound(){
-  S.userHasInteracted=true;S.isMuted=!S.isMuted;
-  const btn=$("#soundBtn");if(btn)btn.textContent=S.isMuted?"🔇":"🔊";
-  if(S.isMuted){document.querySelectorAll(".vcard video").forEach(v=>{v.muted=true;v.volume=0;});}
-  else{
-    const as=document.querySelector(".screen.active");
-    if(as){
-      const feed=as.querySelector(".feed");
-      if(feed){
-        const rect=feed.getBoundingClientRect();
-        feed.querySelectorAll(".vcard").forEach(card=>{
-          const r=card.getBoundingClientRect();
-          const vis=r.top>=rect.top-20&&r.top<rect.bottom-20;
-          const v=card.querySelector("video");
-          if(v&&vis&&!card.classList.contains("user-paused")){
-            v.muted=false;v.volume=0;
-            const fade=setInterval(()=>{if(v.paused){clearInterval(fade);return;}v.volume=Math.min(1,v.volume+0.05);if(v.volume>=0.99)clearInterval(fade);},15);
+      const canvas = document.getElementById('demo-canvas');
+      const video = document.getElementById('real-video');
+      const dlText = document.getElementById('download-btn-text');
+
+      document.getElementById('result-prompt-caption').textContent = item.prompt;
+      document.getElementById('stage-meta').textContent = `${item.model} • ${item.aspect} • ${item.duration} сек`;
+
+      if (item.mode === 'api' && item.videoUrl) {
+        canvas.classList.add('hidden');
+        video.classList.remove('hidden');
+        video.src = item.videoUrl;
+        video.play().catch(() => {});
+        dlText.textContent = 'Скачать MP4';
+      } else {
+        video.classList.add('hidden');
+        video.pause();
+        canvas.classList.remove('hidden');
+        startDemoCanvasAnimation(canvas, item);
+        dlText.textContent = 'Скачать кадр (PNG)';
+      }
+    }
+
+    function stopCanvasAnimation() {
+      if (state.canvasAnimId) {
+        cancelAnimationFrame(state.canvasAnimId);
+        state.canvasAnimId = null;
+      }
+    }
+
+    // Живая анимированная демо-сцена на Canvas
+    function startDemoCanvasAnimation(canvas, item) {
+      const { w, h } = getCanvasDims(item.aspect);
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      const [c0, c1, c2, c3] = getPalette(item.seed);
+
+      // Генерация частиц
+      const particles = Array.from({ length: 28 }, (_, i) => ({
+        x: ((item.seed + i * 73) % 100) / 100,
+        y: ((item.seed + i * 41) % 100) / 100,
+        r: 1.5 + (i % 4),
+        speed: 0.04 + (i % 5) * 0.015,
+        phase: i * 0.6
+      }));
+
+      let overlayImg = null;
+      if (item.imageOverlay) {
+        overlayImg = new Image();
+        overlayImg.src = item.imageOverlay;
+      }
+
+      const start = performance.now();
+      const durationMs = item.duration * 1000;
+
+      function frame(now) {
+        const elapsed = (now - start) % durationMs;
+        const progress = elapsed / durationMs;
+        const t = now * 0.001;
+
+        // Фон с градиентом
+        const grad = ctx.createLinearGradient(0, 0, w, h);
+        grad.addColorStop(0, c0);
+        grad.addColorStop(0.5, c1);
+        grad.addColorStop(1, c2);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Если загружено фото — эффект Ken Burns (плавный зум)
+        if (overlayImg && overlayImg.complete && overlayImg.naturalWidth > 0) {
+          const scale = 1.05 + Math.sin(t * 0.6) * 0.05;
+          const dw = w * scale;
+          const dh = h * scale;
+          ctx.globalAlpha = 0.78;
+          ctx.drawImage(overlayImg, (w - dw) / 2, (h - dh) / 2, dw, dh);
+          ctx.globalAlpha = 1;
+        } else {
+          // Плавающие световые орбы
+          for (let i = 0; i < 3; i++) {
+            const ox = w * (0.25 + i * 0.25) + Math.sin(t * (0.5 + i * 0.2) + i) * (w * 0.12);
+            const oy = h * (0.35 + (i % 2) * 0.3) + Math.cos(t * (0.4 + i * 0.15)) * (h * 0.12);
+            const orb = ctx.createRadialGradient(ox, oy, 10, ox, oy, Math.min(w, h) * 0.42);
+            orb.addColorStop(0, i % 2 === 0 ? c3 + 'aa' : c2 + '88');
+            orb.addColorStop(1, 'transparent');
+            ctx.fillStyle = orb;
+            ctx.fillRect(0, 0, w, h);
           }
-        });
+        }
+
+        // Частицы
+        ctx.fillStyle = 'rgba(255,255,255,0.65)';
+        for (const p of particles) {
+          const px = ((p.x + t * p.speed) % 1) * w;
+          const py = ((p.y + Math.sin(t + p.phase) * 0.03 + 1) % 1) * h;
+          ctx.beginPath();
+          ctx.arc(px, py, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Виньетка
+        const vig = ctx.createRadialGradient(w/2, h/2, Math.min(w, h)*0.25, w/2, h/2, Math.max(w, h)*0.75);
+        vig.addColorStop(0, 'transparent');
+        vig.addColorStop(1, 'rgba(0,0,0,0.52)');
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, w, h);
+
+        // Верхний бейдж «ДЕМО»
+        ctx.fillStyle = 'rgba(0,0,0,0.55)';
+        ctx.fillRect(16, 16, 118, 26);
+        ctx.fillStyle = '#34d399';
+        ctx.beginPath();
+        ctx.arc(28, 29, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '600 11px Inter, sans-serif';
+        ctx.fillText('ДЕМО-ПРЕВЬЮ', 39, 33);
+
+        // Подпись промпта внизу
+        ctx.fillStyle = 'rgba(0,0,0,0.58)';
+        ctx.fillRect(16, h - 54, w - 32, 34);
+        ctx.fillStyle = '#f3f4f6';
+        ctx.font = '500 12px Inter, sans-serif';
+        const shortPrompt = item.prompt.length > 62 ? item.prompt.slice(0, 62) + '…' : item.prompt;
+        ctx.fillText(shortPrompt, 26, h - 33);
+
+        // Прогресс-полоска цикла
+        ctx.fillStyle = 'rgba(255,255,255,0.2)';
+        ctx.fillRect(16, h - 14, w - 32, 3);
+        ctx.fillStyle = '#818cf8';
+        ctx.fillRect(16, h - 14, (w - 32) * progress, 3);
+
+        state.canvasAnimId = requestAnimationFrame(frame);
+      }
+      state.canvasAnimId = requestAnimationFrame(frame);
+    }
+
+    // Скачивание текущего результата
+    function downloadCurrentVideo() {
+      if (!state.currentResult) return;
+      const a = document.createElement('a');
+      if (state.currentResult.mode === 'api' && state.currentResult.videoUrl) {
+        a.href = state.currentResult.videoUrl;
+        a.download = `ai-video-${state.currentResult.id}.mp4`;
+        a.target = '_blank';
+        a.click();
+      } else {
+        const canvas = document.getElementById('demo-canvas');
+        a.href = canvas.toDataURL('image/png');
+        a.download = `ai-video-demo-${state.currentResult.id}.png`;
+        a.click();
+        showToast('Кадр сохранён в PNG', 'success');
       }
     }
-  }
-  toast(S.isMuted?"Звук выключен":"Звук включён");
-}
 
-function bindEvents(){
-  on("splash","click",()=>{S.userHasInteracted=true;const s=$("#splash");if(s)s.classList.add("hidden");setTimeout(()=>playVisibleVideos("homeFeed"),100);});
-  document.addEventListener("click",()=>{
-    if(!S.userHasInteracted){
-      S.userHasInteracted=true;
-      setTimeout(()=>{
-        const a=document.querySelector(".screen.active");
-        if(a&&(a.id==="screen-home"||a.id==="screen-friends")){
-          const f=a.querySelector(".feed");playVisibleVideos(f?f.id:"homeFeed");
-        }
-      },50);
-    }
-  });
-  onAll(".nav-item","click",e=>switchScreen(e.currentTarget.dataset.nav));
-  on("soundBtn","click",toggleSound);
-  onAll("[data-close]","click",e=>closeModal(e.currentTarget.dataset.close));
-  onAll(".modal","click",e=>{if(e.target.classList.contains("modal"))closeModal(e.target.id);});
-  onAll("[data-authtab]","click",e=>setAuthMode(e.currentTarget.dataset.authtab));
-  on("loginBtn","click",handleLogin);
-  on("registerBtn","click",handleSignup);
-  on("forgotBtn","click",showForgot);
-  on("backToLoginBtn","click",()=>setAuthMode("login"));
-  on("forgotSubmitBtn","click",handleForgot);
-  on("newPasswordBtn","click",handleNewPassword);
-  on("guestLoginBtn","click",()=>{openModal("authModal");setAuthMode("login");});
-  on("profLogoutBtn","click",handleLogout);
-  on("profSettingsBtn","click",openEditProfile);
-  on("profUploadBtn","click",openUploadModal);
-  on("bannerChangeBtn","click",()=>{const el=$("#bannerFileInput");if(el)el.click();});
-  on("avatarWrap","click",e=>{e.stopPropagation();const el=$("#avatarFileInput");if(el)el.click();});
-  on("avatarFileInput","change",e=>{const f=e.target.files[0];if(f)uploadAvatar(f);e.target.value="";});
-  on("bannerFileInput","change",e=>{const f=e.target.files[0];if(f)uploadBanner(f);e.target.value="";});
-  on("editSaveBtn","click",saveProfile);
-  on("editChangeAvatarBtn","click",()=>{closeModal("editProfileModal");setTimeout(()=>{const el=$("#avatarFileInput");if(el)el.click();},150);});
-  on("editChangeBannerBtn","click",()=>{closeModal("editProfileModal");setTimeout(()=>{const el=$("#bannerFileInput");if(el)el.click();},150);});
-  onAll(".prof-tab","click",e=>{
-    document.querySelectorAll(".prof-tab").forEach(x=>x.classList.remove("active"));
-    e.currentTarget.classList.add("active");
-    S.currentProfileTab=e.currentTarget.id==="tabMine"?"mine":"liked";
-    renderProfileGrid();
-  });
-  on("uploadNavBtn","click",()=>{
-    if(!S.user){openModal("authModal");setAuthMode("login");return;}
-    openModal("plusMenuModal");
-  });
-  on("plusMenuUpload","click",()=>{closeModal("plusMenuModal");openUploadModal();});
-  on("uploadFileInput","change",e=>{
-    const f=e.target.files[0];if(!f)return;
-    const p=$("#uploadPreview");if(p){p.src=URL.createObjectURL(f);p.style.display="block";}
-  });
-  on("uploadSubmitBtn","click",handleUpload);
-  on("playerBackBtn","click",closeProfilePlayer);
-  on("homeSearchBtn","click",openSearch);
-  on("searchBackBtn","click",closeSearch);
-  on("searchInput","input",e=>renderSearchResults(e.target.value));
-  on("searchSubmitBtn","click",()=>{const i=$("#searchInput");renderSearchResults(i?i.value:"");});
-  on("commentSendBtn","click",addCommentFromInput);
-  on("commentInput","keydown",e=>{if(e.key==="Enter")addCommentFromInput();});
-  on("loginPassword","keydown",e=>{if(e.key==="Enter"){const b=$("#loginBtn");if(b)b.click();}});
-  on("regPassword2","keydown",e=>{if(e.key==="Enter"){const b=$("#registerBtn");if(b)b.click();}});
-  onAll(".inbox-tab","click",e=>{S.inboxTab=e.currentTarget.dataset.inboxtab;document.querySelectorAll(".inbox-tab").forEach(t=>t.classList.remove("active"));e.currentTarget.classList.add("active");renderInbox();});
-  onAll(".top-tab","click",e=>{
-    const tab=e.currentTarget,name=tab.dataset.toptab;
-    const g=tab.closest(".top-tabs");
-    if(g)g.querySelectorAll(".top-tab").forEach(t=>t.classList.remove("active"));
-    tab.classList.add("active");
-    if(name==="following")renderFriendsFeed();
-    else if(name==="foryou")renderHomeFeed();
-    else if(name==="friends")renderFriendsFeed();
-  });
-  on("lightboxClose","click",closeLightbox);
-  on("photoLightbox","click",e=>{if(e.target.id==="photoLightbox")closeLightbox();});
-  document.addEventListener("keydown",e=>{if(e.key==="Escape")closeLightbox();});
-  on("bannerImg","click",async e=>{
-    e.stopPropagation();
-    const rawBs=S.profile&&S.profile.banner_url?await resolveMediaUrl(S.profile.banner_url):"";
-    const bs=rawBs?addCacheBust(rawBs):"";
-    if(bs)openLightbox(bs,"@"+((S.profile&&S.profile.username)||"user"));
-  });
-}
-
-function startAudioGuard(){
-  setInterval(()=>{
-    const all=[...document.querySelectorAll("video")].filter(v=>!v.paused&&v.volume>0.01);
-    if(all.length<=1)return;
-    let w=null,ms=0;
-    all.forEach(v=>{
-      const r=v.getBoundingClientRect();
-      const a=Math.max(0,r.width)*Math.max(0,r.height);
-      const iv=r.bottom>0&&r.top<window.innerHeight&&r.right>0&&r.left<window.innerWidth;
-      const sc=v.closest(".screen");
-      const oa=!sc||sc.classList.contains("active");
-      if(iv&&oa&&a>ms){ms=a;w=v;}
-    });
-    all.forEach(v=>{if(v!==w){v.muted=true;v.volume=0;}});
-  },300);
-}
-
-async function onAuthChanged(session){
-  if(session&&session.user){
-    S.user=session.user;
-    if(!S.profile)S.profile=getFallbackProfile(S.user);
-    await syncProfileWithDB(true);
-  }else{S.user=null;S.profile=null;}
-  await refreshAllScreens();
-  if(document.getElementById("screen-profile").classList.contains("active"))renderProfile();
-}
-
-async function init(){
-  // Force fresh media URLs on every full page load (helps with "disappearing" media)
-  S.cacheBust=Date.now();
-  bindEvents();
-  setupFeedScroll("homeFeed");setupFeedScroll("friendsFeed");
-  setupPlayerScroll();
-  setupTopBarScroll("homeFeed","homeTopBar");
-  setupTopBarScroll("friendsFeed","friendsTopBar");
-  startAudioGuard();
-  try{await LocalDB.open();}catch(e){}
-  if(sb){
-    sb.auth.onAuthStateChange(async(event,session)=>{
-      if(event==="PASSWORD_RECOVERY"){showResetPasswordForm();return;}
-      if(session&&session.user){
-        if(!S.user||S.user.id!==session.user.id){
-          S.user=session.user;
-          S.profile=getFallbackProfile(S.user);
-        }
-        await syncProfileWithDB(true);
-        await refreshAllScreens();
-        if(document.getElementById("screen-profile").classList.contains("active"))renderProfile();
-      }else if(event==="SIGNED_OUT"){
-        S.user=null;S.profile=null;renderProfile();refreshAllScreens();
+    // История генераций (localStorage)
+    function saveToHistory(item) {
+      state.history.unshift(item);
+      if (state.history.length > 18) state.history = state.history.slice(0, 18);
+      try {
+        localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(state.history));
+      } catch (e) {
+        console.warn('Недостаточно места в localStorage');
       }
-    });
-    const{data}=await sb.auth.getSession();
-    if(data&&data.session&&data.session.user){
-      S.user=data.session.user;
-      S.profile=getFallbackProfile(S.user);
-      await syncProfileWithDB(true);
-      await refreshAllScreens();
-    }else{await refreshAllScreens();}
-  }else{await refreshAllScreens();}
-  setTimeout(()=>{if(!S.feed.length)toast("Нажмите + чтобы загрузить первое видео");},1500);
-}
+      renderHistory();
+    }
 
-document.addEventListener("DOMContentLoaded",init);
-</script>
+    function renderHistory() {
+      const grid = document.getElementById('history-grid');
+      const empty = document.getElementById('history-empty');
+      const count = document.getElementById('history-count');
+      const clearBtn = document.getElementById('clear-history-btn');
+
+      count.textContent = state.history.length;
+
+      if (state.history.length === 0) {
+        grid.classList.add('hidden');
+        empty.classList.remove('hidden');
+        clearBtn.classList.add('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      grid.classList.remove('hidden');
+      clearBtn.classList.remove('hidden');
+
+      grid.innerHTML = state.history.map(item => `
+        <div onclick="openHistoryItem('${item.id}')" class="group relative glass-card rounded-xl overflow-hidden cursor-pointer hover:border-indigo-500/50 transition-all">
+          <div class="relative h-28 bg-black/50 overflow-hidden flex items-center justify-center">
+            ${item.thumbnail 
+              ? `<img src="${item.thumbnail}" alt="Превью" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />`
+              : `<div class="w-full h-full bg-gradient-to-br from-indigo-900/60 to-cyan-900/60 flex items-center justify-center"><i data-lucide="play" class="w-7 h-7 text-white/80"></i></div>`
+            }
+            <span class="absolute top-2 left-2 px-2 py-0.5 rounded bg-black/65 text-[10px] font-medium text-gray-200 border border-white/10">
+              ${item.aspect} • ${item.duration}с
+            </span>
+            <button onclick="deleteHistoryItem(event, '${item.id}')" class="absolute top-2 right-2 p-1.5 rounded-lg bg-black/70 hover:bg-rose-600 text-gray-300 hover:text-white opacity-0 group-hover:opacity-100 transition-all" title="Удалить">
+              <i data-lucide="trash-2" class="w-3 h-3"></i>
+            </button>
+          </div>
+          <div class="p-3">
+            <p class="text-xs text-gray-200 line-clamp-2 leading-snug mb-1.5">${escapeHtml(item.prompt)}</p>
+            <div class="flex items-center justify-between text-[10px] text-gray-500">
+              <span class="truncate max-w-[140px]">${item.model}</span>
+              <span>${item.createdAt}</span>
+            </div>
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons({ nodes: [grid] });
+    }
+
+    function escapeHtml(text) {
+      return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function openHistoryItem(id) {
+      const item = state.history.find(x => x.id === id);
+      if (!item) return;
+      state.currentResult = item;
+      promptInput.value = item.prompt;
+      document.getElementById('char-count').textContent = `${item.prompt.length} симв.`;
+      displayResult(item);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function deleteHistoryItem(e, id) {
+      e.stopPropagation();
+      state.history = state.history.filter(x => x.id !== id);
+      localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(state.history));
+      renderHistory();
+      showToast('Запись удалена из истории', 'info');
+    }
+
+    function clearHistory() {
+      state.history = [];
+      localStorage.removeItem(STORAGE_KEYS.history);
+      renderHistory();
+      showToast('История очищена', 'info');
+    }
+
+    // Старт
+    loadPersistedData();
+  </script>
 </body>
 </html>
