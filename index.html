@@ -1,488 +1,319 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Video Studio — Real API (Text & Image to Video)</title>
-  <style>
-    :root {
-      --bg: #0c0f14;
-      --panel: #151a23;
-      --panel-2: #1c2330;
-      --text: #eef2f7;
-      --muted: #9aa6b8;
-      --accent: #4f8cff;
-      --accent-2: #22c55e;
-      --danger: #ef4444;
-      --border: rgba(255, 255, 255, 0.1);
-      --radius: 14px;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-    }
-    .wrap {
-      max-width: 980px;
-      margin: 0 auto;
-      padding: 20px 16px 60px;
-    }
-    header {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 18px;
-    }
-    h1 { font-size: 1.35rem; margin: 0; }
-    .badge {
-      font-size: 0.78rem;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: rgba(79, 140, 255, 0.16);
-      color: #9ec0ff;
-      border: 1px solid rgba(79, 140, 255, 0.35);
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: 1.15fr 0.85fr;
-      gap: 16px;
-    }
-    @media (max-width: 820px) {
-      .grid { grid-template-columns: 1fr; }
-    }
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px;
-    }
-    .card + .card { margin-top: 14px; }
-    label {
-      display: block;
-      font-size: 0.86rem;
-      color: var(--muted);
-      margin-bottom: 6px;
-    }
-    input, select, textarea {
-      width: 100%;
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 0.94rem;
-      outline: none;
-    }
-    textarea { min-height: 96px; resize: vertical; }
-    .row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-top: 12px;
-    }
-    @media (max-width: 560px) {
-      .row { grid-template-columns: 1fr; }
-    }
-    .tabs {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .tab {
-      flex: 1;
-      padding: 9px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--panel-2);
-      color: var(--muted);
-      cursor: pointer;
-      font-weight: 600;
-    }
-    .tab.active {
-      background: var(--accent);
-      color: #fff;
-      border-color: transparent;
-    }
-    .btns {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 14px;
-    }
-    button.primary {
-      background: var(--accent);
-      color: #fff;
-      border: 0;
-      border-radius: 10px;
-      padding: 11px 16px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    button.primary:disabled { opacity: 0.5; cursor: not-allowed; }
-    button.secondary {
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 14px;
-      cursor: pointer;
-    }
-    .status-box {
-      margin-top: 12px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      font-size: 0.88rem;
-      color: var(--muted);
-      white-space: pre-wrap;
-    }
-    .status-box.error {
-      border-color: rgba(239, 68, 68, 0.5);
-      color: #fca5a5;
-    }
-    video {
-      width: 100%;
-      border-radius: 12px;
-      background: #000;
-      max-height: 440px;
-    }
-    .preview-img {
-      margin-top: 8px;
-      max-width: 100%;
-      max-height: 180px;
-      border-radius: 10px;
-      display: none;
-      object-fit: cover;
-    }
-    .history-item {
-      display: flex;
-      gap: 10px;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px;
-      border-radius: 10px;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      margin-top: 8px;
-      font-size: 0.85rem;
-    }
-    .history-item a {
-      color: #9ec0ff;
-      text-decoration: none;
-      font-weight: 600;
-    }
-    .hint {
-      font-size: 0.8rem;
-      color: var(--muted);
-      margin-top: 6px;
-    }
-  </style>
-</head>
-<body>
-  <div class="wrap">
-    <header>
-      <div>
-        <h1>AI Video Studio</h1>
-        <div class="hint">Реальный генератор по тексту и оживление фото (без фейкового Canvas)</div>
-      </div>
-      <span class="badge">Proxy + Polling</span>
-    </header>
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Я президент: пустая страна</title>
+<meta name="claude:search" content="Пошаговая игра-стратегия на русском: игрок становится президентом Украины и с нуля застраивает и заселяет пустую страну. Карта областей из плиток, стройка, налоги, события. Градостроительный симулятор.">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;600&family=Unbounded:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eaf2fb;--card:#fff;--ink:#12233d;--blue:#0b5cc4;--wheat:#ffd43b;--soil:#c9bca6;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0d1728;--card:#182740;--ink:#e8eefb;--blue:#4b93f0;--soil:#4d4538}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0d1728;--card:#182740;--ink:#e8eefb;--blue:#4b93f0;--soil:#4d4538}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 'Golos Text',sans-serif}
+main{max-width:520px;margin:auto;padding:12px}
+h1,h2{font-family:Unbounded,sans-serif;font-size:18px;margin:4px 0 8px}h2{font-size:15px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.stats div{background:var(--card);border-radius:10px;padding:6px 8px;font-size:12px}
+.stats b{display:block;font-size:16px}.bad{color:#e5484d}
+#box{overflow:hidden;touch-action:none;border-radius:10px;margin-top:12px;cursor:grab;user-select:none}
+#map{display:block;width:100%;image-rendering:pixelated;transform-origin:0 0}
+button{font:inherit;color:inherit;border:0;cursor:pointer;background:var(--card);border-radius:10px;padding:8px}
+button:focus-visible{outline:3px solid var(--wheat)}button:disabled{opacity:.4}
+.build{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.build button{text-align:left}.build small{display:block;font-size:12px;opacity:.75}
+.row{display:flex;gap:6px;margin:10px 0}.row button{flex:1}
+#next,.on-tax{background:var(--blue)!important;color:#fff}
+#next{width:100%;padding:14px;font-weight:600}
+#arrive{background:var(--card);border:2px solid var(--wheat);border-radius:10px;padding:10px;margin-bottom:8px}#arrive button{display:block;width:100%;margin-top:6px;background:var(--wheat);color:#12233d;font-weight:600}
+#log{background:var(--card);border-radius:10px;padding:10px;min-height:62px}
+</style></head><body><main>
+<h1>Господин президент</h1>
+<div class="stats" id="stats"></div>
+<div id="box"><canvas id="map" width="512" height="352" aria-label="Карта областей"></canvas></div>
+<div class="row"><button id="zout" aria-label="Отдалить">➖</button><button id="zin" aria-label="Приблизить">➕</button></div>
+<h2 id="name"></h2>
+<div class="build" id="build"></div>
+<div class="row" id="tax"></div>
+<div id="arrive"><b id="who"></b><button id="settle"></button></div>
+<button id="next">⏸ Пауза</button>
+<p id="log" aria-live="polite"></p>
+<button id="reset">Начать заново</button>
+</main>
+<script>
+// название, метка, колонка, ряд, бонус
+const R=[['Волынская','Вол',2,1,'p'],['Ровенская','Ров',3,1,'e'],['Житомирская','Жит',4,1,'f'],['Киевская и Киев','Киев',5,1,'z'],['Черниговская','Чнг',6,1,'f'],['Сумская','Сум',7,1,'f'],
+['Львовская','Льв',1,2,'p'],['Тернопольская','Тер',2,2,'f'],['Хмельницкая','Хмл',3,2,'e'],['Винницкая','Вин',4,2,'f'],['Черкасская','Чрк',5,2,'e'],['Полтавская','Плт',6,2,'f'],['Харьковская','Хар',7,2,'z'],['Луганская','Луг',8,2,'z'],
+['Закарпатская','Зак',1,3,'p'],['Ивано-Франковская','И-Ф',2,3,'p'],['Черновицкая','Чрв',3,3,'p'],['Кировоградская','Крп',5,3,'f'],['Днепропетровская','Дне',6,3,'z'],['Донецкая','Дон',7,3,'z'],
+['Одесская','Од',4,4,'z'],['Николаевская','Ник',5,4,'e'],['Херсонская','Хрс',6,4,'f'],['Запорожская','Зап',7,4,'e'],['Крым','Крым',6,5,'p']];
+const B={h:['🏠 Жильё',100,'+50 тыс. мест'],f:['🌾 Ферма',120,'+80 тыс. сыты'],e:['⚡ Электростанция',150,'свет на 100 тыс.'],z:['🏭 Завод',200,'+40 дохода, ест свет'],s:['🏫 Школа',180,'налоги +4%'],m:['🏥 Больница',220,'быстрее приезжают'],p:['🌳 Парк',80,'счастье +3']};
+const BONUS={f:'плодородная: фермы ×1,5',z:'промышленная: заводы ×1,5',e:'реки: электростанции ×1,5',p:'красивая природа: парки ×2'};
+const KEY='president-v2';
+const fresh=()=>({money:1200,pop:0,month:0,tax:1,sel:3,t:R.map(()=>({})),log:'Страна пуста. К вам уже идут первые люди: выберите область на карте и поселите их.'});
+let S=fresh();
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.t)S=d}catch(e){}
+const $=id=>document.getElementById(id);
+const count=k=>S.t.reduce((a,r)=>a+(r[k]||0),0);
+const boosted=(k,m)=>S.t.reduce((a,r,i)=>a+(r[k]||0)*(R[i][4]==k?m:1),0);
+const used=r=>Object.values(r).reduce((a,b)=>a+b,0);
+const A=i=>((S.a=S.a||[])[i]=S.a[i]||{h:0,f:0,e:0});
+const own=k=>R.reduce((s,r,i)=>s+A(i)[k],0);
+const cap=i=>((S.t[i].h||0)+A(i).h)*4;
+const RP=()=>(S.rp=S.rp||R.map((r,i)=>{const all=R.reduce((t,x,j)=>t+cap(j),0);return all?Math.round(S.pop*cap(i)/all):0}));
+const people=i=>RP()[i]||0;
+function sync(){const rp=RP(),sum=rp.reduce((a,b)=>a+b,0);let d=S.pop-sum;if(!d)return;
+ if(!sum){rp[S.sel]=S.pop;return}
+ const k=S.pop/sum;rp.forEach((v,i)=>rp[i]=Math.floor(v*k));let left=S.pop-rp.reduce((a,b)=>a+b,0);rp[rp.indexOf(Math.max(...rp))]+=left}
+const town=p=>p>=100?'мегаполис':p>=40?'город':p>=15?'посёлок':p>=5?'село':p?'хутор':'пусто';
+function life(){
+ let c=calc(),born=0,built=[];
+ if(c.happy>=30&&S.pop>1&&Math.random()<S.pop*.08)born=Math.max(0,Math.min(c.house-S.pop,c.food-S.pop,Math.ceil(S.pop*.02)));
+ S.pop+=born;
+ R.forEach((r,i)=>{const p=people(i),a=A(i),t=S.t[i];if(!p||Math.random()>.6)return;c=calc();const n=k=>t[k]||0;
+  let k=cap(i)<p+3?'h':c.food<S.pop+4?'f':c.power<c.need+4?'e':null;
+  if(k){if(a.h+a.f+a.e<60){a[k]++;built.push(k)}return}
+  k=p>=8&&n('z')<p/15?'z':p>=12&&n('s')<p/25?'s':p>=16&&n('m')<p/30?'m':p>=5&&n('p')<p/20?'p':null;
+  if(k&&used(t)<12){t[k]=n(k)+1;built.push(k)}});
+ return (born?` Родилось детей: ${born}.`:'')+(built.length?` Жители построили: ${built.map(k=>B[k][0].split(' ')[0]).join('')}`:'')}
+const boss=i=>(S.o=S.o||R.map((r,j)=>j))[i];
+let NB;
+function neighbors(){if(NB)return NB;NB=R.map(()=>new Set());for(let y=0;y<H;y+=2)for(let x=0;x<W;x+=2){const a=at(x,y);if(a<0)continue;for(const b of [at(x+4,y),at(x,y+4)])if(b>=0&&b!=a){NB[a].add(b);NB[b].add(a)}}return NB}
+const army=()=>(S.army=S.army||R.map(()=>0));
+const force=i=>army()[i]*3+people(i)*.3;
+function world(){
+ let msg='',hunted=0;S.z=S.z||[];S.hunts=[];S.fight=null;
+ R.forEach((r,i)=>{const p=people(i);army()[i]=p<8?Math.min(army()[i],Math.floor(p*.3)):Math.min(Math.floor(p*.3),army()[i]+Math.ceil(p*.03))});
+ for(let k=0,n=0;k<60&&n<3&&S.z.length<30;k++){const x=Math.random()*W|0,y=Math.random()*H|0;if(at(x,y)>=0){S.z.push({x,y,t:Math.random()*6|0});n++}}
+ S.z=S.z.filter(z=>{const x=z.x+(Math.random()*30-15|0),y=z.y+(Math.random()*30-15|0);if(at(x,y)>=0){z.x=x;z.y=y}
+  if(people(at(z.x,z.y))>=2&&Math.random()<.5){hunted++;S.hunts.push({x:z.x,y:z.y,t:z.t});return false}return true});
+ S.meat=hunted*3;
+ if(hunted)msg+=` Охотники добыли зверей: ${hunted} (есть мясо).`;
+ const i=Math.random()*R.length|0,order=[...R.keys()].sort((a,b)=>people(b)-people(a));
+ for(const a of []){
+  const h=A(a),full=h.h+h.f+h.e+used(S.t[a])>=8;if(!full||people(a)<15||Math.random()>.35)continue;
+  const foes=[...neighbors()[a]].filter(j=>boss(j)!=boss(a));if(!foes.length)continue;
+  const j=foes.sort((x,y)=>force(x)-force(y))[0],empty=!people(j);if(!empty&&force(a)<force(j)*1.1)continue;
+  S.fight=empty?null:{a,j};
+  if(empty||force(a)*(.5+Math.random())>force(j)*(.5+Math.random())){
+   S.o[j]=boss(a);const mv=Math.floor(people(a)*.2);RP()[a]-=mv;RP()[j]+=mv;const move=Math.min(3,h.h);h.h-=move;A(j).h+=move+1;
+   msg+=empty?` ${R[boss(a)][0]} заняла пустые земли: ${R[j][0]}.`:` ⚔️ ${R[boss(a)][0]} победила и захватила: ${R[j][0]}.`}
+  else msg+=` 🛡️ ${R[j][0]} отбила нападение.`;
+  if(!empty){const lost=Math.min(2,S.pop);S.pop-=lost;army()[a]=Math.floor(army()[a]*.7);army()[j]=Math.floor(army()[j]*.6);msg+=` Потери: ${lost}.`}
+  break}
+ return msg}
+function calc(){
+ const c={house:(count('h')+own('h'))*4,food:Math.round(boosted('f',1.5)*8)+own('f')*8+(S.meat||0),power:Math.round(boosted('e',1.5)*8)+own('e')*8,need:S.pop+count('z')*2};
+ const staff=Math.min(1,S.pop/((count('z')*30+count('f')*10)||1));
+ c.income=Math.round(60+S.pop*[.3,.6,.9][S.tax]*(1+Math.min(1,count('s')*.04))+boosted('z',1.5)*40*staff*(c.power>=c.need?1:.5));
+ const per=Math.min(15,(count('s')+count('m'))*200/(S.pop||1));
+ c.happy=60+per+boosted('p',2)*3+[12,0,-18][S.tax]-(c.food<S.pop?25:0)-(c.power<c.need?20:0);
+ c.happy=Math.max(0,Math.min(100,Math.round(c.happy)));
+ return c}
+function rank(){return S.pop>=5000?'Легенда нации 🏆':S.pop>=1000?'Великий строитель':S.pop>=300?'Уверенный лидер':'Новичок'}
+function next(){
+ const c=calc();S.month++;S.money+=c.income;
+ RP();let come=0;
+ if(c.happy<30)come=-Math.ceil(S.pop*.05);
+ S.pop=Math.max(0,S.pop+come);
+ let msg=`День ${S.month}: `+(come<0?` Уехали ${-come} тыс.: люди недовольны.`:'');
+ if((S.wait||0)<5){S.wait=(S.wait||0)+1;msg+=' Пришёл новый человек.'}
+ msg+=life()+world();
+ if(S.month%5==0){
+  const E=[['Богатый урожай!',0,0],['Праздник: приехали гости и остались.',0,2],['Тёплая погода радует людей.',0,0]];
+  const [t,m,p]=E[Math.random()*E.length|0];S.money=Math.max(0,S.money+m);S.pop+=Math.max(0,Math.min(p,c.house-S.pop));msg+=' '+t}
+ sync();S.log=msg;draw()}
+function draw(){
+ const c=calc(),stat=(n,v,bad)=>`<div>${n}<b class="${bad?'bad':''}">${v}</b></div>`;
+ $('stats').innerHTML=stat('📅 День',S.month)+stat('👥 Жители',S.pop)+stat('😊 Счастье',c.happy+'%',c.happy<40)+stat('🏠 Мест',c.house,c.house<=S.pop)+stat('🌾 Еда',c.food,c.food<=S.pop)+stat('⚡ Свет / нужно',c.power+' / '+c.need,c.power<=c.need);
+ paint();
+ const reg=S.t[S.sel],n=used(reg);
+ $('name').textContent=`${R[S.sel][0]}: ${town(people(S.sel))}, ${people(S.sel)} чел. Армия: ${army()[S.sel]} `;
+ $('build').innerHTML=`<small style="grid-column:1/-1">${BONUS[R[S.sel][4]]}. Освоено областей: ${S.t.filter(used).length}/25. Ваш ранг: ${rank()}</small>`;
+ $('build').innerHTML+=`<small style="grid-column:1/-1">${Object.keys(B).map(k=>B[k][0]+': '+((reg[k]||0)+(A(S.sel)[k]||0))).join(' · ')}</small>`;
+ $('log').textContent=S.log;
+ try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const pt=(lon,lat)=>[(lon-22)/18.3*124+2,(52.45-lat)/8.2*84+2];
+const list=s=>s.split(' ').map(p=>pt(...p.split(',').map(Number)));
+const LAND=list('23.6,51.5 25.5,51.9 27.8,51.5 30.5,51.4 31.8,52.1 33.8,52.35 34.4,51.7 36,50.4 38,49.9 40.1,49.6 39.7,49 39.9,48.3 39.7,47.85 38.9,47.85 38.2,47.1 36.8,46.75 35.8,46.65 35,46.2 35,45.7 35.5,45.3 36.6,45.45 36.4,45.05 35.4,45 34.5,44.6 33.6,44.4 33.4,44.9 32.5,45.35 33.6,46.1 31.8,46.3 31.5,46.6 30.8,46.5 30.2,45.85 29.6,45.35 28.3,45.25 28.8,46 29.9,46.5 29.2,47.4 28,48.3 26.6,48.3 25.2,47.9 22.9,48 22.2,48.4 22.6,49.1 24,50.5 23.6,51');
+const CEN=list('24.9,51.1 26.5,51 28.5,50.6 30.5,50.3 31.9,51.3 34,51 23.9,49.7 25.6,49.4 27,49.5 28.7,49 31.4,49.2 34,49.6 36.5,49.6 39,49 23.2,48.4 24.6,48.8 25.9,48.3 32,48.4 35,48.4 37.7,48.1 30,46.8 31.9,47.3 33.5,46.7 35.8,47.3 34.2,45.3');
+const RIVER=list('30.5,51.4 30.5,50.4 31.5,49.7 32.5,49.1 34,48.9 35,48.5 35.1,47.8 34.4,47.5 33.4,46.8 32.2,46.6');
+const inside=(x,y)=>LAND.reduce((c,a,i)=>{const b=LAND[(i+1)%LAND.length];return (a[1]>y)!=(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0]?!c:c},false);
+const near=(x,y)=>CEN.reduce((m,c,i)=>Math.hypot(x-c[0],y-c[1])<Math.hypot(x-CEN[m][0],y-CEN[m][1])?i:m,0);
+const W=640,H=352;
+const hash=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)};
+const noise=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),f=x-i,h=y-j,u=f*f*(3-2*f),v=h*h*(3-2*h);return (hash(i,j)*(1-u)+hash(i+1,j)*u)*(1-v)+(hash(i,j+1)*(1-u)+hash(i+1,j+1)*u)*v};
+const CELL=new Int8Array(W*H);
+for(let Y=0;Y<H;Y++)for(let X=0;X<W;X++){
+ const x=X/4+(noise(X/11,Y/11)-.5)*3+(noise(X/4,Y/4)-.5),y=Y/4+(noise(X/11+40,Y/11)-.5)*3+(noise(X/4,Y/4+40)-.5);
+ CELL[Y*W+X]=inside(x,y)?near(x,y):-1}
+const at=(x,y)=>(x|=0,y|=0,0)||x<0||y<0||x>=W||y>=H?-1:CELL[y*W+x];
+const base=document.createElement('canvas');base.width=W;base.height=H;
+(()=>{const g=base.getContext('2d'),px=(c,x,y,w=1,h=1)=>{g.fillStyle=c;g.fillRect(x|0,y|0,w,h)};
+ const land=(x,y,d)=>at(x+d,y)>=0||at(x-d,y)>=0||at(x,y+d)>=0||at(x,y-d)>=0;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const r=at(x,y),n=noise(x/28,y/28),d=hash(x,y);let c;
+  if(r<0){c=land(x,y,2)?'#8fdcea':land(x,y,6)?'#4fb0dc':land(x,y,14)?'#3a8cca':d<.02?'#4b93cf':'#2f73b3'}
+  else{const zone=y+(n-.5)*90;
+   c=zone<120?['#3f8a3c','#48963f','#529f44'][n*3|0]:zone<230?['#6fb24a','#7fbd4e','#90c755'][n*3|0]:['#b7bf58','#c9c962','#d9d26c'][n*3|0];
+   if(zone>190&&noise(x/9+9,y/9)>.68)c=(y%4<2)?'#e8c84a':'#d4ae38';
+   if(d<.07)c=d<.035?'#5d9a45':'#a5cf66';
+   if(land(x,y,1)&&(at(x+2,y)<0||at(x-2,y)<0||at(x,y+2)<0||at(x,y-2)<0))c=d<.3?'#e2c884':'#f2dfa0';
+   else if(at(x+1,y)!=r||at(x,y+1)!=r)c=(x+y)%6<4?'#2f4a2c':c}
+  px(c,x,y)}
+ for(let y=0;y<H;y+=2)for(let x=0;x<W;x+=2){if(at(x,y)<0)continue;const d=noise((x-4)/18,(y-4)/18)-noise(x/18,y/18)+(noise((x-2)/6,(y-2)/6)-noise(x/6,y/6))*.4;px(d>0?`rgba(10,30,10,${Math.min(.35,d*1.4)})`:`rgba(255,250,200,${Math.min(.28,-d)})`,x,y,2,2)}
+ for(let i=0;i<900;i++){const x=hash(i,7)*W|0,y=hash(i,8)*H|0;if(at(x,y)<0)continue;if(i%3){px('#2f6b34',x,y,3,2);px('#57a04a',x,y,2,1)}else px(['#fff','#ffd43b','#e86a8a'][i%9/3|0],x,y,1,1)}
+ const line=(pts,w,c)=>{g.fillStyle=c;for(let i=1;i<pts.length;i++){const [a,b]=pts[i-1],[e,f]=pts[i],n=Math.hypot(e-a,f-b)*4|0;for(let k=0;k<=n;k++){const t=k/n,x=(a+(e-a)*t)*4+(noise(k/9,i)-.5)*7,y=(b+(f-b)*t)*4+(noise(i,k/9)-.5)*7;g.fillRect(x|0,y|0,w,w)}}};
+ const rivers=[[RIVER,6],[list('22.9,49.2 24.5,49.3 26.5,48.6 28,48.4 29,47.9'),3],[list('28,49.5 29.5,48.3 31,47.6 32,47'),3],[list('36,50.2 36.8,49.4 37.8,49 39.4,48.7'),3],[list('28,51.4 29.5,51 30.4,50.7'),3],[list('34,51.6 32.5,51.4 30.6,50.6'),3]];
+ rivers.forEach(([p,w])=>{line(p,w+2,'#e2d29a');line(p,w,'#3d9be0')});
+ const onLand=(x,y)=>at(x,y)>=0&&at(x+7,y+9)>=0;
+ const trees=[];for(let i=0;i<2600;i++){const x=hash(i,1)*W|0,y=hash(i,2)*H|0;if(onLand(x,y)&&noise(x/22+5,y/22)>(y<140?.45:y<230?.66:.8))trees.push([x,y])}
+ trees.sort((a,b)=>a[1]-b[1]).forEach(([x,y])=>{px('rgba(0,0,0,.25)',x+2,y+7,6,2);px('#5a3b22',x+3,y+6,2,3);const dk=y<120?'#1d5430':'#2b7035';px(dk,x+3,y,2,2);px(dk,x+2,y+2,4,2);px(dk,x,y+4,8,3);px('#4c9a46',x+3,y+1,1,2);px('#4c9a46',x+2,y+4,2,1)});
+ [['22.9,48.8',16],['23.5,48.5',22],['24.2,48.4',28],['24.8,48.1',20],['25.3,47.95',14],['23.9,48.9',12],['33.9,44.75',12],['34.3,44.85',18],['34.9,44.9',13]].forEach(([p,h])=>{const [x,y]=list(p)[0].map(v=>v*4);for(let k=0;k<h;k++){const snow=k<h/3+(k%2)*2;px(snow?'#fff':'#9aa1ab',x-k,y-h/2+k,k+1,1);px(snow?'#cbd8e6':'#636a77',x+1,y-h/2+k,k,1)}})
+})();
+function paint(){
+ const g=$('map').getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(base,0,0);
+ g.strokeStyle='#a5814f';g.lineWidth=2;g.setLineDash([5,2]);neighbors().forEach((set,i)=>set.forEach(j=>{if(j>i&&people(i)&&people(j)){g.beginPath();g.moveTo(CEN[i][0]*4,CEN[i][1]*4);g.lineTo(CEN[j][0]*4,CEN[j][1]*4);g.stroke()}}));g.setLineDash([]);
+ const px=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x|0,y|0,w,h)};
+ g.fillStyle='rgba(255,255,255,.22)';
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(CELL[y*W+x]==S.sel){g.fillRect(x,y,1,1);if(at(x+2,y)!=S.sel||at(x-2,y)!=S.sel||at(x,y+2)!=S.sel||at(x,y-2)!=S.sel)px('#fff',x,y,1,1),g.fillStyle='rgba(255,255,255,.22)'}
+ const ROOF={h:'#d84a3a',f:'#ffd43b',e:'#3ff0ff',z:'#6b7280',s:'#4b6ef5',m:'#ffffff',p:'#146b2c'};
+ S.t.forEach((reg,i)=>{let k=0;for(const t in reg)for(let j=0;j<reg[t];j++,k++){
+  const x=CEN[i][0]*4-19+(k%4)*10,y=CEN[i][1]*4-12+(k/4|0)*10,c=ROOF[t];
+  px('rgba(0,0,0,.3)',x+1,y+7,9,2);
+  if(t=='p'){px('#5a3b22',x+3,y+5,2,3);px(c,x+1,y+1,6,5);px('#5fc25a',x+2,y+2,2,2)}
+  else if(t=='f'){px('#8a6a20',x,y+2,8,6);for(let r=0;r<3;r++)px(c,x,y+2+r*2,8,1)}
+  else{px('#2b1d14',x,y+3,8,5);px('#f3d9a4',x+1,y+4,6,4);px(c,x+2,y,4,1);px(c,x+1,y+1,6,1);px(c,x,y+2,8,2);px('#5a3b22',x+3,y+5,2,3);
+   if(t=='z'){px('#444',x+6,y-3,2,5);px('#ddd',x+7,y-5,3,2)}
+   if(t=='m')px('#e5484d',x+3,y,2,4),px('#e5484d',x+2,y+1,4,2)
+   if(t=='e')px('#ffe600',x+3,y-3,2,3)}}});
+ R.forEach((r,i)=>{const a=A(i),n=a.h+a.f+a.e;for(let k=0;k<n;k++){
+  const q=k*2.4+i,d=17+Math.sqrt(k)*4,x=CEN[i][0]*4+Math.cos(q)*d|0,y=CEN[i][1]*4+Math.sin(q)*d*.8|0;if(at(x,y)!=i)continue;
+  const t=k<a.h?'h':k<a.h+a.f?'f':'e';
+  if(t=='f'){px('#8a6a20',x,y,5,4);px('#ffd43b',x,y+1,5,1);px('#ffd43b',x,y+3,5,1)}
+  else{px('#2b1d14',x,y+2,5,3);px('#f3d9a4',x+1,y+2,3,2);px(t=='h'?'#c4622d':'#2bbfd0',x,y+1,5,1);px(t=='h'?'#c4622d':'#2bbfd0',x+1,y,3,1)}}});
+ const COL=i=>`hsl(${i*137%360} 75% 55%)`;
+ for(let y=0;y<H;y+=2)for(let x=(y/2%2)*2;x<W;x+=4){const r=at(x,y);if(r>=0&&boss(r)!=r)px(COL(boss(r)),x,y,2,2)}
+ R.forEach((r,i)=>{if(boss(i)==i&&!S.o.some((o,j)=>o==i&&j!=i))return;const x=CEN[i][0]*4+14,y=CEN[i][1]*4-10;px('#2b1d14',x,y,2,14);px(COL(boss(i)),x+2,y,9,6)});
+ g.font="bold 11px 'Golos Text',sans-serif";g.textAlign='center';g.lineWidth=3;g.strokeStyle='#14233a';g.fillStyle='#fff';
+ R.forEach((r,i)=>{if(Z.k<1.8&&i!=S.sel)return;const x=CEN[i][0]*4,y=CEN[i][1]*4-15;g.strokeText(r[1],x,y);g.fillText(r[1],x,y)});
+}
+const Z={k:1,x:0,y:0},box=$('box'),ptr=new Map();let moved=0;
+function apply(){const w=box.clientWidth,h=box.clientHeight;Z.x=Math.min(0,Math.max(w-w*Z.k,Z.x));Z.y=Math.min(0,Math.max(h-h*Z.k,Z.y));$('map').style.transform=`translate(${Z.x}px,${Z.y}px) scale(${Z.k})`}
+function zoom(f,cx=box.clientWidth/2,cy=box.clientHeight/2){const old=Z.k;Z.k=Math.max(1,Math.min(9,old*f));Z.x=cx-(cx-Z.x)*Z.k/old;Z.y=cy-(cy-Z.y)*Z.k/old;apply();if((old<1.8)!=(Z.k<1.8))paint()}
+const rel=e=>{const b=box.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]};
+box.onpointerdown=e=>{if(!ptr.size)moved=0;else moved=99;ptr.set(e.pointerId,rel(e))};
+box.onpointermove=e=>{const o=ptr.get(e.pointerId);if(!o)return;const n=rel(e),q=[...ptr].find(([id])=>id!=e.pointerId);
+ moved+=Math.hypot(n[0]-o[0],n[1]-o[1]);
+ if(q){const b=q[1],d0=Math.hypot(o[0]-b[0],o[1]-b[1]),d1=Math.hypot(n[0]-b[0],n[1]-b[1]);if(d0)zoom(d1/d0,(n[0]+b[0])/2,(n[1]+b[1])/2)}
+ else{Z.x+=n[0]-o[0];Z.y+=n[1]-o[1];apply()}
+ ptr.set(e.pointerId,n)};
+box.onpointerup=e=>{if(ptr.size==1&&moved<8){const b=$('map').getBoundingClientRect(),x=(e.clientX-b.left)/b.width*128,y=(e.clientY-b.top)/b.height*88,X=x*W/512,r=at(X*4|0,y*4|0);if(r>=0){S.sel=r;draw()}}ptr.delete(e.pointerId)};
+box.onpointercancel=box.onpointerleave=e=>ptr.delete(e.pointerId);
+box.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.2:1/1.2,...rel(e))};
+$('zin').onclick=()=>zoom(1.5);$('zout').onclick=()=>zoom(1/1.5);
+const still=document.createElement('canvas');still.width=W;still.height=H;
+const ctx=$('map').getContext('2d');let tick=0;
+const dot=(c,x,y,w=1,h=1)=>{ctx.fillStyle=c;ctx.fillRect(x|0,y|0,w,h)};
+$('map').width=W*2;$('map').height=H*2;still.width=W*2;still.height=H*2;ctx.setTransform(2,0,0,2,0,0);ctx.imageSmoothingEnabled=false;
+const PAL={o:'#1d1712',s:'#f4c590',d:'#d99a66',h:'#5a3418',l:'#33405c',b:'#2a1b10',w:'#fff',g:'#6d7a44',m:'#cfd6de',y:'#e8c84a'};
+const cache={};
+function sprite(key,rows,extra){if(!cache[key]){const c=document.createElement('canvas');c.width=rows[0].length;c.height=rows.length;const g=c.getContext('2d'),pal={...PAL,...extra};rows.forEach((r,y)=>[...r].forEach((ch,x)=>{if(pal[ch]){g.fillStyle=pal[ch];g.fillRect(x,y,1,1)}}));cache[key]=c}return cache[key]}
+function put(img,x,y,flip){ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(x-img.width/5,y-1,img.width/2.5,1.5);ctx.save();ctx.translate(x,y);if(flip)ctx.scale(-1,1);ctx.drawImage(img,-img.width/4,-img.height/2,img.width/2,img.height/2);ctx.restore()}
+const HEAD={walk:['...oooo...','..ohhhho..','..ohsssso.','..osososo.','..odsssdo.'],farm:['...oooo...','..oyyyyo..','oyyyyyyyyo','..osososo.','..odsssdo.'],build:['...oooo...','..oyyyyo..','.oyyyyyyo.','..osososo.','..odsssdo.'],soldier:['...oooo...','..oggggo..','.oggggggo.','..osososo.','..odsssdo.']};
+const BODY=['...oooo...','..occcco..','.occcccco.','.scccccc s','.o cccc o.','...llll...'];
+const LEGS=[['..ol..lo..','..ob..bo..'],['...olll...','...obbo...']];
+const HAIR=['#5a3418','#1d1712','#c98a2e','#8a3b1c'];
+function man(x,y,col,job,move,t,flip,who=0){
+ const she=job!='soldier'&&who%3==1,kid=job!='soldier'&&who%6==5,hair=HAIR[who%4];
+ const step=move?(t>>1)&1:0,hd=HEAD[job]||HEAD.walk;
+ const body=she?[...BODY.slice(0,3),'.hccccccch','..cccccc..','.cccccccc.']:BODY;
+ const img=sprite([job,col,step,she,who%4].join(),[...hd,...body,...LEGS[step]],{c:col,h:hair});
+ if(kid){ctx.save();ctx.translate(x,y);ctx.scale(.65,.65);put(img,0,-6.5,flip);ctx.restore();return}
+ put(img,x,y-6.5,flip);
+ const f=flip?-1:1,sw=(t%6<3)?0:2,r=(c,dx,dy,w,h)=>{ctx.fillStyle=c;ctx.fillRect(x+f*dx-(flip?w:0),y+dy,w,h)};
+ if(job=='farm'&&!move){r('#7a5a30',3,-8+sw,1,7);r('#cfd6de',3,-2+sw,3,1)}
+ if(job=='build'&&!move){r('#7a5a30',3,-8+sw,1,5);r('#9aa1ab',2,-9+sw,4,2)}
+ if(job=='spear'){r('#7a5a30',4,-13+(move?0:sw),1,13);r('#eee',3.5,-15+(move?0:sw),2,2.5)}
+ if(job=='soldier'){r('#7a5a30',3,-5+sw/2,3,1);r('#eef3f8',4,-12+sw,1,7);r('#8b95a1',-6,-7,3,5);r(col,-5.5,-6,2,3)}
+ if(job=='carry'){r('#c9a35b',-6,-9,4,4);r('#8a6a20',-6,-7,4,.5)}}
+const ART=[
+ ['...........a.a..','...........aaa..','............a...','...........oko..','..........okkeo.','.ookkkkkkkokkko.','owkkkkkkkkkko...','.okkkkkkkkko....','..oko.....oko...'],
+ ['................','.....oooooo.....','...ookkkkkkooo..','..okkkkkkkkkkko.','.okkkkkkkkkkekko','.okkkkkkkkkkkppo','..okkkkkkkkkwko.','..okkooooookko..','...ok......ok...'],
+ ['............o.o.','...........okko.','o.........okkeko','ko.......okkkkko','.okkkkkkkkkkwwo.','..okkkkkkkkko...','..okkwwwwkko....','..oko....oko....','..oo......oo....'],
+ ['...........oo...','....oooo..okko..','..ookkkkookkkko.','.okkkkkkkkkkeko.','okkkkkkkkkkkkppo','okkkkkkkkkkkooo.','okkkkkkkkkkko...','.okko....okko...','.ooo......ooo...'],
+ ['................','............o.o.','ww.........okko.','wkk.......okkekk','.kkkk....okkkwwp','..kkkkkkkkkkww..','....kkkkkkkk....','....ko....ko....'],
+ ['...........o.o..','...........oko..','...........oko..','..........okkeo.','...ookkkkkkkkkp.','.wokkkkkkkkko...','.wwkkkkkkkko....','...okk...okk....']];
+const FUR=['#b97a3e','#5b4033','#9aa3ad','#6e4322','#e0702a','#b9a794'];
+function beast(z,t){const img=sprite('a'+z.t,ART[z.t],{k:FUR[z.t],a:'#ead9b5',e:'#000',p:'#d48a7a',w:'#efe6d8'});put(img,z.x,z.y-4.5+(z.run&&t%4<2?-1:0),z.f)}
+const go=(u,x,y,v)=>{const dx=x-u.x,dy=y-u.y,d=Math.hypot(dx,dy);if(d<v){return true}const nx=u.x+dx/d*v,ny=u.y+dy/d*v;if(Math.abs(dx)>1)u.f=dx<0;if(at(nx|0,ny|0)<0)return true;u.x=nx;u.y=ny;return false};
+const closest=(u,arr)=>arr.reduce((m,v)=>{const d=Math.hypot(v.x-u.x,v.y-u.y);return d<m[1]?[v,d]:m},[null,1e9]);
+const folk={};let spears=[];
+const spot=(i,d)=>{for(let k=0;k<20;k++){const x=CEN[i][0]*4+(Math.random()-.5)*d,y=CEN[i][1]*4+(Math.random()-.5)*d*.8;if(at(x|0,y|0)>=0)return [x,y]}return [CEN[i][0]*4,CEN[i][1]*4]};
+function agents(i){const p=people(i),want=Math.min(12,p),sold=Math.min(12,army()[i]),f=folk[i]=folk[i]||{c:[],s:[]};
+ while(f.c.length<want){const [x,y]=spot(i,30);f.c.push({x,y,job:['farm','build','spear','walk','farm'][f.c.length%5],wait:0,goal:spot(i,60)})}f.c.length=want;
+ while(f.s.length<sold){const [x,y]=spot(i,30);f.s.push({x,y})}f.s.length=sold;return f}
+function think(){
+ const all=[].concat(...Object.values(folk).map(f=>f.c));
+ (S.z=S.z||[]).forEach(z=>{const [h,hd]=closest(z,all),[w,wd]=z.t!=2?closest(z,S.z.filter(o=>o.t==2)):[null,1e9];
+  const danger=wd<35?w:hd<28&&z.t!=2&&z.t!=3?h:null;z.run=!!danger;
+  if(danger){go(z,z.x*2-danger.x,z.y*2-danger.y,1.6);z.goal=null;return}
+  if(z.t==2){const [prey,d]=closest(z,S.z.filter(o=>o.t!=2&&o.t!=3));if(d<70){z.run=true;go(z,prey.x,prey.y,1.2);return}}
+  if(!z.goal||go(z,...z.goal,.4)){if(Math.random()<.04||!z.goal)z.goal=[z.x+(Math.random()-.5)*60,z.y+(Math.random()-.5)*40]}});
+}
+function frame(){
+ tick++;think();ctx.drawImage(still,0,0,W,H);
+ const list=[],close=Z.k>=1.8,war=S.fight;
+ R.forEach((r,i)=>{const f=agents(i),col=`hsl(${boss(i)*137%360},70%,48%)`,cx=CEN[i][0]*4,cy=CEN[i][1]*4;
+  f.c.forEach((u,k)=>{let job=u.job,move=true;
+   const [prey,d]=job=='spear'?closest(u,S.z||[]):[null,1e9];
+   if(prey&&d<90){if(d>26)go(u,prey.x,prey.y,1.3);else{move=false;u.f=prey.x<u.x;if((tick+k*7)%25==0)spears.push({x:u.x,y:u.y-7,to:prey})}}
+   else if(u.wait>0){u.wait--;move=false}
+   else if(go(u,...u.goal,.7)){u.wait=job=='walk'?10:45;u.load=!u.load;u.goal=u.load&&job=='farm'?spot(i,70):spot(i,job=='farm'?16:50)}
+   if(job=='farm'&&move&&!u.load)job='carry';
+   list.push([u.y,()=>man(u.x,u.y,col,job,move,tick+k,u.f,k)])});
+  f.s.forEach((u,k)=>{let tx=cx-24+(k%6)*9,ty=cy+18+(k/6|0)*11,enemy=null;
+   if(war&&(i==war.a||i==war.j)){const o=i==war.a?war.j:war.a,A0=CEN[war.a],B=CEN[war.j],mx=(A0[0]+B[0])*2,my=(A0[1]+B[1])*2;tx=mx+(i==war.a?-1:1)*(7+(k/4|0)*9);ty=my+(k%4)*10-15;enemy=o}
+   const arrived=go(u,tx,ty,enemy!=null?1.4:.8);if(enemy!=null&&arrived){u.f=i!=war.a;if((tick+k)%7==0){ctx.fillStyle='#fff38a';ctx.fillRect(u.x+(u.f?-7:6),u.y-7,3,3)}}
+   list.push([u.y,()=>man(u.x+(enemy!=null&&arrived&&(tick+k)%6<3?(u.f?-2:2):0),u.y,col,'soldier',!arrived,tick+k,u.f)])})});
+ (S.z||[]).forEach(z=>list.push([z.y,()=>beast(z,tick)]));
+ if(close)list.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());else(S.z||[]).forEach(z=>beast(z,tick));
+ for(let k=0;k<70;k++){const x=hash(k,3)*W,y=hash(k,4)*H;if(at(x,y)<0&&at(x+6,y)<0&&(tick+k*5)%30<15){ctx.fillStyle='rgba(255,255,255,.6)';ctx.fillRect(x+(tick%30)/5,y,5,1)}}
+ for(let k=0;k<5;k++){const x=(tick*(.6+k*.15)+k*137)%(W+80)-40,y=30+k*67;ctx.fillStyle='rgba(255,255,255,.22)';[[0,0,30,7],[6,-5,18,6],[14,5,24,6]].forEach(c=>ctx.fillRect(x+c[0],y+c[1],c[2],c[3]));
+  const bx=W-(tick*2+k*101)%(W+40),by=60+k*55,f=(tick+k)%6<3?-2:1;ctx.strokeStyle='#222';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(bx-4,by+f);ctx.lineTo(bx,by);ctx.lineTo(bx+4,by+f);ctx.stroke()}
+ spears=spears.filter(p=>{const d=Math.hypot(p.to.x-p.x,p.to.y-4-p.y);if(d<5)return false;const dx=(p.to.x-p.x)/d,dy=(p.to.y-4-p.y)/d;p.x+=dx*4;p.y+=dy*4;ctx.strokeStyle='#4a2c17';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-dx*7,p.y-dy*7);ctx.stroke();return (p.life=(p.life||0)+1)<20});
+}
+const drawMap=paint;
+paint=()=>{drawMap();still.getContext('2d').drawImage($('map'),0,0);frame()};
+setInterval(()=>{if(document.hidden)return;frame()},90);
+const look=document.createElement('button');look.textContent='👁 К охоте';$('zin').parentNode.append(look);
+look.onclick=()=>{let p;if(S.fight){const a=CEN[S.fight.a],b=CEN[S.fight.j];p=[(a[0]+b[0])*2,(a[1]+b[1])*2]}else if(S.hunts&&S.hunts[0])p=[S.hunts[0].x,S.hunts[0].y];else p=[CEN[S.sel][0]*4,CEN[S.sel][1]*4];
+ const f=box.clientWidth/W;Z.k=5;Z.x=box.clientWidth/2-p[0]*f*5;Z.y=box.clientHeight/2-p[1]*f*5;apply();paint()};
+let paused=false;
+function arrivals(){const n=S.wait||0;$('who').textContent=n?`🚶 Ждут у президента: ${n}`:'Пока никто не пришёл';$('settle').textContent=n?`Поселить 1 человека: ${R[S.sel][0]}`:'Ждём людей…';$('settle').disabled=!n}
+$('settle').onclick=()=>{if(!S.wait)return;RP()[S.sel]++;S.pop++;S.wait--;S.log=`Новый житель поселился: ${R[S.sel][0]}.`;draw()};
+const drawUI=draw;draw=()=>{drawUI();arrivals()};
+$('next').onclick=e=>{paused=!paused;e.target.textContent=paused?'▶ Продолжить':'⏸ Пауза'};
+setInterval(()=>{if(!paused&&!document.hidden)next()},45000);
+delete S.o;
+const RUP=list('31.8,52.15 33.8,52.4 34.4,51.75 35.4,51.05 36,50.45 38,49.95 40.2,49.65 39.8,49 40,48.3 39.8,47.85 38.9,47.9 38.3,47.15 39.4,47.05 38,46.1 37,45.35 38,44.5 47,43.5 47,53.5 31.8,53.5');
+const inRu=(x,y)=>RUP.reduce((c,a,i)=>{const b=RUP[(i+1)%RUP.length];return (a[1]>y)!=(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0]?!c:c},false);
+const RU=[];
+(()=>{const g=base.getContext('2d'),is=(x,y)=>at(x,y)<0&&inRu(x/4+(noise(x/11,y/11)-.5)*2,y/4+(noise(x/11+40,y/11)-.5)*2);
+ for(let y=0;y<H;y+=2)for(let x=0;x<W;x+=2){if(!is(x,y))continue;const n=noise(x/26+7,y/26),d=hash(x,y);
+  const edge=at(x+4,y)>=0||at(x-4,y)>=0||at(x,y+4)>=0||at(x,y-4)>=0;
+  g.fillStyle=edge?'#b8433a':d<.06?'#4f7f3e':['#6f9a52','#83a95a','#99b463'][n*3|0];g.fillRect(x,y,2,2);
+  if(x%8==0&&y%8==0&&!edge&&x>8&&y>8)RU.push([x,y])}
+ RU.sort((a,b)=>hash(...a)-hash(...b))})();
+const ru=()=>S.ru=S.ru||{pop:6,army:0};
+const info=document.createElement('p');$('box').after(info);
+const day=next;next=()=>{const r=ru();if(r.pop<400&&Math.random()<.9)r.pop++;r.army=Math.floor(r.pop*.25);day()};
+const uiRu=draw;draw=()=>{uiRu();info.textContent=`Россия (сосед): ${ru().pop} чел., армия ${ru().army}. Ваша армия: ${army().reduce((a,b)=>a+b,0)}.`};
+const scene=frame;frame=()=>{scene();const r=ru();
+ RU.slice(0,Math.min(90,r.pop)).sort((a,b)=>a[1]-b[1]).forEach(([x,y],k)=>{
+  if(k%5==4){ctx.fillStyle='#d9b84a';for(let j=0;j<3;j++)ctx.fillRect(x-4,y-3+j*3,9,1.5);return}
+  ctx.fillStyle='#2b1d14';ctx.fillRect(x-4,y-3,8,6);ctx.fillStyle='#e8d3a8';ctx.fillRect(x-3,y-2,6,4);ctx.fillStyle='#8c3b32';ctx.fillRect(x-4,y-5,8,3);ctx.fillRect(x-2,y-7,4,2)});
+ RU.slice(0,Math.min(12,r.pop)).forEach(([x,y],k)=>man(x+Math.sin(tick/9+k)*8,y+9,'#b8433a',k<Math.min(5,r.army)?'soldier':'walk',true,tick+k,Math.cos(tick/9+k)<0,k));
+ ctx.font="bold 14px 'Golos Text',sans-serif";ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#14233a';ctx.fillStyle='#fff';ctx.strokeText('РОССИЯ',560,70);ctx.fillText('РОССИЯ',560,70)};
+let armed=false;
 
-    <div class="grid">
-      <div>
-        <div class="card">
-          <div class="tabs">
-            <button type="button" class="tab active" data-mode="t2v">Текст → Видео</button>
-            <button type="button" class="tab" data-mode="i2v">Оживить фото</button>
-          </div>
-
-          <label for="prompt">Описание сцены (промпт)</label>
-          <textarea id="prompt" placeholder="Например: кинематографичный пролёт камеры над ночным городом в дождь, отражения в лужах"></textarea>
-
-          <div id="imageSection" style="display:none; margin-top:12px;">
-            <label for="imageFile">Загрузите фото для оживления (или укажите URL ниже)</label>
-            <input type="file" id="imageFile" accept="image/*" />
-            <input type="text" id="imageUrl" placeholder="https://... (автозаполнится при выборе файла)" style="margin-top:8px;" />
-            <img id="imagePreview" class="preview-img" alt="Превью фото" />
-          </div>
-
-          <div class="row">
-            <div>
-              <label for="model">Модель (fal.ai queue slug)</label>
-              <input type="text" id="model" value="fal-ai/wan/v2.1/1.3b/text-to-video" />
-              <div class="hint">Для фото-в-видео подставьте slug i2v модели из каталога fal.ai</div>
-            </div>
-            <div>
-              <label for="aspectRatio">Формат кадра</label>
-              <select id="aspectRatio">
-                <option value="16:9">16:9 (горизонтальный)</option>
-                <option value="9:16">9:16 (вертикальный / Shorts)</option>
-                <option value="1:1">1:1 (квадрат)</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="btns">
-            <button type="button" class="primary" id="generateBtn">Создать видео</button>
-            <button type="button" class="secondary" id="cancelBtn" disabled>Стоп</button>
-          </div>
-
-          <div id="statusBox" class="status-box">Готово к запуску. Укажите URL прокси в настройках справа.</div>
-        </div>
-
-        <div class="card">
-          <label>Настройки прокси (без ключа в HTML)</label>
-          <input type="text" id="proxyUrl" placeholder="https://<ref>.supabase.co/functions/v1/video-proxy" />
-          <div class="row">
-            <div>
-              <label for="supabaseAnon">Supabase Publishable/Anon Key (опционально)</label>
-              <input type="text" id="supabaseAnon" placeholder="sb_publishable_... или eyJ..." />
-            </div>
-            <div>
-              <label for="pollInterval">Интервал опроса (сек)</label>
-              <input type="number" id="pollInterval" value="3" min="2" max="15" />
-            </div>
-          </div>
-          <div class="btns">
-            <button type="button" class="secondary" id="saveCfgBtn">Сохранить настройки</button>
-          </div>
-        </div>
-      </div>
-
-      <div>
-        <div class="card">
-          <label>Результат</label>
-          <video id="resultVideo" controls playsinline></video>
-          <div class="btns">
-            <a id="downloadLink" class="secondary" style="display:none; text-decoration:none; text-align:center;" download="ai-video.mp4">Скачать MP4</a>
-          </div>
-        </div>
-
-        <div class="card">
-          <label>История генераций (локально)</label>
-          <div id="historyList"></div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    const $ = (id) => document.getElementById(id);
-    const CFG_KEY = "ai_video_studio_cfg_v1";
-    const HIST_KEY = "ai_video_studio_hist_v1";
-
-    let mode = "t2v";
-    let abortFlag = false;
-
-    function loadCfg() {
-      try {
-        const cfg = JSON.parse(localStorage.getItem(CFG_KEY) || "{}");
-        if (cfg.proxyUrl) $("proxyUrl").value = cfg.proxyUrl;
-        if (cfg.supabaseAnon) $("supabaseAnon").value = cfg.supabaseAnon;
-        if (cfg.pollInterval) $("pollInterval").value = cfg.pollInterval;
-        if (cfg.model) $("model").value = cfg.model;
-      } catch (_) {}
-    }
-
-    function saveCfg() {
-      const cfg = {
-        proxyUrl: $("proxyUrl").value.trim(),
-        supabaseAnon: $("supabaseAnon").value.trim(),
-        pollInterval: Number($("pollInterval").value) || 3,
-        model: $("model").value.trim(),
-      };
-      localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
-      setStatus("Настройки сохранены.");
-    }
-
-    function setStatus(msg, isError = false) {
-      const box = $("statusBox");
-      box.textContent = msg;
-      box.classList.toggle("error", isError);
-    }
-
-    function renderHistory() {
-      const list = $("historyList");
-      let items = [];
-      try { items = JSON.parse(localStorage.getItem(HIST_KEY) || "[]"); } catch (_) {}
-      if (!items.length) {
-        list.innerHTML = '<div class="hint">Пока пусто</div>';
-        return;
-      }
-      list.innerHTML = items.map((it) => `
-        <div class="history-item">
-          <div style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:70%;">
-            ${escapeHtml(it.prompt || it.model)}
-          </div>
-          <a href="${escapeAttr(it.url)}" target="_blank" rel="noopener" download="video.mp4">MP4</a>
-        </div>
-      `).join("");
-    }
-
-    function addHistory(entry) {
-      let items = [];
-      try { items = JSON.parse(localStorage.getItem(HIST_KEY) || "[]"); } catch (_) {}
-      items.unshift(entry);
-      items = items.slice(0, 15);
-      localStorage.setItem(HIST_KEY, JSON.stringify(items));
-      renderHistory();
-    }
-
-    function escapeHtml(s) {
-      return String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
-    }
-    function escapeAttr(s) { return escapeHtml(s); }
-
-    function extractVideoUrl(data) {
-      if (!data || typeof data !== "object") return null;
-      if (data.video && data.video.url) return data.video.url;
-      if (typeof data.video_url === "string") return data.video_url;
-      if (Array.isArray(data.videos) && data.videos[0]?.url) return data.videos[0].url;
-      if (data.output && data.output.video?.url) return data.output.video.url;
-      if (data.data && data.data.video?.url) return data.data.video.url;
-      return null;
-    }
-
-    document.querySelectorAll(".tab").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        mode = btn.dataset.mode;
-        $("imageSection").style.display = mode === "i2v" ? "block" : "none";
-      });
-    });
-
-    $("imageFile").addEventListener("change", (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        $("imageUrl").value = String(reader.result || "");
-        const img = $("imagePreview");
-        img.src = $("imageUrl").value;
-        img.style.display = "block";
-      };
-      reader.readAsDataURL(file);
-    });
-
-    $("saveCfgBtn").addEventListener("click", saveCfg);
-
-    $("cancelBtn").addEventListener("click", () => {
-      abortFlag = true;
-      setStatus("Остановка опроса...");
-    });
-
-    $("generateBtn").addEventListener("click", async () => {
-      const proxyUrl = $("proxyUrl").value.trim();
-      const model = $("model").value.trim();
-      const prompt = $("prompt").value.trim();
-      const imageUrl = $("imageUrl").value.trim();
-      const aspectRatio = $("aspectRatio").value;
-      const anon = $("supabaseAnon").value.trim();
-      const pollSec = Math.max(2, Number($("pollInterval").value) || 3);
-
-      if (!proxyUrl) return setStatus("Укажите URL прокси-функции.", true);
-      if (!model) return setStatus("Укажите модель.", true);
-      if (mode === "t2v" && !prompt) return setStatus("Введите описание сцены.", true);
-      if (mode === "i2v" && !imageUrl) return setStatus("Загрузите фото или укажите URL картинки.", true);
-
-      saveCfg();
-      abortFlag = false;
-      $("generateBtn").disabled = true;
-      $("cancelBtn").disabled = false;
-      $("downloadLink").style.display = "none";
-
-      const headers = { "Content-Type": "application/json" };
-      if (anon) {
-        headers["apikey"] = anon;
-        headers["Authorization"] = `Bearer ${anon}`;
-      }
-
-      try {
-        setStatus("Отправляю задачу в очередь...");
-        const submitRes = await fetch(proxyUrl, {
-          method: "POST",
-          headers,
-          body: JSON.stringify({
-            action: "submit",
-            model,
-            prompt,
-            imageUrl: mode === "i2v" ? imageUrl : undefined,
-            aspectRatio,
-          }),
-        });
-        const submitData = await submitRes.json().catch(() => ({}));
-        if (!submitRes.ok) {
-          throw new Error(submitData.error || submitData.detail || `HTTP ${submitRes.status}`);
-        }
-        const requestId = submitData.request_id;
-        if (!requestId) throw new Error("Прокси не вернул request_id.");
-
-        let status = submitData.status || "IN_QUEUE";
-        for (let step = 0; step < 160; step++) {
-          if (abortFlag) throw new Error("Остановлено пользователем.");
-          setStatus(`Задача ${requestId}
-Статус: ${status} (опрос #${step + 1})`);
-          await new Promise((r) => setTimeout(r, pollSec * 1000));
-
-          const stRes = await fetch(proxyUrl, {
-            method: "POST",
-            headers,
-            body: JSON.stringify({ action: "status", model, requestId }),
-          });
-          const stData = await stRes.json().catch(() => ({}));
-          if (!stRes.ok) throw new Error(stData.error || `Ошибка статуса HTTP ${stRes.status}`);
-          status = stData.status || status;
-
-          if (status === "COMPLETED") {
-            setStatus("Забираю готовое видео...");
-            const res = await fetch(proxyUrl, {
-              method: "POST",
-              headers,
-              body: JSON.stringify({ action: "result", model, requestId }),
-            });
-            const resultData = await res.json().catch(() => ({}));
-            if (!res.ok) throw new Error(resultData.error || `Ошибка результата HTTP ${res.status}`);
-
-            const videoUrl = extractVideoUrl(resultData);
-            if (!videoUrl) {
-              throw new Error("Видео сгенерировано, но URL не найден в ответе: " + JSON.stringify(resultData).slice(0, 300));
-            }
-
-            const videoEl = $("resultVideo");
-            videoEl.src = videoUrl;
-            videoEl.load();
-
-            const dl = $("downloadLink");
-            dl.href = videoUrl;
-            dl.style.display = "inline-block";
-
-            addHistory({ prompt: prompt || imageUrl.slice(0, 40), model, url: videoUrl });
-            setStatus("Готово! Видео загружено в плеер и доступно для скачивания.");
-            return;
-          }
-
-          if (status === "FAILED") {
-            throw new Error(stData.error || "Генерация завершилась ошибкой на стороне провайдера.");
-          }
-        }
-        throw new Error("Превышено время ожидания.");
-      } catch (err) {
-        setStatus("Ошибка: " + (err?.message || String(err)), true);
-      } finally {
-        $("generateBtn").disabled = false;
-        $("cancelBtn").disabled = true;
-      }
-    });
-
-    loadCfg();
-    renderHistory();
-  </script>
-</body>
-</html>
+$('reset').onclick=e=>{if(!armed){armed=true;e.target.textContent='Точно стереть прогресс? Нажмите ещё раз';return}armed=false;e.target.textContent='Начать заново';S=fresh();draw()};
+draw();
+</script></body></html>
