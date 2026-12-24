@@ -25,6 +25,13 @@ button:focus-visible{outline:3px solid var(--wheat)}button:disabled{opacity:.4}
 #next{width:100%;padding:14px;font-weight:600}
 #arrive{background:var(--card);border:2px solid var(--wheat);border-radius:10px;padding:10px;margin-bottom:8px}#arrive button{display:block;width:100%;margin-top:6px;background:var(--wheat);color:#12233d;font-weight:600}
 #log{background:var(--card);border-radius:10px;padding:10px;min-height:62px}
+main{padding:6px;font-size:13px}h1{display:none}h2{font-size:12px;margin:3px 0}button{padding:6px;border-radius:8px}
+.stats{gap:3px}.stats div{padding:2px 6px;font-size:10px;line-height:1.3}.stats b{font-size:13px}
+#box{margin-top:4px}.row{margin:4px 0;gap:4px}p{margin:4px 0;font-size:12px}#log{min-height:0;padding:6px}
+#arrive{padding:5px;margin-bottom:4px;border-width:1px}#arrive button{margin-top:3px}#next{padding:7px}
+summary{cursor:pointer;font-size:12px;padding:4px 0}
+button{box-shadow:0 2px 0 rgba(0,0,0,.22);transition:transform .08s}button:active{transform:translateY(2px);box-shadow:none}
+.stats div,#log,#arrive{box-shadow:0 2px 8px rgba(0,0,0,.12)}#box{box-shadow:0 0 0 2px var(--blue),0 4px 14px rgba(0,0,0,.3)}
 </style></head><body><main>
 <h1>Господин президент</h1>
 <div class="stats" id="stats"></div>
@@ -67,11 +74,6 @@ function life(){
  let c=calc(),born=0,built=[];
  if(c.happy>=30&&S.pop>1&&Math.random()<S.pop*.08)born=Math.max(0,Math.min(c.house-S.pop,c.food-S.pop,Math.ceil(S.pop*.02)));
  S.pop+=born;
- R.forEach((r,i)=>{const p=people(i),a=A(i),t=S.t[i];if(!p||Math.random()>.6)return;c=calc();const n=k=>t[k]||0;
-  let k=cap(i)<p+3?'h':c.food<S.pop+4?'f':c.power<c.need+4?'e':null;
-  if(k){if(a.h+a.f+a.e<60){a[k]++;built.push(k)}return}
-  k=p>=8&&n('z')<p/15?'z':p>=12&&n('s')<p/25?'s':p>=16&&n('m')<p/30?'m':p>=5&&n('p')<p/20?'p':null;
-  if(k&&used(t)<12){t[k]=n(k)+1;built.push(k)}});
  return (born?` Родилось детей: ${born}.`:'')+(built.length?` Жители построили: ${built.map(k=>B[k][0].split(' ')[0]).join('')}`:'')}
 const boss=i=>(S.o=S.o||R.map((r,j)=>j))[i];
 let NB;
@@ -80,7 +82,7 @@ const army=()=>(S.army=S.army||R.map(()=>0));
 const force=i=>army()[i]*3+people(i)*.3;
 function world(){
  let msg='',hunted=0;S.z=S.z||[];S.hunts=[];S.fight=null;
- R.forEach((r,i)=>{const p=people(i);army()[i]=p<8?Math.min(army()[i],Math.floor(p*.3)):Math.min(Math.floor(p*.3),army()[i]+Math.ceil(p*.03))});
+
  for(let k=0,n=0;k<60&&n<3&&S.z.length<30;k++){const x=Math.random()*W|0,y=Math.random()*H|0;if(at(x,y)>=0){S.z.push({x,y,t:Math.random()*6|0});n++}}
  S.z=S.z.filter(z=>{const x=z.x+(Math.random()*30-15|0),y=z.y+(Math.random()*30-15|0);if(at(x,y)>=0){z.x=x;z.y=y}
   if(people(at(z.x,z.y))>=2&&Math.random()<.5){hunted++;S.hunts.push({x:z.x,y:z.y,t:z.t});return false}return true});
@@ -105,13 +107,14 @@ function calc(){
  c.income=Math.round(60+S.pop*[.3,.6,.9][S.tax]*(1+Math.min(1,count('s')*.04))+boosted('z',1.5)*40*staff*(c.power>=c.need?1:.5));
  const per=Math.min(15,(count('s')+count('m'))*200/(S.pop||1));
  c.happy=60+per+boosted('p',2)*3+[12,0,-18][S.tax]-(c.food<S.pop?25:0)-(c.power<c.need?20:0);
+ if(S.month<(S.fest||0))c.happy+=15;
  c.happy=Math.max(0,Math.min(100,Math.round(c.happy)));
  return c}
 function rank(){return S.pop>=5000?'Легенда нации 🏆':S.pop>=1000?'Великий строитель':S.pop>=300?'Уверенный лидер':'Новичок'}
 function next(){
  const c=calc();S.month++;S.money+=c.income;
  RP();let come=0;
- if(c.happy<30)come=-Math.ceil(S.pop*.05);
+ if(c.happy<30)come=0;
  S.pop=Math.max(0,S.pop+come);
  let msg=`День ${S.month}: `+(come<0?` Уехали ${-come} тыс.: люди недовольны.`:'');
  if((S.wait||0)<5){S.wait=(S.wait||0)+1;msg+=' Пришёл новый человек.'}
@@ -127,7 +130,7 @@ function draw(){
  const reg=S.t[S.sel],n=used(reg);
  $('name').textContent=`${R[S.sel][0]}: ${town(people(S.sel))}, ${people(S.sel)} чел. Армия: ${army()[S.sel]} `;
  $('build').innerHTML=`<small style="grid-column:1/-1">${BONUS[R[S.sel][4]]}. Освоено областей: ${S.t.filter(used).length}/25. Ваш ранг: ${rank()}</small>`;
- $('build').innerHTML+=`<small style="grid-column:1/-1">${Object.keys(B).map(k=>B[k][0]+': '+((reg[k]||0)+(A(S.sel)[k]||0))).join(' · ')}</small>`;
+ $('build').innerHTML+=`<small style="grid-column:1/-1">${Object.keys(B).map(k=>B[k][0]+': здесь '+((reg[k]||0)+(A(S.sel)[k]||0))+', в стране '+(count(k)+own(k))).join('<br>')}</small>`;
  $('log').textContent=S.log;
  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const pt=(lon,lat)=>[(lon-22)/18.3*124+2,(52.45-lat)/8.2*84+2];
@@ -188,7 +191,8 @@ function paint(){
   const q=k*2.4+i,d=17+Math.sqrt(k)*4,x=CEN[i][0]*4+Math.cos(q)*d|0,y=CEN[i][1]*4+Math.sin(q)*d*.8|0;if(at(x,y)!=i)continue;
   const t=k<a.h?'h':k<a.h+a.f?'f':'e';
   if(t=='f'){px('#8a6a20',x,y,5,4);px('#ffd43b',x,y+1,5,1);px('#ffd43b',x,y+3,5,1)}
-  else{px('#2b1d14',x,y+2,5,3);px('#f3d9a4',x+1,y+2,3,2);px(t=='h'?'#c4622d':'#2bbfd0',x,y+1,5,1);px(t=='h'?'#c4622d':'#2bbfd0',x+1,y,3,1)}}});
+  else{const rf=t=='h'?['#d9622f','#a8431f','#f08a4a']:['#2bbfd0','#17808f','#7fe4ee'];px('rgba(0,0,0,.28)',x-1,y+6,10,2);px('#2b1d14',x-1,y+2,8,6);px('#f6dfae',x,y+3,6,4);px('#d9b97c',x+4,y+3,2,4);px('#6b3f1f',x+1,y+4,2,3);px('#7cc4e8',x+4,y+4,1,1);
+   px(rf[1],x-2,y+1,10,2);px(rf[0],x-1,y,8,1);px(rf[0],x,y-1,6,1);px(rf[0],x+1,y-2,4,1);px(rf[2],x+1,y-1,2,1);px(rf[2],x,y,2,1);px('#7a6a60',x+5,y-3,1,2)}}});
  const COL=i=>`hsl(${i*137%360} 75% 55%)`;
  for(let y=0;y<H;y+=2)for(let x=(y/2%2)*2;x<W;x+=4){const r=at(x,y);if(r>=0&&boss(r)!=r)px(COL(boss(r)),x,y,2,2)}
  R.forEach((r,i)=>{if(boss(i)==i&&!S.o.some((o,j)=>o==i&&j!=i))return;const x=CEN[i][0]*4+14,y=CEN[i][1]*4-10;px('#2b1d14',x,y,2,14);px(COL(boss(i)),x+2,y,9,6)});
@@ -205,7 +209,7 @@ box.onpointermove=e=>{const o=ptr.get(e.pointerId);if(!o)return;const n=rel(e),q
  if(q){const b=q[1],d0=Math.hypot(o[0]-b[0],o[1]-b[1]),d1=Math.hypot(n[0]-b[0],n[1]-b[1]);if(d0)zoom(d1/d0,(n[0]+b[0])/2,(n[1]+b[1])/2)}
  else{Z.x+=n[0]-o[0];Z.y+=n[1]-o[1];apply()}
  ptr.set(e.pointerId,n)};
-box.onpointerup=e=>{if(ptr.size==1&&moved<8){const b=$('map').getBoundingClientRect(),x=(e.clientX-b.left)/b.width*128,y=(e.clientY-b.top)/b.height*88,X=x*W/512,r=at(X*4|0,y*4|0);if(r>=0){S.sel=r;draw()}}ptr.delete(e.pointerId)};
+box.onpointerup=e=>{if(ptr.size==1&&moved<8){const b=$('map').getBoundingClientRect(),x=(e.clientX-b.left)/b.width*128,y=(e.clientY-b.top)/b.height*88,X=x*W/512,r=at(X*4|0,y*4|0);if(r>=0){S.sel=r;draw()}else if(inRu(X,y)){S.rsel=sector(X*4,y*4);S.zone='ru';draw()}if(r>=0){S.zone='ua';draw()}}ptr.delete(e.pointerId)};
 box.onpointercancel=box.onpointerleave=e=>ptr.delete(e.pointerId);
 box.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.2:1/1.2,...rel(e))};
 $('zin').onclick=()=>zoom(1.5);$('zout').onclick=()=>zoom(1/1.5);
@@ -222,6 +226,9 @@ const BODY=['...oooo...','..occcco..','.occcccco.','.scccccc s','.o cccc o.','..
 const LEGS=[['..ol..lo..','..ob..bo..'],['...olll...','...obbo...']];
 const HAIR=['#5a3418','#1d1712','#c98a2e','#8a3b1c'];
 function man(x,y,col,job,move,t,flip,who=0){
+ if(job=='soldier'){const st=move?(t>>1)&1:0;
+  const img=sprite(['sol',col,st].join(),['....oooo......','...oggggo.....','..oggggggo....','..occccccco...','..osssssso....','..ossosoo.....','...osssdo.....','..ooccccoo....','.ogGvvvvGgo...','.ogvvvvvvgonn.','.ocgvvvnnnnnnn','.osgvvvvsnn...','..ogggggg.n...','..oGGooGGo....',...(st?['..oGo..oGo....','..onno.onno...']:['...oGGGGo.....','...onnnno.....'])],{c:col,g:'#758448',G:'#56632f',v:'#3f4a26',n:'#15171a'});
+  put(img,x,y-6.5,flip);return}
  const she=job!='soldier'&&who%3==1,kid=job!='soldier'&&who%6==5,hair=HAIR[who%4];
  const step=move?(t>>1)&1:0,hd=HEAD[job]||HEAD.walk;
  const body=she?[...BODY.slice(0,3),'.hccccccch','..cccccc..','.cccccccc.']:BODY;
@@ -233,6 +240,8 @@ function man(x,y,col,job,move,t,flip,who=0){
  if(job=='build'&&!move){r('#7a5a30',3,-8+sw,1,5);r('#9aa1ab',2,-9+sw,4,2)}
  if(job=='spear'){r('#7a5a30',4,-13+(move?0:sw),1,13);r('#eee',3.5,-15+(move?0:sw),2,2.5)}
  if(job=='soldier'){r('#7a5a30',3,-5+sw/2,3,1);r('#eef3f8',4,-12+sw,1,7);r('#8b95a1',-6,-7,3,5);r(col,-5.5,-6,2,3)}
+ if(job=='chop'&&!move){r('#7a5a30',3,-9+sw*2,1,6);r('#cfd6de',4,-9+sw*2,2.5,2.5)}
+ if(job=='log'){r('#8a5a2b',-5,-10,10,2.5);r('#d9a86a',4,-10,1,2.5)}
  if(job=='carry'){r('#c9a35b',-6,-9,4,4);r('#8a6a20',-6,-7,4,.5)}}
 const ART=[
  ['...........a.a..','...........aaa..','............a...','...........oko..','..........okkeo.','.ookkkkkkkokkko.','owkkkkkkkkkko...','.okkkkkkkkko....','..oko.....oko...'],
@@ -245,6 +254,12 @@ const FUR=['#b97a3e','#5b4033','#9aa3ad','#6e4322','#e0702a','#b9a794'];
 function beast(z,t){const img=sprite('a'+z.t,ART[z.t],{k:FUR[z.t],a:'#ead9b5',e:'#000',p:'#d48a7a',w:'#efe6d8'});put(img,z.x,z.y-4.5+(z.run&&t%4<2?-1:0),z.f)}
 const go=(u,x,y,v)=>{const dx=x-u.x,dy=y-u.y,d=Math.hypot(dx,dy);if(d<v){return true}const nx=u.x+dx/d*v,ny=u.y+dy/d*v;if(Math.abs(dx)>1)u.f=dx<0;if(at(nx|0,ny|0)<0)return true;u.x=nx;u.y=ny;return false};
 const closest=(u,arr)=>arr.reduce((m,v)=>{const d=Math.hypot(v.x-u.x,v.y-u.y);return d<m[1]?[v,d]:m},[null,1e9]);
+const groves={};
+const grove=i=>groves[i]=groves[i]||Array.from({length:14},(_,k)=>{const q=k*2.4+1,d=30+k%4*7,x=CEN[i][0]*4+Math.cos(q)*d,y=CEN[i][1]*4+Math.sin(q)*d*.75;return {x,y,cut:null}}).filter(t=>at(t.x,t.y)>=0&&at(t.x-8,t.y)>=0);
+const standing=t=>t&&(t.cut===null||tick-t.cut>700);
+function tree(t){const r=(c,x,y,w,h)=>{ctx.fillStyle=c;ctx.fillRect(t.x+x,t.y+y,w,h)};r('rgba(0,0,0,.25)',-5,-1,11,3);
+ if(!standing(t)){r('#8a5a2b',-2,-3,5,3);r('#d9a86a',-2,-4,5,1.5);return}
+ r('#6b4423',-1,-6,3,7);r('#1f5c2e',-6,-11,13,6);r('#2f7d38',-4,-15,9,5);r('#4c9a46',-2,-18,5,4);r('#6fb85a',-2,-14,3,2)}
 const folk={};let spears=[];
 const spot=(i,d)=>{for(let k=0;k<20;k++){const x=CEN[i][0]*4+(Math.random()-.5)*d,y=CEN[i][1]*4+(Math.random()-.5)*d*.8;if(at(x|0,y|0)>=0)return [x,y]}return [CEN[i][0]*4,CEN[i][1]*4]};
 function agents(i){const p=people(i),want=Math.min(12,p),sold=Math.min(12,army()[i]),f=folk[i]=folk[i]||{c:[],s:[]};
@@ -262,7 +277,18 @@ function frame(){
  tick++;think();ctx.drawImage(still,0,0,W,H);
  const list=[],close=Z.k>=1.8,war=S.fight;
  R.forEach((r,i)=>{const f=agents(i),col=`hsl(${boss(i)*137%360},70%,48%)`,cx=CEN[i][0]*4,cy=CEN[i][1]*4;
+  if(people(i))grove(i).forEach(t=>list.push([t.y,()=>tree(t)]));
   f.c.forEach((u,k)=>{let job=u.job,move=true;
+   if(dark()>.3){u.st=0;const n=A(i).h;
+    if(k<n*4){const h=k%n,q=h*2.4+i,m=17+Math.sqrt(h)*4;if(go(u,cx+Math.cos(q)*m,cy+Math.sin(q)*m*.8+5,1.2))return;list.push([u.y,()=>man(u.x,u.y,col,'walk',true,tick+k,u.f,k)]);return}
+    const q=k*1.3,arr=go(u,cx+Math.cos(q)*(13+k%3*3),cy+17+Math.sin(q)*8,.9);u.f=u.x>cx;
+    list.push([u.y,()=>{if(!arr)return man(u.x,u.y,col,'walk',true,tick+k,u.f,k);ctx.fillStyle=col;ctx.fillRect(u.x-5,u.y-2,9,4);ctx.fillStyle='#f4c590';ctx.fillRect(u.x+4,u.y-2,3,3);ctx.fillStyle='#fff';ctx.font='7px sans-serif';ctx.fillText('z',u.x+7,u.y-5-(tick+k*3)%12/3)}]);return}
+   if(job!='spear'&&need(i)&&!paused&&!(S.occ||{})[i]){
+    if(!u.st||(u.st==1&&!standing(u.tree))){const free=grove(i).filter(t=>standing(t)&&!f.c.some(o=>o!==u&&o.st==1&&o.tree===t));u.tree=free[k%(free.length||1)];if(!u.tree){u.st=0;list.push([u.y,()=>man(u.x,u.y,col,'walk',false,tick+k,u.f,k)]);return}u.st=1;u.goal=[u.tree.x-8,u.tree.y];u.wait=0}
+    if(u.st==1){job='chop';if(go(u,...u.goal,.8)){move=false;u.f=false;if(++u.wait>35){u.tree.cut=tick;u.st=2;u.goal=[cx+(k%3)*5-5,cy+6]}}}
+    else{job='log';if(go(u,...u.goal,.7)){u.st=0;deliver(i)}}
+    list.push([u.y,()=>man(u.x,u.y,col,job,move,tick+k,u.f,k)]);return}
+   u.st=0;
    const [prey,d]=job=='spear'?closest(u,S.z||[]):[null,1e9];
    if(prey&&d<90){if(d>26)go(u,prey.x,prey.y,1.3);else{move=false;u.f=prey.x<u.x;if((tick+k*7)%25==0)spears.push({x:u.x,y:u.y-7,to:prey})}}
    else if(u.wait>0){u.wait--;move=false}
@@ -274,7 +300,7 @@ function frame(){
    const arrived=go(u,tx,ty,enemy!=null?1.4:.8);if(enemy!=null&&arrived){u.f=i!=war.a;if((tick+k)%7==0){ctx.fillStyle='#fff38a';ctx.fillRect(u.x+(u.f?-7:6),u.y-7,3,3)}}
    list.push([u.y,()=>man(u.x+(enemy!=null&&arrived&&(tick+k)%6<3?(u.f?-2:2):0),u.y,col,'soldier',!arrived,tick+k,u.f)])})});
  (S.z||[]).forEach(z=>list.push([z.y,()=>beast(z,tick)]));
- if(close)list.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());else(S.z||[]).forEach(z=>beast(z,tick));
+ list.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());
  for(let k=0;k<70;k++){const x=hash(k,3)*W,y=hash(k,4)*H;if(at(x,y)<0&&at(x+6,y)<0&&(tick+k*5)%30<15){ctx.fillStyle='rgba(255,255,255,.6)';ctx.fillRect(x+(tick%30)/5,y,5,1)}}
  for(let k=0;k<5;k++){const x=(tick*(.6+k*.15)+k*137)%(W+80)-40,y=30+k*67;ctx.fillStyle='rgba(255,255,255,.22)';[[0,0,30,7],[6,-5,18,6],[14,5,24,6]].forEach(c=>ctx.fillRect(x+c[0],y+c[1],c[2],c[3]));
   const bx=W-(tick*2+k*101)%(W+40),by=60+k*55,f=(tick+k)%6<3?-2:1;ctx.strokeStyle='#222';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(bx-4,by+f);ctx.lineTo(bx,by);ctx.lineTo(bx+4,by+f);ctx.stroke()}
@@ -291,7 +317,8 @@ function arrivals(){const n=S.wait||0;$('who').textContent=n?`🚶 Ждут у �
 $('settle').onclick=()=>{if(!S.wait)return;RP()[S.sel]++;S.pop++;S.wait--;S.log=`Новый житель поселился: ${R[S.sel][0]}.`;draw()};
 const drawUI=draw;draw=()=>{drawUI();arrivals()};
 $('next').onclick=e=>{paused=!paused;e.target.textContent=paused?'▶ Продолжить':'⏸ Пауза'};
-setInterval(()=>{if(!paused&&!document.hidden)next()},45000);
+let prev=Date.now(),ticks=0;
+setInterval(()=>{const now=Date.now(),dt=Math.min(now-prev,1000);prev=now;if(document.hidden)return;if(!paused)S.tm=(S.tm||0)+dt;t0=now-(S.tm||0);if(S.tm>=90000){S.tm=0;next()}if(++ticks%8==0)keep()},250);
 delete S.o;
 const RUP=list('31.8,52.15 33.8,52.4 34.4,51.75 35.4,51.05 36,50.45 38,49.95 40.2,49.65 39.8,49 40,48.3 39.8,47.85 38.9,47.9 38.3,47.15 39.4,47.05 38,46.1 37,45.35 38,44.5 47,43.5 47,53.5 31.8,53.5');
 const inRu=(x,y)=>RUP.reduce((c,a,i)=>{const b=RUP[(i+1)%RUP.length];return (a[1]>y)!=(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0]?!c:c},false);
@@ -304,7 +331,7 @@ const RU=[];
  RU.sort((a,b)=>hash(...a)-hash(...b))})();
 const ru=()=>S.ru=S.ru||{pop:6,army:0};
 const info=document.createElement('p');$('box').after(info);
-const day=next;next=()=>{const r=ru();if(r.pop<400&&Math.random()<.9)r.pop++;r.army=Math.floor(r.pop*.25);day()};
+const day=next;next=()=>{const r=ru();if(r.pop<400&&Math.random()<.9)r.pop++;r.army=Math.min(Math.ceil(r.pop*.1),r.army+(Math.random()<.34?1:0));day()};
 const uiRu=draw;draw=()=>{uiRu();info.textContent=`Россия (сосед): ${ru().pop} чел., армия ${ru().army}. Ваша армия: ${army().reduce((a,b)=>a+b,0)}.`};
 const scene=frame;frame=()=>{scene();const r=ru();
  RU.slice(0,Math.min(90,r.pop)).sort((a,b)=>a[1]-b[1]).forEach(([x,y],k)=>{
@@ -312,6 +339,116 @@ const scene=frame;frame=()=>{scene();const r=ru();
   ctx.fillStyle='#2b1d14';ctx.fillRect(x-4,y-3,8,6);ctx.fillStyle='#e8d3a8';ctx.fillRect(x-3,y-2,6,4);ctx.fillStyle='#8c3b32';ctx.fillRect(x-4,y-5,8,3);ctx.fillRect(x-2,y-7,4,2)});
  RU.slice(0,Math.min(12,r.pop)).forEach(([x,y],k)=>man(x+Math.sin(tick/9+k)*8,y+9,'#b8433a',k<Math.min(5,r.army)?'soldier':'walk',true,tick+k,Math.cos(tick/9+k)<0,k));
  ctx.font="bold 14px 'Golos Text',sans-serif";ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#14233a';ctx.fillStyle='#fff';ctx.strokeText('РОССИЯ',560,70);ctx.fillText('РОССИЯ',560,70)};
+const BORDER=[4,5,12,13,19];
+const occ=()=>S.occ=S.occ||{};
+const troops=()=>(S.res||0)+army().reduce((s,v,i)=>s+(occ()[i]?0:v),0);
+function battle(){const a=troops(),r=ru();return {a,win:a*(1+.2*(S.tech||0))*(.6+Math.random())>r.army*(.6+Math.random())}}
+function losses(f){S.res=Math.floor((S.res||0)*(1-f));army().forEach((v,i)=>army()[i]=Math.floor(v*(1-f)))}
+const n1=next;next=()=>{n1();const r=ru(),o=occ();
+ if(S.month<15||r.army<4||S.month-(S.last||0)<8||Math.random()>.2){draw();return}
+ const lost=Object.keys(o).map(Number),front=[...new Set([...BORDER,...lost.flatMap(i=>[...neighbors()[i]])])].filter(i=>!o[i]);
+ if(!front.length)return;const i=front[Math.random()*front.length|0],b=battle();S.last=S.month;
+ if(b.win){r.army=Math.floor(r.army*.6);losses(.15);S.log=`🛡️ Нападение на область ${R[i][0]} отбито!`}
+ else{o[i]=1;r.army=Math.floor(r.army*.8);losses(.3);S.log=`⚠️ Захвачена область: ${R[i][0]}. Соберите армию и отвоюйте!`}
+ draw()};
+const war=document.createElement('div');war.className='row';war.innerHTML='<button id="fund">💰 200₴ → +10 солдат</button><button id="back">⚔️ Отвоевать</button>';info.after(war);
+$('fund').onclick=()=>{if(S.money<200)return;S.money-=200;S.res=(S.res||0)+10;draw()};
+$('back').onclick=()=>{const i=S.sel;if(!occ()[i])return;const b=battle();
+ if(b.win){delete occ()[i];ru().army=Math.floor(ru().army*.7);losses(.15);S.log=`🎉 Область ${R[i][0]} освобождена!`}
+ else{ru().army=Math.floor(ru().army*.85);losses(.25);S.log=`Атака не удалась. Накопите больше солдат.`}draw()};
+const put1=$('settle').onclick;$('settle').onclick=()=>{if(occ()[S.sel]){S.log='Эта область захвачена, селить туда нельзя.';draw();return}put1()};
+const d1=draw;draw=()=>{d1();$('fund').disabled=S.money<200;$('back').disabled=!occ()[S.sel]||!troops();
+ info.textContent=`💰 Казна: ${S.money}₴ (+${calc().income} в день). Ваша армия: ${troops()}. Россия: ${ru().pop} чел., армия ${ru().army}. Захвачено областей: ${Object.keys(occ()).length}.`};
+const f1=frame;frame=()=>{f1();const o=occ();
+ ctx.fillStyle='rgba(190,40,30,.45)';for(const k in o)for(let y=0;y<H;y+=3)for(let x=0;x<W;x+=3)if(at(x,y)==k)ctx.fillRect(x,y,3,3);
+ for(const k in o){const x=CEN[k][0]*4,y=CEN[k][1]*4;ctx.fillStyle='#2b1d14';ctx.fillRect(x,y-22,2,18);ctx.fillStyle='#c8332a';ctx.fillRect(x+2,y-22,12,8)}
+ const front=BORDER.filter(i=>!o[i]),n=Math.min(8,Math.ceil(troops()/front.length));
+ front.forEach(i=>{for(let k=0;k<n;k++)man(CEN[i][0]*4+18+(k%2)*7,CEN[i][1]*4-14+(k>>1)*9,'#2463c9','soldier',false,tick+k,false,0)})};
+const COST={h:6,f:4,e:8,z:14,s:14,m:14,p:4};
+const NAME={h:'дом',f:'ферму',e:'электростанцию',z:'завод',s:'школу',m:'больницу',p:'парк'};
+const mat=()=>S.mat=S.mat||{};
+function need(i){const p=people(i);if(!p)return null;const a=A(i),t=S.t[i],n=k=>t[k]||0,c=calc();
+ if(a.h+a.f+a.e<60){if(cap(i)<p+1)return 'h';if(c.food<S.pop+2)return 'f';if(c.power<c.need+2)return 'e'}
+ if(used(t)>=12)return null;
+ return p>=8&&n('z')<p/15?'z':p>=12&&n('s')<p/25?'s':p>=16&&n('m')<p/30?'m':p>=5&&n('p')<p/20?'p':null}
+function deliver(i){const k=need(i);if(!k)return;mat()[i]=(mat()[i]||0)+1;
+ if(mat()[i]>=COST[k]){mat()[i]=0;if('hfe'.includes(k))A(i)[k]++;else S.t[i][k]=(S.t[i][k]||0)+1;S.log=`🔨 Жители построили ${NAME[k]}: ${R[i][0]}.`}
+ draw()}
+const f2=frame;frame=()=>{f2();R.forEach((r,i)=>{const k=need(i);if(!k)return;const x=CEN[i][0]*4,y=CEN[i][1]*4+8,q=(mat()[i]||0)/COST[k];
+ ctx.fillStyle='#8a5a2b';for(let j=0;j<(mat()[i]||0)%8;j++)ctx.fillRect(x-14,y+4-j*2,8,1.5);
+ ctx.fillRect(x-4,y+5-12*q,1.5,12*q+1);ctx.fillRect(x+6,y+5-12*q,1.5,12*q+1);ctx.fillRect(x-4,y+5,12,1.5);if(q>.5)ctx.fillRect(x-4,y+5-12*q,11,1.5)})};
+const d2=draw;draw=()=>{d2();const k=need(S.sel);if(k)$('name').textContent+=` 🪵 Строят ${NAME[k]}: ${mat()[S.sel]||0}/${COST[k]}`};
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){return false}};
+const sv=document.createElement('button');sv.textContent='💾 Сохранить игру';sv.style.cssText='display:block;width:100%;margin-bottom:8px';$('reset').before(sv);
+sv.onclick=()=>{sv.textContent=keep()?'✅ Сохранено':'Не получилось сохранить';setTimeout(()=>sv.textContent='💾 Сохранить',2000)};
+document.addEventListener('visibilitychange',keep);
+if(typeof window!='undefined')window.addEventListener('pagehide',keep);
+let t0=Date.now()-(S.tm||0);
+function dark(){const t=((Date.now()-t0)/90000)%1;return t<.6?0:t<.68?(t-.6)/.08:t<.92?1:(1-t)/.08}
+const n3=next;next=()=>{S.tm=0;t0=Date.now();n3()};
+function glow(x,y,r,a){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(255,200,90,${a})`);g.addColorStop(1,'rgba(255,160,40,0)');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2)}
+const f3=frame;frame=()=>{f3();const d=dark();if(!d)return;
+ ctx.fillStyle=`rgba(8,14,48,${d*.62})`;ctx.fillRect(0,0,W,H);
+ R.forEach((r,i)=>{if(!people(i)||(S.occ||{})[i])return;const cx=CEN[i][0]*4,cy=CEN[i][1]*4,a=A(i),t=S.t[i];
+  const f=tick%3;glow(cx,cy+16,20+f*2,.55*d);ctx.fillStyle='#5a3b22';ctx.fillRect(cx-4,cy+17,9,2);ctx.fillStyle='#ff7a1a';ctx.fillRect(cx-2,cy+13-f,5,4+f);ctx.fillStyle='#ffe35a';ctx.fillRect(cx-1,cy+15-f%2,2,2+f%2);
+  const win=(x,y)=>{glow(x,y,7,.45*d);ctx.fillStyle='#ffe58a';ctx.fillRect(x-2,y-1,2,2);ctx.fillRect(x+1,y-1,2,2)};
+  for(let k=0;k<a.h;k++){const q=k*2.4+i,m=17+Math.sqrt(k)*4,x=cx+Math.cos(q)*m|0,y=cy+Math.sin(q)*m*.8|0;if(at(x,y)==i)win(x+2,y+3)}
+  let k=0;for(const type in t)for(let j=0;j<t[type];j++,k++)if(type!='p'&&type!='f')win(cx-15+(k%4)*10,cy-7+(k/4|0)*10);
+  if(a.e>0||used(t)>0)[[-24,4],[24,4],[-12,-20],[14,26]].forEach(([dx,dy])=>{const x=cx+dx,y=cy+dy;glow(x,y-9,13,.6*d);ctx.fillStyle='#20242c';ctx.fillRect(x,y-9,1.5,10);ctx.fillStyle='#fff3b0';ctx.fillRect(x-1,y-11,3.5,3)})})};
+const clock=document.createElement('h2');$('box').before(clock);
+const timeLeft=()=>{const t=((Date.now()-t0)/90000)%1,night=t>=.624&&t<.976,s=Math.ceil((((night?.976:.624)-t+1)%1)*90);clock.textContent=`${night?'🌙 Ночь · до утра':'☀️ День · до ночи'} ${s/60|0}:${String(s%60).padStart(2,'0')}`};
+timeLeft();setInterval(timeLeft,1000);
+const WX=['🌤 Ясно','🌧 Дождь: урожай растёт (+4 еды)','⛈ Гроза','❄️ Снег: стройка идёт вдвое медленнее','🌫 Туман'];
+const sky=document.createElement('div');clock.after(sky);
+const n4=next;next=()=>{if(Math.random()<.6)S.w=Math.random()<.4?0:1+(Math.random()*4|0);n4();if(S.w==1||S.w==2){S.meat=(S.meat||0)+4;draw()}};
+const build1=deliver;let skip=false;deliver=i=>{if(S.w==3&&(skip=!skip))return;build1(i)};
+const f4=frame;frame=()=>{f4();const w=S.w||0;sky.textContent=WX[w];if(!w)return;const fill=(c,x,y,a,b)=>{ctx.fillStyle=c;ctx.fillRect(x,y,a,b)};
+ if(w<3){fill(w==2?'rgba(20,30,60,.35)':'rgba(60,80,120,.18)',0,0,W,H);for(let k=0;k<(w==2?420:220);k++){const x=(hash(k,11)*W+W-tick*3%W)%W,y=(hash(k,12)*H+tick*14)%H;fill('rgba(190,215,255,.75)',x,y,1,6)}
+  if(w==2&&tick%45<3){fill('rgba(255,255,255,.45)',0,0,W,H);let x=hash(tick/45|0,5)*W;for(let y=0;y<150;y+=15){x+=hash(y,tick/45|0)*16-8;fill('#fff6a0',x,y,2,16)}}}
+ if(w==3){fill('rgba(235,242,255,.3)',0,0,W,H);for(let k=0;k<260;k++){const x=(hash(k,13)*W+Math.sin(tick/9+k)*6+W)%W,y=(hash(k,14)*H+tick*(1+k%3*.5))%H;fill('#fff',x,y,2,2)}}
+ if(w==4){fill('rgba(220,225,230,.28)',0,0,W,H);for(let k=0;k<14;k++){const x=(hash(k,15)*W+tick*(.3+k%3*.2))%(W+120)-120;fill('rgba(235,238,242,.25)',x,hash(k,16)*H,120,22)}}};
+const more=document.createElement('details');more.innerHTML='<summary>🏘 Постройки области</summary>';$('build').before(more);more.append($('build'));
+const foot=document.createElement('div');foot.className='row';$('log').after(foot);foot.append($('next'),sv,$('reset'));sv.style.cssText='';sv.textContent='💾 Сохранить';
+const f5=frame;frame=()=>{f5();const night=dark()>.3;
+ for(let k=0;k<260;k++){const x=hash(k,21)*W|0,y=hash(k,22)*H|0;if(at(x,y)<0&&at(x+8,y)<0&&!inRu(x/4,y/4)&&(tick+k*7)%40<8){ctx.fillStyle=night?'rgba(180,200,255,.35)':'rgba(255,255,255,.5)';ctx.fillRect(x,y,3,1)}}
+ R.forEach((r,i)=>{if((S.occ||{})[i])return;for(let k=0;k<A(i).h;k++){const q=k*2.4+i,m=17+Math.sqrt(k)*4,x=CEN[i][0]*4+Math.cos(q)*m|0,y=CEN[i][1]*4+Math.sin(q)*m*.8|0;if(at(x,y)!=i)continue;
+  for(let j=0;j<3;j++){const u=(tick+k*5+j*6)%18;ctx.fillStyle=`rgba(225,225,230,${.55-u*.03})`;ctx.fillRect(x+5+Math.sin(u/3)*2,y-4-u*.7,2+u/8,2+u/8)}}});
+ if(!night&&!S.w)for(let k=0;k<14;k++){const x=hash(k,23)*W+Math.sin(tick/7+k)*9,y=hash(k,24)*H+Math.cos(tick/5+k)*6;if(at(x|0,y|0)<0)continue;const o=tick%4<2?2:1;ctx.fillStyle=['#fff','#ffd43b','#ff8fb0'][k%3];ctx.fillRect(x-o,y,o,2);ctx.fillRect(x+1,y,o,2)}};
+const RS=['Курская','Белгородская','Воронежская','Ростовская','Краснодарский край'];
+const RC=list('35.8,51.7 37.4,50.8 40.5,51 41,48 40,45.4').map(p=>[p[0]*4,p[1]*4]);
+const sector=(x,y)=>RC.reduce((m,c,i)=>Math.hypot(x-c[0],y-c[1])<Math.hypot(x-RC[m][0],y-RC[m][1])?i:m,0);
+const taken=()=>S.cap=S.cap||{};
+const cells=[];for(let y=0;y<H;y+=3)for(let x=0;x<W;x+=3)if(at(x,y)<0&&inRu(x/4,y/4))cells.push([x,y,sector(x,y)]);
+const atk=document.createElement('button');war.after(atk);atk.style.cssText='display:block;width:100%;margin-bottom:4px';
+atk.onclick=()=>{const k=S.rsel||0;if(taken()[k]||troops()<5)return;const b=battle(),r=ru();
+ if(b.win){taken()[k]=1;r.army=Math.floor(r.army*.7);r.pop=Math.floor(r.pop*.9);losses(.2);S.log=`🎉 Захвачена область: ${RS[k]}!`}else{r.army=Math.floor(r.army*.85);losses(.3);S.log=`Наступление (${RS[k]}) отбито. Нужно больше солдат.`}draw()};
+const n6=next;next=()=>{n6();const ks=Object.keys(taken());if(ks.length&&ru().army>=4&&Math.random()<.08){const k=ks[Math.random()*ks.length|0];if(!battle().win){S.wait=(S.wait||0)+(SP()[k]||0);SP()[k]=0;delete taken()[k];losses(.2);S.log=`⚠️ Россия вернула область: ${RS[k]}.`;draw()}}};
+const d6=draw;draw=()=>{d6();const k=S.rsel||0;atk.textContent=taken()[k]?`✅ ${RS[k]} ваша`:`🚀 Наступать: ${RS[k]}`;atk.disabled=!!taken()[k]||troops()<5};
+const f6=frame;frame=()=>{f6();const c=taken();ctx.fillStyle='rgba(30,110,230,.45)';cells.forEach(([x,y,k])=>{if(c[k])ctx.fillRect(x,y,3,3)});
+ const s=S.rsel||0;ctx.fillStyle='#fff';cells.forEach(([x,y,k])=>{if(k==s&&(sector(x+4,y)!=s||sector(x-4,y)!=s||sector(x,y+4)!=s||sector(x,y-4)!=s))ctx.fillRect(x,y,2,2)});
+ for(const k in c){const [x,y]=RC[k];ctx.fillStyle='#2b1d14';ctx.fillRect(x,y-20,2,20);ctx.fillStyle='#2b7de9';ctx.fillRect(x+2,y-20,12,4);ctx.fillStyle='#ffd43b';ctx.fillRect(x+2,y-16,12,4);for(let j=0;j<3;j++)man(x-10+j*9,y+9,'#2b7de9','soldier',false,tick+j,false,0)}};
+const SP=()=>S.sp=S.sp||{};
+if(!S.recruit){S.recruit=1;S.army=R.map(()=>0);S.res=0}
+const mine=()=>S.zone=='ru'&&taken()[S.rsel||0];
+$('fund').onclick=()=>{const i=S.sel;if(S.money<20||!people(i))return;S.money-=20;RP()[i]--;S.pop--;S.res=(S.res||0)+1;S.log=`🪖 Житель (${R[i][0]}) пошёл в армию.`;draw()};
+const put7=$('settle').onclick;$('settle').onclick=()=>{if(!mine())return put7();if(!S.wait)return;const k=S.rsel||0;SP()[k]=(SP()[k]||0)+1;S.wait--;S.log=`Новый житель поселился: ${RS[k]}.`;draw()};
+const d7=draw;draw=()=>{d7();$('fund').textContent='🪖 Жителя в армию (20₴)';$('fund').disabled=S.money<20||!people(S.sel);if(mine()){const k=S.rsel||0;$('settle').textContent=S.wait?`Поселить 1 человека: ${RS[k]}`:'Ждём людей…';$('name').textContent=`${RS[k]} (ваша): жителей ${SP()[k]||0}`}};
+const n7=next;next=()=>{for(const k in SP())if(SP()[k]>1&&Math.random()<SP()[k]*.04)SP()[k]++;n7()};
+const f7=frame;frame=()=>{f7();for(const k in taken()){const n=SP()[k]||0;if(!n)continue;const [cx,cy]=RC[k],night=dark()>.3;
+  for(let j=0;j<Math.min(12,Math.ceil(n/4));j++){const x=cx-20+(j%4)*12,y=cy+18+(j/4|0)*11;ctx.fillStyle='#2b1d14';ctx.fillRect(x-4,y-3,8,6);ctx.fillStyle='#f6dfae';ctx.fillRect(x-3,y-2,6,4);ctx.fillStyle='#d9622f';ctx.fillRect(x-5,y-5,10,3);ctx.fillRect(x-3,y-7,6,2);if(night){ctx.fillStyle='#ffe58a';ctx.fillRect(x-2,y-1,3,2)}}
+  if(!night)for(let j=0;j<Math.min(8,n);j++)man(cx-16+j*5+Math.sin(tick/9+j)*7,cy+14+(j%3)*8,'#2b7de9','walk',true,tick+j,Math.cos(tick/9+j)<0,j)}};
+const c8=calc;calc=()=>{const c=c8();c.income+=10*(S.roads||0);return c};
+const shop=document.createElement('details');shop.innerHTML='<summary>🏛 Траты казны</summary><div class="build"></div>';war.before(shop);
+const ITEMS=[
+ ['🛣 Дороги',300,()=>`+10₴ в день, уровень ${S.roads||0}/5`,()=>(S.roads||0)<5,()=>{S.roads=(S.roads||0)+1}],
+ ['🚜 Техника',400,()=>`сила армии +20%, уровень ${S.tech||0}/5`,()=>(S.tech||0)<5,()=>{S.tech=(S.tech||0)+1}],
+ ['🎆 Праздник',150,()=>'счастье +15 на 3 дня, придут 2 человека',()=>!(S.month<(S.fest||0)),()=>{S.fest=S.month+3;S.wait=(S.wait||0)+2}],
+ ['🪵 Материалы',100,()=>'10 брёвен в выбранную область',()=>!!need(S.sel),()=>{const i=S.sel;for(let k=0;k<10&&need(i);k++)build1(i)}]];
+const d8=draw;draw=()=>{d8();const g=shop.lastChild;g.innerHTML='';ITEMS.forEach(([n,cost,info2,can,buy])=>{const b=document.createElement('button');b.innerHTML=`${n}<small>${cost}₴: ${info2()}</small>`;b.disabled=S.money<cost||!can();b.onclick=()=>{if(S.money<cost||!can())return;S.money-=cost;buy();S.log=`Куплено: ${n}.`;draw()};g.append(b)})};
+const f8=frame;frame=()=>{f8();
+ if(S.roads){ctx.strokeStyle='#4a4f59';ctx.lineWidth=2;neighbors().forEach((set,i)=>set.forEach(j=>{if(j>i&&people(i)&&people(j)){ctx.beginPath();ctx.moveTo(CEN[i][0]*4,CEN[i][1]*4);ctx.lineTo(CEN[j][0]*4,CEN[j][1]*4);ctx.stroke();const u=(tick%60)/60;ctx.fillStyle='#ffd43b';ctx.fillRect(CEN[i][0]*4+(CEN[j][0]-CEN[i][0])*4*u-3,CEN[i][1]*4+(CEN[j][1]-CEN[i][1])*4*u-2,6,4)}}))}
+ BORDER.filter(i=>!occ()[i]).slice(0,S.tech||0).forEach(i=>{const x=CEN[i][0]*4+2,y=CEN[i][1]*4-22;ctx.fillStyle='#1d1712';ctx.fillRect(x-8,y+5,18,5);ctx.fillStyle='#667a3c';ctx.fillRect(x-7,y+1,15,5);ctx.fillRect(x-3,y-3,8,5);ctx.fillRect(x+5,y-2,11,2)});
+ if(S.month<(S.fest||0))for(let k=0;k<6;k++){const u=(tick+k*7)%30,x=hash(k,31)*360+80,y=hash(k,32)*180+60;ctx.fillStyle=['#ff5d5d','#ffd43b','#5ad1ff','#8dff7a'][k%4];for(let j=0;j<10;j++){const q=j*.628;ctx.fillRect(x+Math.cos(q)*u,y+Math.sin(q)*u+u*u/60,2,2)}}};
 let armed=false;
 
 $('reset').onclick=e=>{if(!armed){armed=true;e.target.textContent='Точно стереть прогресс? Нажмите ещё раз';return}armed=false;e.target.textContent='Начать заново';S=fresh();draw()};
