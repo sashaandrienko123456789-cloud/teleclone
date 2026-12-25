@@ -1,18 +1,713 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru">
-  <head>
-    <meta charset="UTF-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
-    />
-    <meta name="theme-color" content="#000000" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <title>TeleClone</title>
-  </head>
-  <body class="bg-black text-white overflow-hidden select-none">
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Flash — лента</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #000;
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: pan-y;
+      overscroll-behavior: none;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      max-width: 480px;
+      height: 100dvh;
+      margin: 0 auto;
+      overflow: hidden;
+      background: #000;
+    }
+
+    /* ===== FEED ===== */
+    #feed {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .card {
+      position: absolute;
+      inset: 0;
+      background: #000;
+      transition: transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      will-change: transform;
+    }
+    .card.dragging { transition: none; }
+
+    .card video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      /* 2. Видео целиком в кадре */
+      object-fit: contain;
+      background: #000;
+    }
+
+    .grad-top {
+      pointer-events: none;
+      position: absolute; left: 0; right: 0; top: 0; height: 96px;
+      background: linear-gradient(to bottom, rgba(0,0,0,.5), transparent);
+    }
+    .grad-bot {
+      pointer-events: none;
+      position: absolute; left: 0; right: 0; bottom: 0; height: 192px;
+      background: linear-gradient(to top, rgba(0,0,0,.7), rgba(0,0,0,.3), transparent);
+    }
+
+    .meta {
+      pointer-events: none;
+      position: absolute;
+      left: 16px; right: 80px; bottom: 88px;
+      z-index: 2;
+    }
+    .meta .user { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+    .meta .desc { font-size: 14px; line-height: 1.35; margin-bottom: 8px; }
+    .meta .music { display: flex; align-items: center; gap: 6px; font-size: 13px; opacity: .9; }
+    .meta .music svg { flex-shrink: 0; }
+
+    .actions {
+      position: absolute;
+      right: 12px; bottom: 88px;
+      display: flex; flex-direction: column; align-items: center; gap: 20px;
+      z-index: 3;
+    }
+    .actions button {
+      background: none; border: none; color: #fff;
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      cursor: pointer; -webkit-tap-highlight-color: transparent;
+      transition: transform .1s;
+    }
+    .actions button:active { transform: scale(.9); }
+    .actions button svg { width: 32px; height: 32px; }
+    .actions button span { font-size: 12px; font-weight: 500; }
+    .actions .liked svg { fill: #f43f5e; color: #f43f5e; }
+    .actions .saved svg { fill: #fbbf24; color: #fbbf24; }
+
+    .avatar-wrap { position: relative; width: 48px; height: 48px; margin-bottom: 8px; }
+    .avatar-wrap img, .avatar-wrap .ph {
+      width: 48px; height: 48px; border-radius: 50%;
+      border: 2px solid #fff; object-fit: cover; background: #404040;
+      display: block;
+    }
+    .avatar-wrap .ph {
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 18px; color: #aaa;
+    }
+    .follow-btn {
+      position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%);
+      width: 20px; height: 20px; border-radius: 50%; background: #f43f5e;
+      border: none; color: #fff; display: flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 700; line-height: 1; cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0,0,0,.4);
+    }
+    .follow-btn.done { background: #22c55e; }
+
+    .pause-icon {
+      pointer-events: none;
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      z-index: 2;
+    }
+    .pause-icon svg { width: 80px; height: 80px; opacity: .7; fill: #fff; }
+
+    .heart-burst {
+      pointer-events: none;
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      z-index: 5;
+      animation: burst .8s ease-out forwards;
+    }
+    .heart-burst svg { width: 128px; height: 128px; fill: #f43f5e; color: #f43f5e; filter: drop-shadow(0 8px 24px rgba(0,0,0,.5)); }
+    @keyframes burst {
+      0% { transform: scale(.3); opacity: 0; }
+      30% { transform: scale(1.2); opacity: 1; }
+      100% { transform: scale(1); opacity: 0; }
+    }
+
+    /* ===== HEADER ===== */
+    header {
+      position: absolute; top: 0; left: 0; right: 0; z-index: 20;
+      height: 48px; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 16px;
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+    header .logo { font-size: 18px; font-weight: 900; letter-spacing: .14em; }
+    header .tabs { display: flex; gap: 20px; align-items: center; }
+    header .tabs button {
+      background: none; border: none; color: rgba(255,255,255,.6);
+      font-size: 16px; font-weight: 700; cursor: pointer; position: relative;
+    }
+    header .tabs button.active { color: #fff; }
+    header .tabs button.active::after {
+      content: ""; position: absolute; bottom: -4px; left: 50%;
+      transform: translateX(-50%); width: 32px; height: 2px;
+      background: #fff; border-radius: 2px;
+    }
+
+    /* ===== BOTTOM NAV — 1. safe-area ===== */
+    nav {
+      position: absolute; left: 0; right: 0; bottom: 0; z-index: 45;
+      display: flex; align-items: center; justify-content: space-around;
+      border-top: 1px solid rgba(255,255,255,.1);
+      background: rgba(0,0,0,.95);
+      height: calc(56px + env(safe-area-inset-bottom, 0px));
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    nav button {
+      background: none; border: none; color: rgba(255,255,255,.5);
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      font-size: 10px; cursor: pointer; padding: 4px 8px;
+    }
+    nav button.active { color: #fff; }
+    nav button svg { width: 24px; height: 24px; }
+    nav .create {
+      position: relative; width: 44px; height: 32px;
+      background: #fff; border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    nav .create::before, nav .create::after {
+      content: ""; position: absolute; top: 0; bottom: 0; width: 10px; border-radius: 4px 0 0 4px;
+    }
+    nav .create::before { left: -4px; background: #22d3ee; border-radius: 4px 0 0 4px; }
+    nav .create::after { right: -4px; background: #f43f5e; border-radius: 0 4px 4px 0; }
+    nav .create svg { color: #000; width: 24px; height: 24px; position: relative; z-index: 1; }
+
+    /* ===== SHARE SHEET ===== */
+    #share-overlay {
+      display: none;
+      position: absolute; inset: 0; z-index: 60;
+      background: rgba(0,0,0,.6);
+      align-items: flex-end; justify-content: center;
+    }
+    #share-overlay.open { display: flex; }
+    .sheet {
+      width: 100%; max-width: 480px;
+      background: #0a0a0a; border-radius: 24px 24px 0 0;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      animation: slideUp .28s ease-out;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    .sheet-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 20px 8px;
+    }
+    .sheet-head h3 { font-size: 16px; font-weight: 700; }
+    .sheet-head button {
+      background: rgba(255,255,255,.1); border: none; border-radius: 50%;
+      width: 36px; height: 36px; color: #fff; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .friends-label { padding: 0 16px; font-size: 12px; font-weight: 600; color: rgba(255,255,255,.5); margin-bottom: 8px; }
+    .friends-row {
+      display: flex; gap: 16px; overflow-x: auto; padding: 0 16px 12px;
+      scrollbar-width: none;
+    }
+    .friends-row::-webkit-scrollbar { display: none; }
+    .friend {
+      flex-shrink: 0; width: 64px; text-align: center; cursor: pointer;
+      border: none; background: none; color: #fff;
+    }
+    .friend .av {
+      width: 56px; height: 56px; border-radius: 50%; margin: 0 auto 6px;
+      background: #404040; overflow: hidden; position: relative;
+      border: 2px solid rgba(255,255,255,.2);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 18px; color: #aaa;
+    }
+    .friend .av img { width: 100%; height: 100%; object-fit: cover; }
+    .friend .av .check {
+      position: absolute; inset: 0; background: rgba(0,0,0,.5);
+      display: none; align-items: center; justify-content: center;
+      color: #4ade80; font-size: 24px;
+    }
+    .friend.sent .av .check { display: flex; }
+    .friend .name { font-size: 11px; color: rgba(255,255,255,.8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sheet-actions { border-top: 1px solid rgba(255,255,255,.1); padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+    .sheet-actions button {
+      width: 100%; padding: 14px; border: none; border-radius: 12px;
+      font-size: 14px; font-weight: 700; cursor: pointer; color: #fff;
+    }
+    .btn-story {
+      background: linear-gradient(90deg, #f43f5e, #fbbf24);
+    }
+    .btn-copy { background: rgba(255,255,255,.1); }
+    .toast {
+      position: absolute; top: 60px; left: 50%; transform: translateX(-50%);
+      background: rgba(30,30,30,.95); color: #fff; padding: 10px 18px;
+      border-radius: 20px; font-size: 13px; font-weight: 600; z-index: 100;
+      opacity: 0; transition: opacity .25s; pointer-events: none;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; }
+
+    .hint {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      text-align: center; color: rgba(255,255,255,.4); font-size: 13px;
+      pointer-events: none; z-index: 1;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header>
+      <span class="logo">Flash</span>
+      <div class="tabs">
+        <button class="active">Для вас</button>
+      </div>
+    </header>
+
+    <div id="feed"></div>
+    <div class="hint" id="hint">Свайп ↑↓ · двойной тап ❤️</div>
+
+    <nav>
+      <button class="active" aria-label="Главная">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z"/><path d="M9 21V12h6v9"/></svg>
+        <span>Главная</span>
+      </button>
+      <button aria-label="Друзья">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+        <span>Друзья</span>
+      </button>
+      <button class="create" aria-label="Создать">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+      <button aria-label="Входящие">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11L2 12v6a2 2 0 002 2h16a2 2 0 002-2v-6l-3.45-6.89A2 2 0 0016.76 4H7.24a2 2 0 00-1.79 1.11z"/></svg>
+        <span>Входящие</span>
+      </button>
+      <button aria-label="Профиль">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span>Профиль</span>
+      </button>
+    </nav>
+
+    <div id="share-overlay">
+      <div class="sheet" id="share-sheet">
+        <div class="sheet-head">
+          <h3>Поделиться</h3>
+          <button id="share-close" aria-label="Закрыть">✕</button>
+        </div>
+        <p class="friends-label">Отправить другу</p>
+        <div class="friends-row" id="friends-row"></div>
+        <div class="sheet-actions">
+          <button class="btn-story" id="btn-story">Добавить в историю</button>
+          <button class="btn-copy" id="btn-copy">Скопировать ссылку</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <script>
+    /* ========== DEMO VIDEOS (публичные sample) ========== */
+    const VIDEOS = [
+      {
+        id: "1",
+        user: "anna_dance",
+        name: "Анна",
+        avatar: "https://i.pravatar.cc/100?u=anna",
+        desc: "Вечерний вайб ✨ #dance #mood",
+        music: "Original sound — anna_dance",
+        // короткие демо-ролики (Big Buck Bunny / Sintel / Elephants Dream фрагменты)
+        src: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+        likes: 12800, comments: 342, shares: 89,
+      },
+      {
+        id: "2",
+        user: "max_travel",
+        name: "Макс",
+        avatar: "https://i.pravatar.cc/100?u=max",
+        desc: "Горы на рассвете 🏔️ #travel #nature",
+        music: "Calm Hills — AudioLib",
+        src: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
+        likes: 5400, comments: 121, shares: 34,
+      },
+      {
+        id: "3",
+        user: "kate_cook",
+        name: "Катя",
+        avatar: "https://i.pravatar.cc/100?u=kate",
+        desc: "Рецепт за 60 секунд 🍜 #food",
+        music: "Kitchen Beats",
+        src: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
+        likes: 21000, comments: 890, shares: 412,
+      },
+      {
+        id: "4",
+        user: "leo_skate",
+        name: "Лео",
+        avatar: "https://i.pravatar.cc/100?u=leo",
+        desc: "Новый трюк 🛹 #skate",
+        music: "Street Pulse",
+        src: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4",
+        likes: 9800, comments: 256, shares: 67,
+      },
+      {
+        id: "5",
+        user: "mira_art",
+        name: "Мира",
+        avatar: "https://i.pravatar.cc/100?u=mira",
+        desc: "Процесс картины 🎨 #art",
+        music: "Soft Piano",
+        src: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4",
+        likes: 15600, comments: 403, shares: 190,
+      },
+    ];
+
+    const FRIENDS = [
+      { id: "f1", name: "Саша", avatar: "https://i.pravatar.cc/100?u=sasha" },
+      { id: "f2", name: "Ира", avatar: "https://i.pravatar.cc/100?u=ira" },
+      { id: "f3", name: "Дима", avatar: "https://i.pravatar.cc/100?u=dima" },
+      { id: "f4", name: "Оля", avatar: "https://i.pravatar.cc/100?u=olya" },
+      { id: "f5", name: "Тимур", avatar: "https://i.pravatar.cc/100?u=timur" },
+    ];
+
+    /* ========== STATE ========== */
+    let index = 0;
+    let isMuted = true; // звук выкл до первого касания
+    let dragY = 0;
+    let dragging = false;
+    let userPaused = false;
+    let shareFor = null;
+
+    const feed = document.getElementById("feed");
+    const toastEl = document.getElementById("toast");
+    const shareOverlay = document.getElementById("share-overlay");
+    const friendsRow = document.getElementById("friends-row");
+    const hint = document.getElementById("hint");
+
+    function fmt(n) {
+      if (n >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M";
+      if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, "") + "K";
+      return String(n);
+    }
+
+    function toast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => toastEl.classList.remove("show"), 1800);
+    }
+
+    /* ========== RENDER CARDS (только 3 соседних) ========== */
+    function render() {
+      feed.innerHTML = "";
+      VIDEOS.forEach((v, i) => {
+        if (Math.abs(i - index) > 1) return;
+        const card = document.createElement("div");
+        card.className = "card";
+        card.dataset.id = v.id;
+        card.style.transform = `translate3d(0, calc(${(i - index) * 100}% + ${dragY}px), 0)`;
+        if (dragging) card.classList.add("dragging");
+
+        card.innerHTML = `
+          <video playsinline loop preload="auto" muted
+            src="${v.src}"
+            ${i === index ? "autoplay" : ""}></video>
+          <div class="grad-top"></div>
+          <div class="grad-bot"></div>
+          <div class="meta">
+            <div class="user">@${v.user}</div>
+            <div class="desc">${v.desc}</div>
+            <div class="music">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              <span>${v.music}</span>
+            </div>
+          </div>
+          <div class="actions">
+            <div class="avatar-wrap">
+              ${v.avatar ? `<img src="${v.avatar}" alt="">` : `<div class="ph">${v.name[0]}</div>`}
+              <button class="follow-btn" data-act="follow">+</button>
+            </div>
+            <button data-act="like" class="${v._liked ? "liked" : ""}">
+              <svg viewBox="0 0 24 24" fill="${v._liked ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
+              <span>${fmt(v.likes + (v._liked ? 1 : 0))}</span>
+            </button>
+            <button data-act="comments">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+              <span>${fmt(v.comments)}</span>
+            </button>
+            <button data-act="save" class="${v._saved ? "saved" : ""}">
+              <svg viewBox="0 0 24 24" fill="${v._saved ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>
+              <span>Сохранить</span>
+            </button>
+            <button data-act="share">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
+              <span>${fmt(v.shares)}</span>
+            </button>
+          </div>
+        `;
+
+        // pause icon
+        if (i === index && userPaused) {
+          const pi = document.createElement("div");
+          pi.className = "pause-icon";
+          pi.innerHTML = `<svg viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21"/></svg>`;
+          card.appendChild(pi);
+        }
+
+        feed.appendChild(card);
+      });
+
+      // 3. Мгновенный автозапуск активного
+      playActive();
+    }
+
+    function playActive() {
+      const cards = feed.querySelectorAll(".card");
+      cards.forEach((card) => {
+        const vid = card.querySelector("video");
+        if (!vid) return;
+        const isActive = card.dataset.id === VIDEOS[index].id;
+        if (!isActive) {
+          vid.pause();
+          vid.muted = true;
+          return;
+        }
+        if (userPaused) return;
+        vid.muted = isMuted;
+        const p = vid.play();
+        if (p && p.catch) {
+          p.catch((err) => {
+            // iPhone NotAllowedError → mute и снова play
+            if (err && (err.name === "NotAllowedError" || !vid.muted)) {
+              vid.muted = true;
+              isMuted = true;
+              vid.play().catch(() => {});
+            }
+          });
+        }
+      });
+    }
+
+    /* ========== SWIPE ========== */
+    let startY = 0;
+    let pointerId = null;
+    let moved = false;
+    const THRESHOLD = 80;
+
+    feed.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      // не начинать жест с кнопок
+      if (e.target.closest("button") || e.target.closest(".actions")) return;
+      startY = e.clientY;
+      pointerId = e.pointerId;
+      moved = false;
+      dragging = false;
+      dragY = 0;
+      try { feed.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+
+    feed.addEventListener("pointermove", (e) => {
+      if (pointerId !== e.pointerId) return;
+      const dy = e.clientY - startY;
+      if (!moved && Math.abs(dy) < 10) return;
+      moved = true;
+      dragging = true;
+      let d = dy;
+      if ((index === 0 && d > 0) || (index === VIDEOS.length - 1 && d < 0)) d *= 0.3;
+      dragY = d;
+      feed.querySelectorAll(".card").forEach((card, idx) => {
+        // recompute relative index among mounted
+      });
+      // update transforms
+      const cards = [...feed.querySelectorAll(".card")];
+      cards.forEach((card) => {
+        const i = VIDEOS.findIndex((v) => v.id === card.dataset.id);
+        card.classList.add("dragging");
+        card.style.transform = `translate3d(0, calc(${(i - index) * 100}% + ${dragY}px), 0)`;
+      });
+    });
+
+    function endDrag(e, cancel) {
+      if (pointerId !== e.pointerId) return;
+      pointerId = null;
+      if (!moved) return;
+      const dy = e.clientY - startY;
+      dragging = false;
+      dragY = 0;
+      // первый жест включает звук
+      if (isMuted) {
+        isMuted = false;
+      }
+      if (!cancel) {
+        if (dy < -THRESHOLD && index < VIDEOS.length - 1) {
+          index++;
+          userPaused = false;
+        } else if (dy > THRESHOLD && index > 0) {
+          index--;
+          userPaused = false;
+        }
+      }
+      render();
+    }
+
+    feed.addEventListener("pointerup", (e) => endDrag(e, false));
+    feed.addEventListener("pointercancel", (e) => endDrag(e, true));
+
+    // wheel
+    let wheelLock = 0;
+    feed.addEventListener("wheel", (e) => {
+      if (Math.abs(e.deltaY) < 20 || Date.now() < wheelLock) return;
+      wheelLock = Date.now() + 700;
+      if (e.deltaY > 0 && index < VIDEOS.length - 1) { index++; userPaused = false; render(); }
+      if (e.deltaY < 0 && index > 0) { index--; userPaused = false; render(); }
+    }, { passive: true });
+
+    /* ========== TAP: single = pause, double = like ========== */
+    let lastTap = 0;
+    let singleTimer = null;
+
+    feed.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-act]");
+      if (btn) {
+        handleAction(btn.dataset.act, btn);
+        return;
+      }
+      if (moved) return; // был свайп
+
+      // первое касание — включить звук
+      if (isMuted) {
+        isMuted = false;
+        playActive();
+        if (hint) hint.style.display = "none";
+        // не ставим паузу на первом касании
+        return;
+      }
+
+      const now = Date.now();
+      if (now - lastTap < 280) {
+        // double
+        clearTimeout(singleTimer);
+        lastTap = 0;
+        likeCurrent(true);
+      } else {
+        lastTap = now;
+        singleTimer = setTimeout(() => {
+          // single → pause/play
+          const vid = feed.querySelector(`.card[data-id="${VIDEOS[index].id}"] video`);
+          if (!vid) return;
+          if (vid.paused) {
+            userPaused = false;
+            vid.play().catch(() => {});
+          } else {
+            vid.pause();
+            userPaused = true;
+          }
+          render();
+        }, 260);
+      }
+    });
+
+    function likeCurrent(force) {
+      const v = VIDEOS[index];
+      if (force || !v._liked) {
+        v._liked = true;
+        // burst
+        const card = feed.querySelector(`.card[data-id="${v.id}"]`);
+        if (card) {
+          const burst = document.createElement("div");
+          burst.className = "heart-burst";
+          burst.innerHTML = `<svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>`;
+          card.appendChild(burst);
+          setTimeout(() => burst.remove(), 800);
+        }
+        render();
+      }
+    }
+
+    function handleAction(act, btn) {
+      const v = VIDEOS[index];
+      if (act === "like") {
+        v._liked = !v._liked;
+        render();
+      } else if (act === "save") {
+        v._saved = !v._saved;
+        render();
+        toast(v._saved ? "Сохранено" : "Убрано из сохранённых");
+      } else if (act === "follow") {
+        btn.classList.add("done");
+        btn.textContent = "✓";
+        toast("Подписка оформлена");
+      } else if (act === "comments") {
+        toast("Комментарии: " + fmt(v.comments));
+      } else if (act === "share") {
+        openShare(v);
+      }
+    }
+
+    /* ========== SHARE SHEET ========== */
+    function openShare(v) {
+      shareFor = v;
+      friendsRow.innerHTML = FRIENDS.map((f) => `
+        <button class="friend" data-fid="${f.id}">
+          <div class="av">
+            <img src="${f.avatar}" alt="">
+            <div class="check">✓</div>
+          </div>
+          <div class="name">${f.name}</div>
+        </button>
+      `).join("");
+      shareOverlay.classList.add("open");
+    }
+
+    document.getElementById("share-close").onclick = () => shareOverlay.classList.remove("open");
+    shareOverlay.addEventListener("click", (e) => {
+      if (e.target === shareOverlay) shareOverlay.classList.remove("open");
+    });
+
+    friendsRow.addEventListener("click", (e) => {
+      const f = e.target.closest(".friend");
+      if (!f || f.classList.contains("sent")) return;
+      f.classList.add("sent");
+      if (shareFor) shareFor.shares++;
+      toast("Отправлено " + f.querySelector(".name").textContent);
+    });
+
+    document.getElementById("btn-story").onclick = () => {
+      if (shareFor) shareFor.shares++;
+      toast("Добавлено в историю на 24 ч");
+      shareOverlay.classList.remove("open");
+    };
+
+    document.getElementById("btn-copy").onclick = async () => {
+      const url = location.href.split("?")[0] + "?v=" + (shareFor?.id || "1");
+      try {
+        await navigator.clipboard.writeText(url);
+        toast("Ссылка скопирована");
+      } catch {
+        toast(url);
+      }
+    };
+
+    // keyboard
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown" && index < VIDEOS.length - 1) { index++; userPaused = false; render(); }
+      if (e.key === "ArrowUp" && index > 0) { index--; userPaused = false; render(); }
+    });
+
+    // start
+    render();
+    setTimeout(() => { if (hint) hint.style.opacity = "0"; }, 3500);
+  </script>
+</body>
 </html>
