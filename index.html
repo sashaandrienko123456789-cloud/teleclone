@@ -1,29 +1,656 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><meta name="theme-color" content="#050505">
-<title>Flash — тест плеера</title>
-<style>
-:root{color-scheme:dark;--safe:env(safe-area-inset-bottom,0px)}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050505;color:#fff;font-family:Inter,system-ui,-apple-system,Arial,sans-serif}.app{height:100dvh;width:100%;max-width:560px;margin:auto;position:relative;background:#000;overflow:hidden}.top{position:absolute;z-index:5;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 12px) 16px 14px;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(#0009,transparent)}.brand{font-weight:900;font-size:23px;letter-spacing:-1px}.tabs{display:flex;gap:18px;font-size:14px;font-weight:700}.tabs span{opacity:.55}.tabs .on{opacity:1;border-bottom:2px solid white;padding-bottom:5px}.feed{height:100%;width:100%;position:relative;touch-action:pan-y}.slide{position:absolute;inset:0;display:none;background:#000}.slide.active{display:block}.vid{width:100%;height:100%;object-fit:contain;background:#000}.shade{position:absolute;inset:35% 0 0;background:linear-gradient(transparent,#0009);pointer-events:none}.side{position:absolute;right:12px;bottom:calc(95px + var(--safe));display:flex;flex-direction:column;align-items:center;gap:18px;z-index:3}.action{border:0;background:transparent;color:white;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;text-shadow:0 1px 5px #000;cursor:pointer;padding:0}.action svg{width:29px;height:29px;filter:drop-shadow(0 1px 4px #000)}.action.liked{color:#ff3158}.avatar{width:43px;height:43px;border-radius:50%;border:2px solid white;background:linear-gradient(135deg,#ff7a18,#af22d2);display:grid;place-items:center;font-weight:800;font-size:17px}.meta{position:absolute;left:15px;right:82px;bottom:calc(95px + var(--safe));z-index:3;text-shadow:0 1px 5px #000}.user{font-weight:800;margin-bottom:8px}.desc{font-size:14px;line-height:1.35}.music{font-size:12px;margin-top:10px;opacity:.9}.bottom{position:absolute;z-index:6;bottom:0;left:0;right:0;height:calc(62px + var(--safe));padding:8px 10px var(--safe);display:flex;justify-content:space-around;align-items:center;background:#090909ed;border-top:1px solid #ffffff1a}.nav{color:#aaa;text-align:center;font-size:10px;display:grid;gap:3px;justify-items:center}.nav b{font-size:21px;color:white;font-weight:500}.nav.active{color:#fff}.progress{position:absolute;z-index:4;bottom:calc(62px + var(--safe));height:2px;left:0;right:0;background:#ffffff40}.progress i{display:block;height:100%;width:0;background:white}.hint{position:absolute;z-index:7;top:50%;left:50%;transform:translate(-50%,-50%);background:#0009;border:1px solid #ffffff30;border-radius:40px;padding:13px 17px;font-size:13px;opacity:0;pointer-events:none;transition:.2s}.hint.show{opacity:1}.sheet-bg{position:absolute;inset:0;background:#0009;z-index:10;display:none;align-items:flex-end}.sheet-bg.open{display:flex}.sheet{width:100%;background:#181818;border-radius:22px 22px 0 0;padding:12px 18px calc(22px + var(--safe));min-height:300px}.handle{width:38px;height:4px;background:#666;border-radius:8px;margin:0 auto 18px}.sheet h3{margin:0 0 18px;font-size:17px}.shareopts{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;text-align:center}.shareopt{background:none;border:0;color:white;font-size:11px;display:grid;justify-items:center;gap:8px}.bubble{width:52px;height:52px;border-radius:50%;background:#303030;display:grid;place-items:center;font-size:22px}.friends{display:flex;gap:12px;overflow:auto;padding:20px 0 14px}.friend{min-width:60px;text-align:center;font-size:11px;color:#ddd}.friend .avatar{margin:auto auto 6px;width:44px;height:44px}.send{width:100%;border:0;border-radius:12px;padding:13px;background:#fff;color:#111;font-weight:800;font-size:14px}.toast{position:absolute;z-index:20;bottom:calc(78px + var(--safe));left:50%;transform:translateX(-50%);background:#282828;padding:10px 15px;border-radius:22px;font-size:13px;opacity:0;transition:.2s;white-space:nowrap;pointer-events:none}.toast.show{opacity:1}.story{position:absolute;z-index:12;inset:0;background:#000;display:none}.story.open{display:block}.story video{width:100%;height:100%;object-fit:contain}.storyclose{position:absolute;right:18px;top:calc(env(safe-area-inset-top) + 14px);border:0;border-radius:50%;background:#333b;color:white;width:38px;height:38px;font-size:22px}
-@media(min-width:561px){body{display:grid;place-items:center;background:#222}.app{height:min(92dvh,900px);border-radius:20px;box-shadow:0 20px 80px #0009}}
-</style></head>
-<body><main class="app" id="app">
-<header class="top"><div class="brand">flash</div><div class="tabs"><span>Подписки</span><span class="on">Для вас</span></div><div style="font-size:21px">⌕</div></header>
-<section class="feed" id="feed">
- <article class="slide active" data-user="@nature.daily" data-desc="Маленькие моменты природы 🌿 Смотри до конца!" data-music="♫ Original sound — nature.daily"><video class="vid" playsinline loop preload="auto" muted src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"></video><div class="shade"></div></article>
- <article class="slide" data-user="@travel.world" data-desc="Побег из города. Иногда нужно просто остановиться ✨" data-music="♫ Chill vibes — travel.world"><video class="vid" playsinline loop preload="metadata" muted src="https://www.w3schools.com/html/mov_bbb.mp4"></video><div class="shade"></div></article>
- <div class="meta"><div class="user" id="username">@nature.daily</div><div class="desc" id="description">Маленькие моменты природы 🌿 Смотри до конца!</div><div class="music" id="music">♫ Original sound — nature.daily</div></div>
- <aside class="side"><div class="avatar">F</div><button class="action" id="like"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg><span id="likes">1 248</span></button><button class="action" id="comment"><b style="font-size:27px">▢</b><span>Комментарии</span></button><button class="action" id="share"><b style="font-size:28px">➦</b><span id="reposts">Поделиться · 24</span></button><button class="action" id="sound"><b style="font-size:25px">◖))</b><span>Звук</span></button><button class="action" id="storyBtn"><b style="font-size:24px">＋</b><span>История</span></button></aside>
- <div class="progress"><i id="progress"></i></div><div class="hint" id="hint">Нажми, чтобы включить звук</div>
-</section>
-<nav class="bottom"><div class="nav active"><b>⌂</b>Главная</div><div class="nav"><b>⌕</b>Поиск</div><div class="nav"><b>＋</b>Добавить</div><div class="nav"><b>▤</b>Входящие</div><div class="nav"><b>◉</b>Профиль</div></nav>
-<div class="sheet-bg" id="sheetBg"><section class="sheet"><div class="handle"></div><h3>Поделиться видео</h3><div class="shareopts"><button class="shareopt" id="copy"><span class="bubble">🔗</span>Копировать</button><button class="shareopt" id="sendFriend"><span class="bubble">✉️</span>Отправить</button><button class="shareopt" id="toStory"><span class="bubble">⭕</span>В историю</button><button class="shareopt" id="nativeShare"><span class="bubble">↗️</span>Ещё</button></div><div class="friends"><div class="friend"><div class="avatar">A</div>Алекс</div><div class="friend"><div class="avatar">M</div>Мария</div><div class="friend"><div class="avatar">D</div>Дима</div><div class="friend"><div class="avatar">O</div>Оля</div><div class="friend"><div class="avatar">+</div>Все</div></div><button class="send" id="sendBtn">Отправить видео</button></section></div>
-<div class="story" id="story"><video id="storyVideo" playsinline muted loop></video><button class="storyclose" id="closeStory">×</button></div><div class="toast" id="toast"></div>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Лайт Маркет — Полная версия (APK / ZIP / Supabase)</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-2: #eef1f6;
+      --text: #111827;
+      --text-muted: #6b7280;
+      --border: #e5e7eb;
+      --primary: #01875f;
+      --primary-hover: #016e4d;
+      --accent: #2563eb;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+      --radius: 16px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #334155;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --primary: #10b981;
+      --primary-hover: #059669;
+      --accent: #3b82f6;
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; transition: background 0.2s, color 0.2s; }
+
+    header {
+      position: sticky; top: 0; z-index: 50;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 12px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.2rem; color: var(--primary); }
+    .brand svg { width: 28px; height: 28px; }
+    .search-box { flex: 1; min-width: 220px; max-width: 480px; position: relative; }
+    .search-box input {
+      width: 100%; padding: 10px 16px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); outline: none; font-size: 0.95rem;
+    }
+    .search-box input:focus { border-color: var(--primary); }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .btn {
+      border: none; border-radius: 10px; padding: 9px 14px; font-size: 0.9rem; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: 0.15s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { opacity: 0.9; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-accent { background: var(--accent); color: #fff; }
+
+    .status-pill {
+      font-size: 0.75rem; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+      background: var(--surface-2); color: var(--text-muted); border: 1px solid var(--border);
+    }
+    .status-pill.cloud { color: var(--primary); border-color: var(--primary); }
+
+    main { max-width: 1200px; margin: 0 auto; padding: 20px; }
+
+    .categories { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 12px; margin-bottom: 16px; }
+    .cat-btn {
+      white-space: nowrap; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); cursor: pointer; font-weight: 600; font-size: 0.88rem;
+    }
+    .cat-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px; box-shadow: var(--shadow); cursor: pointer; display: flex; flex-direction: column; gap: 12px;
+      transition: transform 0.15s;
+    }
+    .card:hover { transform: translateY(-2px); }
+    .card-top { display: flex; gap: 12px; align-items: center; }
+    .app-icon {
+      width: 56px; height: 56px; border-radius: 14px; display: flex; align-items: center; justify-content: center;
+      color: #fff; font-weight: 800; font-size: 1.3rem; flex-shrink: 0;
+    }
+    .app-meta h3 { font-size: 1.05rem; margin-bottom: 2px; }
+    .app-meta p { font-size: 0.82rem; color: var(--text-muted); }
+    .badge-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .badge {
+      font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 6px;
+      background: var(--surface-2); color: var(--text-muted);
+    }
+    .badge.zip { background: #fef3c7; color: #92400e; }
+    .badge.apk { background: #dcfce7; color: #166534; }
+    .badge.ipa { background: #e0e7ff; color: #3730a3; }
+
+    .card-desc { font-size: 0.88rem; color: var(--text-muted); line-height: 1.4; flex: 1; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); display: none;
+      align-items: center; justify-content: center; z-index: 100; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface); color: var(--text); border-radius: 20px; width: 100%; max-width: 560px;
+      max-height: 90vh; overflow-y: auto; padding: 24px; box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .modal-header h2 { font-size: 1.25rem; }
+    .close-btn { background: none; border: none; font-size: 1.5rem; color: var(--text-muted); cursor: pointer; }
+
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 6px; }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font-size: 0.92rem; outline: none;
+    }
+    .form-group textarea { min-height: 80px; resize: vertical; }
+
+    .hash-box {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px; font-family: monospace; font-size: 0.78rem; word-break: break-all; margin-top: 6px;
+    }
+    .progress-bar { width: 100%; height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin-top: 8px; }
+    .progress-fill { height: 100%; width: 0%; background: var(--primary); transition: width 0.2s; }
+    .hint { font-size: 0.8rem; color: var(--text-muted); margin-top: 4px; line-height: 1.4; }
+    .sql-box {
+      background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 10px; font-family: monospace;
+      font-size: 0.74rem; white-space: pre-wrap; overflow-x: auto; margin-top: 8px;
+    }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: var(--text); color: var(--surface);
+      padding: 12px 18px; border-radius: 12px; font-size: 0.9rem; font-weight: 600; z-index: 200;
+      display: none; box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 20.5v-17c0-.83.67-1.5 1.5-1.5.31 0 .61.1.86.28l14.15 8.5c.71.43.71 1.45 0 1.88l-14.15 8.5c-.25.18-.55.28-.86.28-.83 0-1.5-.67-1.5-1.5z"/></svg>
+    <span>Лайт Маркет</span>
+  </div>
+
+  <div class="search-box">
+    <input type="text" id="searchInput" placeholder="Поиск приложений..." />
+  </div>
+
+  <div class="header-actions">
+    <span id="modePill" class="status-pill">Локальный режим</span>
+    <button class="btn btn-primary" onclick="openUploadModal()">+ Загрузить APK / ZIP</button>
+    <button class="btn btn-secondary" onclick="openSettingsModal()" title="Настройки Supabase">⚙️</button>
+    <button class="btn btn-secondary" onclick="toggleTheme()" id="themeBtn" title="Сменить тему">🌙</button>
+  </div>
+</header>
+
+<main>
+  <div class="categories" id="categoryBar"></div>
+  <div class="grid" id="appsGrid"></div>
 </main>
+
+<div class="modal-backdrop" id="detailModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="detailTitle">Приложение</h2>
+      <button class="close-btn" onclick="closeModal('detailModal')">&times;</button>
+    </div>
+    <div style="display:flex; gap:14px; align-items:center; margin-bottom:14px;">
+      <div class="app-icon" id="detailIcon" style="width:68px;height:68px;font-size:1.6rem;"></div>
+      <div>
+        <div id="detailDev" style="font-weight:700;"></div>
+        <div id="detailMeta" style="font-size:0.85rem;color:var(--text-muted);margin-top:4px;"></div>
+        <div class="badge-row" style="margin-top:6px;" id="detailBadges"></div>
+      </div>
+    </div>
+    <p id="detailDesc" style="font-size:0.95rem;line-height:1.5;margin-bottom:16px;"></p>
+
+    <div id="detailHashSection" style="display:none;margin-bottom:16px;">
+      <div style="font-size:0.85rem;font-weight:600;">Контрольная сумма SHA-256:</div>
+      <div class="hash-box" id="detailHash"></div>
+    </div>
+
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="btn btn-primary" id="detailDownloadBtn" style="flex:1;justify-content:center;">Скачать</button>
+      <button class="btn btn-accent" id="detailVerifyBtn" style="display:none;">Проверить SHA-256</button>
+      <button class="btn btn-danger" id="detailDeleteBtn" style="display:none;">Удалить</button>
+    </div>
+    <div id="verifyResult" class="hint" style="margin-top:10px;font-weight:600;"></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="uploadModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Загрузить APK / ZIP / IPA</h2>
+      <button class="close-btn" onclick="closeModal('uploadModal')">&times;</button>
+    </div>
+    <form id="uploadForm">
+      <div class="form-group">
+        <label>Название приложения *</label>
+        <input type="text" id="upName" required placeholder="Например: Моё приложение" />
+      </div>
+      <div class="form-group">
+        <label>Категория</label>
+        <select id="upCategory">
+          <option value="Инструменты">Инструменты</option>
+          <option value="Игры">Игры</option>
+          <option value="Социальные">Социальные</option>
+          <option value="Медиа">Медиа</option>
+          <option value="Другое">Другое</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Версия</label>
+        <input type="text" id="upVersion" value="1.0.0" />
+      </div>
+      <div class="form-group">
+        <label>Описание</label>
+        <textarea id="upDesc" placeholder="Кратко о том, что внутри файла..."></textarea>
+      </div>
+      <div class="form-group">
+        <label>Цвет иконки</label>
+        <input type="color" id="upColor" value="#01875f" style="height:40px;padding:2px;" />
+      </div>
+      <div class="form-group">
+        <label>Файл (.apk, .zip, .ipa) *</label>
+        <input type="file" id="upFile" accept=".apk,.zip,.ipa,application/zip,application/x-zip-compressed" required />
+        <div class="hint" id="upFileInfo">Выберите файл для автоматического расчёта SHA-256</div>
+      </div>
+      <div id="upProgressWrap" style="display:none;margin-bottom:12px;">
+        <div class="progress-bar"><div class="progress-fill" id="upProgressFill"></div></div>
+        <div class="hint" id="upProgressText">Подготовка...</div>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">Загрузить в маркет</button>
+    </form>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="settingsModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Настройки Supabase Storage</h2>
+      <button class="close-btn" onclick="closeModal('settingsModal')">&times;</button>
+    </div>
+    <p class="hint" style="margin-bottom:12px;">
+      Без ключей маркет работает в <b>локальном режиме</b> (файлы хранятся в памяти браузера до перезагрузки).
+      С ключами Supabase файлы загружаются в облачный бакет <code>apks</code> и доступны по постоянным ссылкам.
+    </p>
+    <div class="form-group">
+      <label>Supabase Project URL</label>
+      <input type="text" id="sbUrl" placeholder="https://xxxxx.supabase.co" />
+    </div>
+    <div class="form-group">
+      <label>Supabase Anon Key</label>
+      <input type="password" id="sbKey" placeholder="eyJhbGciOi..." />
+    </div>
+    <div class="form-group">
+      <label>Имя Storage бакета</label>
+      <input type="text" id="sbBucket" value="apks" />
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:14px;">
+      <button class="btn btn-primary" onclick="saveSettings()">Сохранить и подключить</button>
+      <button class="btn btn-secondary" onclick="clearSettings()">Сбросить</button>
+    </div>
+    <div style="font-size:0.85rem;font-weight:700;">1. SQL для таблицы <code>apps</code>:</div>
+    <div class="sql-box">create table if not exists public.apps (
+  id uuid default gen_random_uuid() primary key,
+  name text not null,
+  category text default 'Другое',
+  version text default '1.0.0',
+  description text,
+  color text default '#01875f',
+  file_name text,
+  file_type text,
+  file_size text,
+  file_url text,
+  sha256 text,
+  created_at timestamptz default now()
+);
+alter table public.apps enable row level security;
+create policy "Public read" on public.apps for select using (true);
+create policy "Public insert" on public.apps for insert with check (true);
+create policy "Public delete" on public.apps for delete using (true);</div>
+    <div style="font-size:0.85rem;font-weight:700;margin-top:12px;">2. SQL для бакета <code>apks</code> (Storage):</div>
+    <div class="sql-box">insert into storage.buckets (id, name, public)
+values ('apks', 'apks', true)
+on conflict (id) do nothing;
+
+create policy "Public read apks" on storage.objects
+for select using (bucket_id = 'apks');
+
+create policy "Public upload apks" on storage.objects
+for insert with check (bucket_id = 'apks');
+
+create policy "Public delete apks" on storage.objects
+for delete using (bucket_id = 'apks');</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
 <script>
-const slides=[...document.querySelectorAll('.slide')];let index=0,liked=false,repost=24,muted=true;const toastEl=document.getElementById('toast');function toast(t){toastEl.textContent=t;toastEl.classList.add('show');setTimeout(()=>toastEl.classList.remove('show'),1900)}
-function currentVideo(){return slides[index].querySelector('video')}async function playCurrent(){slides.forEach((s,i)=>{const v=s.querySelector('video');if(i!==index){v.pause();v.currentTime=0}});const v=currentVideo();v.muted=muted;try{await v.play()}catch(e){if(e.name==='NotAllowedError'){v.muted=true;muted=true;try{await v.play()}catch(_){}}}document.getElementById('username').textContent=slides[index].dataset.user;document.getElementById('description').textContent=slides[index].dataset.desc;document.getElementById('music').textContent=slides[index].dataset.music;document.getElementById('likes').textContent=index?'836':'1 248';document.getElementById('progress').style.width='0%'}function move(n){index=(index+n+slides.length)%slides.length;slides.forEach((s,i)=>s.classList.toggle('active',i===index));liked=false;document.getElementById('like').classList.remove('liked');playCurrent()}
-playCurrent();document.getElementById('like').onclick=()=>{liked=!liked;document.getElementById('like').classList.toggle('liked',liked);document.getElementById('likes').textContent=liked?'1 249':(index?'836':'1 248')};document.getElementById('sound').onclick=()=>{muted=!muted;currentVideo().muted=muted;if(!muted)currentVideo().play().catch(()=>{});toast(muted?'Звук выключен':'Звук включён')};document.getElementById('feed').addEventListener('click',e=>{if(e.target.closest('button'))return;const v=currentVideo();if(v.paused){v.play().catch(()=>{});muted=false;v.muted=false}else{v.pause()}});
-document.getElementById('comment').onclick=()=>toast('Демо: панель комментариев не подключена');const bg=document.getElementById('sheetBg');document.getElementById('share').onclick=()=>bg.classList.add('open');bg.addEventListener('click',e=>{if(e.target===bg)bg.classList.remove('open')});document.getElementById('copy').onclick=async()=>{try{await navigator.clipboard.writeText(location.href+'#video-'+index);toast('Ссылка скопирована')}catch(e){toast('Не удалось скопировать ссылку')}bg.classList.remove('open')};document.getElementById('sendFriend').onclick=()=>toast('Демо: отправка в чат требует входа');document.getElementById('sendBtn').onclick=()=>toast('Демо: отправка в чат требует backend');document.getElementById('toStory').onclick=()=>{bg.classList.remove('open');openStory()};document.getElementById('storyBtn').onclick=openStory;function openStory(){const s=document.getElementById('story'),v=document.getElementById('storyVideo');v.src=currentVideo().src;s.classList.add('open');v.play().catch(()=>{})}document.getElementById('closeStory').onclick=()=>{document.getElementById('story').classList.remove('open');document.getElementById('storyVideo').pause()};document.getElementById('nativeShare').onclick=async()=>{if(navigator.share){try{await navigator.share({title:'Flash video',url:location.href+'#video-'+index})}catch(e){}}else toast('Поделиться доступно в браузере устройства');bg.classList.remove('open')};
-let startY=0;document.getElementById('feed').addEventListener('touchstart',e=>{startY=e.touches[0].clientY},{passive:true});document.getElementById('feed').addEventListener('touchend',e=>{const d=startY-e.changedTouches[0].clientY;if(Math.abs(d)>55)move(d>0?1:-1)},{passive:true});document.addEventListener('keydown',e=>{if(e.key==='ArrowDown')move(1);if(e.key==='ArrowUp')move(-1)});currentVideo().addEventListener('timeupdate',()=>{const v=currentVideo();if(v.duration)document.getElementById('progress').style.width=(v.currentTime/v.duration*100)+'%'});
-</script></body></html>
+  const CATEGORIES = ["Все", "Инструменты", "Игры", "Социальные", "Медиа", "Другое"];
+  const DEMO_APPS = [
+    {
+      id: "demo-1", name: "Быстрый сканер", category: "Инструменты", version: "2.1.0",
+      description: "Лёгкий сканер документов и QR-кодов без рекламы.", color: "#01875f",
+      file_type: "APK", file_size: "12.4 МБ", file_name: "scanner-2.1.apk", isDemo: true
+    },
+    {
+      id: "demo-2", name: "Мини-чатик", category: "Социальные", version: "1.4.2",
+      description: "Простой и быстрый мессенджер для общения с друзьями.", color: "#2563eb",
+      file_type: "ZIP", file_size: "4.8 МБ", file_name: "minichat-web.zip", isDemo: true
+    },
+    {
+      id: "demo-3", name: "Пиксель Раннер", category: "Игры", version: "1.0.5",
+      description: "Динамичная аркада с таблицей рекордов.", color: "#d97706",
+      file_type: "APK", file_size: "18.2 МБ", file_name: "pixel-runner.apk", isDemo: true
+    },
+    {
+      id: "demo-4", name: "Звук Плеер", category: "Медиа", version: "3.0.1",
+      description: "Офлайн аудиоплеер с эквалайзером.", color: "#7c3aed",
+      file_type: "APK", file_size: "9.1 МБ", file_name: "zvuk-player.apk", isDemo: true
+    }
+  ];
+
+  let supabaseClient = null;
+  let activeCategory = "Все";
+  let localUploadedApps = [];
+  let cloudApps = [];
+  let currentApp = null;
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    setTimeout(() => (t.style.display = "none"), 3000);
+  }
+
+  function formatBytes(bytes) {
+    if (!bytes) return "0 Б";
+    const k = 1024, sizes = ["Б", "КБ", "МБ", "ГБ"];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return (bytes / Math.pow(k, i)).toFixed(1) + " " + sizes[i];
+  }
+
+  async function computeSHA256(fileOrBuffer) {
+    const buffer = fileOrBuffer instanceof ArrayBuffer ? fileOrBuffer : await fileOrBuffer.arrayBuffer();
+    const hashBuffer = await crypto.subtle.digest("SHA-256", buffer);
+    return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  function getFileExtType(fileName) {
+    const lower = (fileName || "").toLowerCase();
+    if (lower.endsWith(".zip")) return "ZIP";
+    if (lower.endsWith(".ipa")) return "IPA";
+    return "APK";
+  }
+
+  function initSupabase() {
+    const url = localStorage.getItem("lm_sb_url");
+    const key = localStorage.getItem("lm_sb_key");
+    const pill = document.getElementById("modePill");
+    if (url && key && window.supabase) {
+      try {
+        supabaseClient = window.supabase.createClient(url, key);
+        pill.textContent = "Облако (Supabase)";
+        pill.classList.add("cloud");
+        loadCloudApps();
+      } catch (e) {
+        supabaseClient = null;
+        pill.textContent = "Локальный режим";
+        pill.classList.remove("cloud");
+      }
+    } else {
+      supabaseClient = null;
+      pill.textContent = "Локальный режим";
+      pill.classList.remove("cloud");
+    }
+  }
+
+  async function loadCloudApps() {
+    if (!supabaseClient) return;
+    const { data, error } = await supabaseClient.from("apps").select("*").order("created_at", { ascending: false });
+    if (!error && data) {
+      cloudApps = data;
+      renderApps();
+    }
+  }
+
+  function renderCategories() {
+    const bar = document.getElementById("categoryBar");
+    bar.innerHTML = "";
+    CATEGORIES.forEach(cat => {
+      const btn = document.createElement("button");
+      btn.className = "cat-btn" + (cat === activeCategory ? " active" : "");
+      btn.textContent = cat;
+      btn.onclick = () => {
+        activeCategory = cat;
+        renderCategories();
+        renderApps();
+      };
+      bar.appendChild(btn);
+    });
+  }
+
+  function getAllApps() {
+    return [...localUploadedApps, ...cloudApps, ...DEMO_APPS];
+  }
+
+  function renderApps() {
+    const grid = document.getElementById("appsGrid");
+    const q = document.getElementById("searchInput").value.trim().toLowerCase();
+    const list = getAllApps().filter(app => {
+      const matchCat = activeCategory === "Все" || app.category === activeCategory;
+      const matchQ = !q || app.name.toLowerCase().includes(q) || (app.description || "").toLowerCase().includes(q);
+      return matchCat && matchQ;
+    });
+
+    if (!list.length) {
+      grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:var(--text-muted);padding:40px;">Ничего не найдено</div>`;
+      return;
+    }
+
+    grid.innerHTML = "";
+    list.forEach(app => {
+      const card = document.createElement("div");
+      card.className = "card";
+      card.onclick = () => openDetail(app);
+      const letter = (app.name || "?").charAt(0).toUpperCase();
+      const fType = app.file_type || getFileExtType(app.file_name);
+      const typeClass = fType.toLowerCase();
+      card.innerHTML = `
+        <div class="card-top">
+          <div class="app-icon" style="background:${app.color || "#01875f"}">${letter}</div>
+          <div class="app-meta">
+            <h3>${app.name}</h3>
+            <p>${app.category} • v${app.version || "1.0.0"}</p>
+          </div>
+        </div>
+        <div class="card-desc">${app.description || "Без описания"}</div>
+        <div class="badge-row">
+          <span class="badge ${typeClass}">${fType}</span>
+          <span class="badge">${app.file_size || "—"}</span>
+          ${app.sha256 ? '<span class="badge">SHA-256 ✓</span>' : ""}
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+  }
+
+  function openDetail(app) {
+    currentApp = app;
+    const fType = app.file_type || getFileExtType(app.file_name);
+    document.getElementById("detailTitle").textContent = app.name;
+    const icon = document.getElementById("detailIcon");
+    icon.textContent = (app.name || "?").charAt(0).toUpperCase();
+    icon.style.background = app.color || "#01875f";
+    document.getElementById("detailDev").textContent = app.category;
+    document.getElementById("detailMeta").textContent = `Версия ${app.version || "1.0.0"} • ${app.file_size || "—"}`;
+    document.getElementById("detailBadges").innerHTML = `<span class="badge ${fType.toLowerCase()}">${fType}</span>` + (app.file_name ? `<span class="badge">${app.file_name}</span>` : "");
+    document.getElementById("detailDesc").textContent = app.description || "Без описания";
+    document.getElementById("verifyResult").textContent = "";
+
+    const hashSec = document.getElementById("detailHashSection");
+    const verifyBtn = document.getElementById("detailVerifyBtn");
+    if (app.sha256) {
+      hashSec.style.display = "block";
+      document.getElementById("detailHash").textContent = app.sha256;
+      verifyBtn.style.display = app.file_url ? "inline-flex" : "none";
+    } else {
+      hashSec.style.display = "none";
+      verifyBtn.style.display = "none";
+    }
+
+    const dlBtn = document.getElementById("detailDownloadBtn");
+    dlBtn.textContent = `Скачать ${fType}`;
+    dlBtn.onclick = () => downloadApp(app);
+
+    verifyBtn.onclick = () => verifyAppHash(app);
+
+    const delBtn = document.getElementById("detailDeleteBtn");
+    delBtn.style.display = app.isDemo ? "none" : "inline-flex";
+    delBtn.onclick = () => deleteApp(app);
+
+    document.getElementById("detailModal").classList.add("open");
+  }
+
+  function downloadApp(app) {
+    if (app.file_url) {
+      const a = document.createElement("a");
+      a.href = app.file_url;
+      a.download = app.file_name || `${app.name}.${(app.file_type || "zip").toLowerCase()}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast("Скачивание началось!");
+    } else {
+      showToast("Это демо-карточка. Загрузите свой APK/ZIP через кнопку сверху.");
+    }
+  }
+
+  async function verifyAppHash(app) {
+    const resEl = document.getElementById("verifyResult");
+    resEl.style.color = "var(--text-muted)";
+    resEl.textContent = "Проверка контрольной суммы...";
+    try {
+      const resp = await fetch(app.file_url);
+      const buf = await resp.arrayBuffer();
+      const actual = await computeSHA256(buf);
+      if (actual === app.sha256) {
+        resEl.style.color = "var(--primary)";
+        resEl.textContent = "✅ SHA-256 совпадает! Файл целый.";
+      } else {
+        resEl.style.color = "var(--danger)";
+        resEl.textContent = "❌ Ошибка: хэш не совпадает!";
+      }
+    } catch (e) {
+      resEl.style.color = "var(--warning)";
+      resEl.textContent = "Не удалось проверить (возможно, ограничение CORS).";
+    }
+  }
+
+  async function deleteApp(app) {
+    if (!confirm(`Удалить «${app.name}»?`)) return;
+    if (app.isLocal) {
+      localUploadedApps = localUploadedApps.filter(a => a.id !== app.id);
+      closeModal("detailModal");
+      renderApps();
+      showToast("Удалено из локального списка");
+    } else if (supabaseClient) {
+      await supabaseClient.from("apps").delete().eq("id", app.id);
+      await loadCloudApps();
+      closeModal("detailModal");
+      showToast("Удалено из Supabase");
+    }
+  }
+
+  function openUploadModal() { document.getElementById("uploadModal").classList.add("open"); }
+  function openSettingsModal() {
+    document.getElementById("sbUrl").value = localStorage.getItem("lm_sb_url") || "";
+    document.getElementById("sbKey").value = localStorage.getItem("lm_sb_key") || "";
+    document.getElementById("sbBucket").value = localStorage.getItem("lm_sb_bucket") || "apks";
+    document.getElementById("settingsModal").classList.add("open");
+  }
+  function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+  function saveSettings() {
+    localStorage.setItem("lm_sb_url", document.getElementById("sbUrl").value.trim());
+    localStorage.setItem("lm_sb_key", document.getElementById("sbKey").value.trim());
+    localStorage.setItem("lm_sb_bucket", document.getElementById("sbBucket").value.trim() || "apks");
+    initSupabase();
+    closeModal("settingsModal");
+    showToast("Настройки сохранены");
+  }
+
+  function clearSettings() {
+    localStorage.removeItem("lm_sb_url");
+    localStorage.removeItem("lm_sb_key");
+    localStorage.removeItem("lm_sb_bucket");
+    initSupabase();
+    closeModal("settingsModal");
+    showToast("Переключено в локальный режим");
+  }
+
+  function toggleTheme() {
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    document.documentElement.setAttribute("data-theme", isDark ? "light" : "dark");
+    document.getElementById("themeBtn").textContent = isDark ? "🌙" : "☀️";
+  }
+
+  document.getElementById("upFile").addEventListener("change", (e) => {
+    const f = e.target.files[0];
+    document.getElementById("upFileInfo").textContent = f
+      ? `Выбран: ${f.name} (${formatBytes(f.size)})`
+      : "Выберите файл для автоматического расчёта SHA-256";
+  });
+
+  document.getElementById("uploadForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const file = document.getElementById("upFile").files[0];
+    if (!file) return;
+
+    const wrap = document.getElementById("upProgressWrap");
+    const fill = document.getElementById("upProgressFill");
+    const text = document.getElementById("upProgressText");
+    wrap.style.display = "block";
+    fill.style.width = "20%";
+    text.textContent = "Расчёт SHA-256...";
+
+    const sha256 = await computeSHA256(file);
+    fill.style.width = "50%";
+
+    const name = document.getElementById("upName").value.trim();
+    const category = document.getElementById("upCategory").value;
+    const version = document.getElementById("upVersion").value.trim() || "1.0.0";
+    const description = document.getElementById("upDesc").value.trim();
+    const color = document.getElementById("upColor").value;
+    const fileType = getFileExtType(file.name);
+    const fileSize = formatBytes(file.size);
+
+    if (supabaseClient) {
+      text.textContent = "Загрузка файла в Supabase...";
+      const bucket = localStorage.getItem("lm_sb_bucket") || "apks";
+      const safePath = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+      const { error: upErr } = await supabaseClient.storage.from(bucket).upload(safePath, file);
+      if (upErr) {
+        showToast("Ошибка загрузки в Supabase: " + upErr.message);
+        wrap.style.display = "none";
+        return;
+      }
+      const { data: urlData } = supabaseClient.storage.from(bucket).getPublicUrl(safePath);
+      await supabaseClient.from("apps").insert([{
+        name, category, version, description, color,
+        file_name: file.name, file_type: fileType, file_size: fileSize,
+        file_url: urlData.publicUrl, sha256
+      }]);
+      await loadCloudApps();
+      showToast("Файл загружен в облако Supabase!");
+    } else {
+      const blobUrl = URL.createObjectURL(file);
+      localUploadedApps.unshift({
+        id: "local-" + Date.now(), name, category, version, description, color,
+        file_name: file.name, file_type: fileType, file_size: fileSize,
+        file_url: blobUrl, sha256, isLocal: true
+      });
+      renderApps();
+      showToast("Файл добавлен локально (доступен для скачивания)!");
+    }
+
+    fill.style.width = "100%";
+    setTimeout(() => {
+      wrap.style.display = "none";
+      fill.style.width = "0%";
+      document.getElementById("uploadForm").reset();
+      document.getElementById("upFileInfo").textContent = "Выберите файл для автоматического расчёта SHA-256";
+      closeModal("uploadModal");
+    }, 400);
+  });
+
+  document.getElementById("searchInput").addEventListener("input", renderApps);
+  renderCategories();
+  initSupabase();
+  renderApps();
+</script>
+</body>
+</html>
